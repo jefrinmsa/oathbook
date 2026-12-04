@@ -18,6 +18,7 @@
     "drill:live": "node --env-file=.env scripts/drill-v2.mjs --live deployments/sepolia-v2.json"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.17.0",
     "@foundry-rs/anvil": "1.7.1",
     "@foundry-rs/forge": "1.7.1",
     "@openzeppelin/contracts": "5.4.0",
