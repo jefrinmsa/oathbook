@@ -2,7 +2,7 @@
 
 Oathbook lets a treasury agent publish a future trade plan through ENS, back it with a bond, and execute through a Uniswap v4 hook. A liquidity provider can discover the commitment and adjust its position before the trade. The demo compares trader costs and LP outcomes with and without advance notice.
 
-**Status:** Prototype 1 passed its live Sepolia bonded-swap and refund checkpoint. Prototype 2 automates publishing, bonding, swapping, and settlement and has been verified on a Sepolia fork. Prototype 3 adds tested missed-trade settlement and agent history. Prototype 4 adds a reactive LP and reproducible comparison. Prototype 5 adds a verified, interactive Sepolia trade replay. [Open the public judge demo](https://oathbook-judge-demo.vercel.app/).
+**Status:** Prototype 1 passed its live Sepolia bonded-swap and refund checkpoint. Prototype 2 automates publishing, bonding, swapping, and settlement and has been verified on a Sepolia fork. Prototype 3 adds tested missed-trade settlement and agent history. Prototype 4 adds a reactive LP and reproducible comparison. Prototype 5 adds a verified, interactive Sepolia trade replay. Prototype 6 implements the v2 core: dMin and check-in fees, four fee lanes, LP payouts, markout tiers and an ENS score written back by the protocol, with a full cheater drill on a Sepolia fork. [Open the public judge demo](https://oathbook-judge-demo.vercel.app/).
 
 ## Build and review
 
@@ -12,6 +12,7 @@ Oathbook lets a treasury agent publish a future trade plan through ENS, back it 
 - [Prototype 3 missed-trade settlement](docs/prototype-3.md)
 - [Prototype 4 LP comparison](docs/prototype-4.md)
 - [Prototype 5 judge replay](docs/prototype-5.md)
+- [Prototype 6 v2 protocol and cheater drill](docs/prototype-6.md)
 - [Core specification and acceptance criteria](SPEC.md)
 - [72-hour build plan, including demo video](docs/06-build-plan.md)
 - [Setup and stack](docs/07-setup.md)
@@ -21,9 +22,9 @@ Oathbook lets a treasury agent publish a future trade plan through ENS, back it 
 
 ## Sponsor integrations
 
-**ENSv2.** A live Sepolia agent name publishes the plan with scoped edit permissions. The LP discovers the plan by name and verifies its bonded commitment before acting.
+**ENSv2.** A live Sepolia agent name publishes the plan with scoped edit permissions. The LP discovers the plan by name and verifies its bonded commitment before acting. OathScore [writes `oath.score`, `oath.tier` and `oath.markout`](src/OathScore.sol#L199) through its own resolver grant, separate from settlement, so the name carries the agent's track record.
 
-**Uniswap v4.** The hook [selects the swap fee](src/OathHook.sol#L30) and [records the fill](src/OathHook.sol#L49). The bond book [verifies the ENS plan and locks the bond](src/OathBook.sol#L139) and [settles the commitment](src/OathBook.sol#L181). The reactive LP [verifies the bonded announcement before repositioning](src/ReactiveLiquidity.sol#L55). See the [Prototype 1 Sepolia receipts](docs/prototype-1.md) for a completed bonded swap and refund. The [Prototype 5 judge demo](https://oathbook-judge-demo.vercel.app/) includes the verified LP reaction and settlement.
+**Uniswap v4.** The hook [prices each swap in one of four lanes](src/OathHook.sol#L73): the Oath lane by tier, promise-breaker, [front-run with same-block totals](src/OathHook.sol#L165), and normal for any swap toward the reference. It [records fills](src/OathHook.sol#L103) and [donates forfeits to in-range LPs](src/OathHook.sol#L128). The bond book [checks the ENS plan, `dMin` and the bond](src/OathBook.sol#L279) and [settles against the outside reference and pool observations](src/OathBook.sol#L376). The reactive LP [verifies the bonded announcement before repositioning](src/ReactiveLiquidity.sol#L55). See the [Prototype 1 Sepolia receipts](docs/prototype-1.md) for a completed bonded swap and refund, and the [Prototype 6 drill](docs/prototype-6.md) for every lane and cheater outcome.
 
 The core uses a labelled team-operated reference feed and test tokens. Comparative results will describe the simulated scenarios and their limits.
 

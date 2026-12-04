@@ -20,3 +20,11 @@
 ## Prototype 1 local checkpoint
 
 Foundry integration tests pass for an ENS-shaped plan record, bonded swap on a real local Uniswap v4 pool, fee override, and one-time refund. Sepolia verification is outstanding. See [the checkpoint runbook](docs/prototype-1.md).
+
+## 2026-12-05: Prototype 6 (v2 core)
+
+- Pending Prototype 5 work committed (multi-trader book, judge plan publisher, judge-chosen windows, live judge runner).
+- Contracts: dMin and `LimitTooClose`, 2 bps check-in fee, 2% bond, named check-in errors, one active plan per agent per pool, slices with an 80% keep rule, excuses that need both the reference and pool observations, four fee lanes with same-block totals and a stale-reference switch, LP payouts through `donate`, and `OathScore` with fixed-time markouts, tiers, `ToxicFlow` and `syncToENS`.
+- Tests: 48 Foundry tests (60 runs including inherited suites) and 6 JS tests pass. The Prototype 5 fork rehearsal passes against the v2 contracts.
+- Fork drill: honest agent T0 to T1 (30 to 15 bps), four cheaters fail as designed, arbitrage pays the normal fee, forfeits donated to LPs, ENS tier read back T1 then T0. See [Prototype 6](docs/prototype-6.md).
+- Next: the team deploys the v2 stack on Sepolia with `?profile=v2` and reruns the drill or agent live; then video and submission.
