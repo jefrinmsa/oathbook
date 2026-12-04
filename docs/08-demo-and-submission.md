@@ -2,57 +2,24 @@
 
 Part 8 of 9 in the Oathbook documentation. Start at the project's `README.md` if you're new.
 
-## Demo script (3:40)
+## Demo script
 
-**The wow moment:** an honest agent pays less, and three cheaters fail on-chain one after another, each for a different reason. Pre-record the drills and label them; keep the dashboard live.
+Open the [public Oathbook dashboard](https://oathbook-judge-demo.vercel.app/) in a clean browser. Use Next to hold each step on screen as you explain it.
 
-| Time | On screen | Voice |
+| Time | On screen | Narration |
 |---|---|---|
-| 0:00-0:20 | Title; Admati and Pfleiderer plus the Hyperliquid result | "Traders who announce get better prices. We brought it to Uniswap, for AI agents." |
-| 0:20-0:55 | `treasury.oathbook-agents.eth` resolved live; full plan read from ENS; check-in an hour ahead with bond and fee (Etherscan) | "The plan lives in the name, before the market can move." |
-| 0:55-1:15 | Cheater 1 tries a limit 0.2% from the price: `LimitTooClose` | "You can't promise something you'll never have to keep." |
-| 1:15-1:45 | Window opens; slices fill in the Oath lane; a split copycat pays the front-run fee; an arbitrageur following R pays the normal fee | "Copying costs extra. Arbitrage never does." |
-| 1:45-2:15 | Cheater 2 pushes the pool past its limit to fake an excuse; R didn't move; bond forfeited and paid out to liquidity providers | "You can push our pool. You can't push the world." |
-| 2:15-2:40 | Cheater 3 keeps every promise but its markout is positive: tier drops, `ToxicFlow` | "Keeping your word isn't enough. Your flow has to be harmless, and we measure it." |
-| 2:40-3:00 | Second break, so the subname is pruned; the new child is locked at T0; a second pool reads the score from ENS | "Reputation lives in the name, and the whole fleet answers for it." |
-| 3:00-3:30 | Paired runs (same order, same price path) and the break-even chart (S* by tier, measured leakBps). Measured results with and without Oathbook: honest cost (bps), liquidity providers' net after markouts, front-runner profit, cheater outcomes, gas per lane | "Here's what actually happened." |
-| 3:30-3:40 | Honest limits; repo; live link | "Swear your trade. Keep your word." |
+| 0:00–0:18 | Walkthrough landing view | A treasury bot knows it will trade later. Oathbook lets it announce the trade in advance and put down a deposit so liquidity providers can act on the signal. |
+| 0:18–0:48 | Announce and Lock a deposit | The ENS name publishes the amount, minimum output, and trading window. The agent locks one test USD in the bond vault. |
+| 0:48–1:12 | Prepare liquidity | The liquidity bot reads ENS, verifies the bond, then moves its liquidity before the trade window opens. |
+| 1:12–1:42 | Execute and Return the deposit | The agent spends 10 test USD and receives about 9.9519 test WETH. The hook charges 15 basis points. Settlement returns the full deposit. |
+| 1:42–2:04 | Expand the receipt list and open the swap receipt | Every step in this walkthrough was verified against the public Sepolia receipts. |
+| 2:04–2:35 | Controlled comparison and live reads | In our controlled experiment, preparation improved the fill at the same fee. Modeled gas made total trader cost higher. The Chainlink read here is live. Settlement for the demo uses a labelled scripted reference feed. |
 
-**Video rules (ETHGlobal):**
+Record in your own voice and include the dashboard and repository links when submitting.
 
-- 2-4 minutes, at least 720p.
-- Your own voice: no text-to-speech or AI voiceover.
-- No speed-up; no phone recording.
-- Intro under 20 seconds; at most 4 bullets per slide.
+## Showcase text
 
-**Headline number:** fill it only from real runs, never estimate it.
-
-## Showcase text (paste-ready)
-
-**Short:** AI agents swear trades in their ENS name ahead of time, bond them, and swap cheaper on Uniswap.
-
-**Long:**
-
-Liquidity providers can't tell harmless agent trades from informed ones, so everyone pays fees priced for the worst case. Market-microstructure research shows that announcing trades in advance reduces this problem. Oathbook brings that idea to Uniswap v4 for AI agents.
-
-An agent writes its plan into its ENS name and checks it in on-chain at least an hour ahead, with a bond, a small fee, and a price limit far enough out to be a real commitment. A dynamic-fee hook does three things during the window:
-
-- it charges matching swaps a lower fee;
-- it surcharges an agent that trades against its own plan;
-- it charges extra to copycats that push the pool away from the outside price. Arbitrage always pays the normal fee.
-
-After the window, the promise is judged against an outside reference price, so pushing the pool can't fake an excuse. Then a markout checks whether the agent's trades predicted the price. Only flow that is both promised and proven harmless keeps the discount.
-
-Using ENSv2's Enhanced Access Control, agents can edit only their plan, and only the scoring contract can write their score. A second pool reads that score straight from ENS. Repeat promise-breakers lose their subname, and their fleet answers for it. Swear your trade. Keep your word.
-
-## Q&A lines
-
-- **"Isn't this just reputation-based fees?"** "No. Reputation hooks price who you are. We price what you promised, enforce it with a bond, and then verify the result against an outside price."
-- **"What stops an informed agent?"** "Three layers: the one-hour lead time, a limit far enough out to be a real commitment, and markout scoring that removes the discount from any agent whose trades predict the price."
-- **"Doesn't the surcharge hurt arbitrage?"** "Any swap toward the outside price pays the normal fee, and if the oracle is stale the surcharge switches off."
-- **"What about gas?"** "Pools with no open window cost one storage read. The full table per lane is in the README."
-- **"Why ENS?"** "The plan, the score and the fleet's accountability live in the name, and a second pool reads the score from ENS without trusting us."
-
+Oathbook lets a treasury agent announce a future Uniswap trade in its ENS name and back it with a bond. A liquidity bot discovers the plan, checks the bond, and repositions before the trade window. A Uniswap v4 hook prices the committed swap, and settlement returns the bond when the agent follows through. Judges can step through the verified Sepolia trade in the public dashboard and inspect the receipts.
 
 ## Repository README template (fill in during the build)
 
