@@ -28,3 +28,18 @@ Foundry integration tests pass for an ENS-shaped plan record, bonded swap on a r
 - Tests: 48 Foundry tests (60 runs including inherited suites) and 6 JS tests pass. The Prototype 5 fork rehearsal passes against the v2 contracts.
 - Fork drill: honest agent T0 to T1 (30 to 15 bps), four cheaters fail as designed, arbitrage pays the normal fee, forfeits donated to LPs, ENS tier read back T1 then T0. See [Prototype 6](docs/prototype-6.md).
 - Next: the team deploys the v2 stack on Sepolia with `?profile=v2` and reruns the drill or agent live; then video and submission.
+
+## December 5 report assessment after the v2 deployment
+
+Estimated completion against the full v2.2 report is **78/100**, up from 65/100 using the same weights. ENS and agent workflow earns 18/20, Uniswap and settlement 19/20, advanced protocol scenarios 16/20, testing and measurement 12/15, the judge dashboard 10/15, and submission materials 3/10.
+
+All 14 setup receipts in the [Sepolia deployment manifest](deployments/sepolia-v2.json) succeeded. The v2 book emitted zero commitment events from its configuration block through block 12272010. The earlier [Prototype 5 public trade](dashboard/prototype-5-receipts.json) and the [v2 fork drill](dashboard/dist/drill.json) provide distinct evidence. The current test run passed all 60 Foundry executions across seven suites, including inherited cases, and all six JavaScript tests.
+
+Outstanding report deliverables include the public v2 trade and drill receipts, fleet pruning and locked respawn, a second pool reading reputation, and the measured break-even analysis. The Vercel replay root returned HTTP 200 and its v2 drill JSON returned 404 during this check. Final video upload, sponsor-form completion, and submission confirmation remain unverified.
+
+## 2026-12-05: Prototype 7 (agent fleet, v3)
+
+- v2 deployed on Sepolia (`deployments/sepolia-v2.json`); live v2 drill run by the team with `npm run drill:live`.
+- Built: `OathFleet` (subnames, prune, respawn lock, ENSIP-25/26/28/31), name-keyed scores with `OathScoreSync` roll-up, EIP-712 signed slices from consented accounts, an ENS-priced second pool, a liquidity-based size cap, window averages, `poke`, and a Claude planner with deterministic checks. Contracts split into linked libraries to fit Sepolia's 2^24 gas cap.
+- Tests: 76 Foundry runs and 10 JS tests pass. The v3 deploy and the five-round v3 drill pass on a Sepolia fork against the live ENS resolver (93 transactions). See [Prototype 7](docs/prototype-7.md).
+- Next: `npm run deploy:v3` and `npm run drill:v3` on Sepolia; push; redeploy the dashboard; revoke the pre-fleet `oath.plan` roles; video and submission.

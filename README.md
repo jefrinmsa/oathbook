@@ -2,7 +2,7 @@
 
 Oathbook lets a treasury agent publish a future trade plan through ENS, back it with a bond, and execute through a Uniswap v4 hook. A liquidity provider can discover the commitment and adjust its position before the trade. The demo compares trader costs and LP outcomes with and without advance notice.
 
-**Status:** Prototype 1 passed its live Sepolia bonded-swap and refund checkpoint. Prototype 2 automates publishing, bonding, swapping, and settlement and has been verified on a Sepolia fork. Prototype 3 adds tested missed-trade settlement and agent history. Prototype 4 adds a reactive LP and reproducible comparison. Prototype 5 adds a verified, interactive Sepolia trade replay. Prototype 6 implements the v2 core: dMin and check-in fees, four fee lanes, LP payouts, markout tiers and an ENS score written back by the protocol, with a full cheater drill on a Sepolia fork. [Open the public judge demo](https://oathbook-judge-demo.vercel.app/).
+**Status:** Prototype 1 passed its live Sepolia bonded-swap and refund checkpoint. Prototype 2 automates publishing, bonding, swapping, and settlement and has been verified on a Sepolia fork. Prototype 3 adds tested missed-trade settlement and agent history. Prototype 4 adds a reactive LP and reproducible comparison. Prototype 5 adds a verified, interactive Sepolia trade replay. Prototype 6 implements the v2 core: dMin and check-in fees, four fee lanes, LP payouts, markout tiers and an ENS score written back by the protocol, with a full cheater drill. Prototype 7 adds the agent fleet on ENS (subnames, prune and respawn lock, ENSIP-25/26/28/31), EIP-712 signed slices from consented accounts, a second pool priced from ENS, a liquidity size cap, window averages and an LLM planner. [Open the public judge demo](https://oathbook-judge-demo.vercel.app/).
 
 ## Build and review
 
@@ -13,6 +13,7 @@ Oathbook lets a treasury agent publish a future trade plan through ENS, back it 
 - [Prototype 4 LP comparison](docs/prototype-4.md)
 - [Prototype 5 judge replay](docs/prototype-5.md)
 - [Prototype 6 v2 protocol and cheater drill](docs/prototype-6.md)
+- [Prototype 7 agent fleet, signed slices and ENS-priced pool](docs/prototype-7.md)
 - [Core specification and acceptance criteria](SPEC.md)
 - [72-hour build plan, including demo video](docs/06-build-plan.md)
 - [Setup and stack](docs/07-setup.md)
@@ -22,9 +23,9 @@ Oathbook lets a treasury agent publish a future trade plan through ENS, back it 
 
 ## Sponsor integrations
 
-**ENSv2.** A live Sepolia agent name publishes the plan with scoped edit permissions. The LP discovers the plan by name and verifies its bonded commitment before acting. OathScore [writes `oath.score`, `oath.tier` and `oath.markout`](src/OathScore.sol#L199) through its own resolver grant, separate from settlement, so the name carries the agent's track record.
+**ENSv2.** Each agent is a subname of `oathbook-agents.eth` created by the [fleet manager](src/OathFleet.sol#L81), with ENSIP-26 `agent-context` and an ENSIP-25 registry link. The plan lives only in the subname's `oath.plan` record, and the live resolver has no per-name scoping, so the fleet [writes a plan only for that subname's own agent](src/OathFleet.sol#L107). Scores are keyed by namehash; [`syncToENS`](src/OathScoreSync.sol#L29) writes `oath.score`, `oath.tier` and `oath.markout`, and [`syncFleet`](src/OathScoreSync.sol#L43) writes the parent roll-up. Repeat breakers are [pruned](src/OathFleet.sol#L116) and respawns [start locked at T0](src/OathScore.sol#L121). Agents list extra wallets with [ENSIP-28 consent](src/OathFleet.sol#L132) and set [ENSIP-31 payment preferences](src/OathFleet.sol#L148). A second pool [prices agents from their ENS `oath.tier`](src/OathHookLogic.sol#L132) without trusting OathScore.
 
-**Uniswap v4.** The hook [prices each swap in one of four lanes](src/OathHook.sol#L81): the Oath lane by tier, promise-breaker, [front-run with same-block totals](src/OathHook.sol#L187), and normal for any swap toward the reference. It [records fills](src/OathHook.sol#L111) and [donates forfeits to in-range LPs](src/OathHook.sol#L136). The bond book [checks the ENS plan, `dMin` and the bond](src/OathBook.sol#L260) and [settles against the outside reference and pool observations](src/OathBook.sol#L335). The reactive LP [verifies the bonded announcement before repositioning](src/ReactiveLiquidity.sol#L55). See the [Prototype 1 Sepolia receipts](docs/prototype-1.md) for a completed bonded swap and refund, and the [Prototype 6 drill](docs/prototype-6.md) for every lane and cheater outcome.
+**Uniswap v4.** The hook [prices each swap in one of four lanes](src/OathHook.sol#L91): Oath by tier, promise-breaker, [front-run with same-block totals](src/OathHookLogic.sol#L63), and normal for any swap toward the reference. Slices can be [EIP-712 signed](src/OathHook.sol#L227) by the agent or a consented account. The hook keeps a [time-weighted pool price for window checkpoints](src/OathHook.sol#L181), [per-block liquidity readings for the size cap](src/OathHookLogic.sol#L166), and [donates forfeits to in-range LPs](src/OathHook.sol#L168) (also via [`poke`](src/OathHook.sol#L155)). The bond book [checks the ENS plan, `dMin` and the bond](src/OathBook.sol#L245) and [settles against the outside reference and the window average](src/OathBook.sol#L338). The reactive LP [verifies the bonded announcement before repositioning](src/ReactiveLiquidity.sol#L55). See [Prototype 7](docs/prototype-7.md) for the fleet drill and [Prototype 6](docs/prototype-6.md) for the lane and cheater results.
 
 The core uses a labelled team-operated reference feed and test tokens. Comparative results will describe the simulated scenarios and their limits.
 
