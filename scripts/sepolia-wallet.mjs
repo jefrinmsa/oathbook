@@ -17,7 +17,7 @@ const [bookArtifact, routerArtifact, factoryArtifact, hookArtifact, tokenArtifac
 ]);
 const html = await readFile(new URL('./sepolia-wallet.html', import.meta.url), 'utf8');
 
-const liquidityRouter = '0x0c478023803a644c94c4ce1e7b9a087e411b0a';
+const liquidityRouter = '0x0C478023803a644c94c4CE1C1e7b9A087e411B0A';
 const erc20 = parseAbi(['function approve(address spender,uint256 value) returns (bool)']);
 const poolAbi = parseAbi(['function initialize((address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) key,uint160 sqrtPriceX96) returns (int24)']);
 const liquidityAbi = parseAbi(['function modifyLiquidity((address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) key,(int24 tickLower,int24 tickUpper,int256 liquidityDelta,bytes32 salt) params,bytes hookData) returns (int256)']);
