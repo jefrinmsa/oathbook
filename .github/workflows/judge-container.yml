@@ -19,7 +19,14 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f Dockerfile.judge -t oathbook-judge .
+      - name: Build release image
+        shell: bash
+        run: |
+          if ! docker build --progress plain -f Dockerfile.judge -t oathbook-judge . > build.log 2>&1; then
+            tail -25 build.log
+            echo "::error::$(grep -E 'ERROR|error:|failed to solve' build.log | tail -8 | tr '\n' ' ')"
+            exit 1
+          fi
       - name: Verify a trade on an isolated fork
         shell: bash
         run: |
