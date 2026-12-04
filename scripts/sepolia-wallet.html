@@ -9,11 +9,13 @@
 </style>
 <h1>Oathbook Sepolia setup</h1>
 <p>Use the ENS owner wallet ending in 9756 for setup, then the agent wallet ending in 0EE9 for the trade. Confirm one transaction at a time. This page remembers completed steps in this browser.</p>
+<p id="lp-config" hidden><label>Dedicated LP public address <input id="lp-owner" placeholder="0x..."></label></p>
 <ol id="steps"></ol>
 <button id="next"></button>
 <pre id="status" role="status">Ready.</pre>
 <script>
-  const steps = [
+  const prototype5 = new URLSearchParams(location.search).get('profile') === 'p5';
+  let steps = [
     ['usd', 'Deploy test USD'], ['weth', 'Deploy test WETH'], ['book', 'Deploy the bond book'],
     ['router', 'Deploy the swap router'], ['factory', 'Deploy the hook factory'], ['hook', 'Deploy the hook'],
     ['configure', 'Connect the hook to the bond book'], ['pool', 'Initialize the pool'],
@@ -22,26 +24,39 @@
     ['publish', 'Publish the ENS trade plan'], ['approveBond', 'Approve the bond'], ['commit', 'Post the bond'],
     ['approveSwap', 'Approve the trade input'], ['swap', 'Execute the committed swap'], ['settle', 'Settle and refund the bond'],
   ];
-  const storage = 'oathbook-sepolia-setup-v1';
+  if (prototype5) {
+    steps = steps.slice(0, steps.findIndex(([key]) => key === 'publish'));
+    steps.push(['feed','Deploy the scripted reference feed'],['configureSettlement','Configure missed-trade settlement'],
+      ['lp','Deploy the reactive LP'],['fundLpUsd','Fund the reactive LP with test USD'],
+      ['fundLpWeth','Fund the reactive LP with test WETH'],['seedLp','Seed the LP position']);
+    document.querySelector('#lp-config').hidden = false;
+    document.querySelector('main p, h1 + p').textContent =
+      'Prototype 5 setup. Use the owner account through settlement configuration. The dedicated LP wallet deploys and seeds its position, and the owner funds it with test tokens.';
+  }
+  const storage = prototype5 ? 'oathbook-sepolia-setup-p5-v1' : 'oathbook-sepolia-setup-v1';
   const state = JSON.parse(localStorage.getItem(storage) || '{}');
+  const lpOwner = document.querySelector('#lp-owner');
+  lpOwner.value = state.lpOwner || '';
+  lpOwner.disabled = !!state.lp || !!state.pending;
   const button = document.querySelector('#next');
   const list = document.querySelector('#steps');
   const status = document.querySelector('#status');
   function render() {
     list.replaceChildren(...steps.map(([key, label]) => {
       const item = document.createElement('li');
-      item.textContent = label + (state[key] ? ' — confirmed' : '');
+      item.textContent = label + (state[key] ? ' â€” confirmed' : '');
       return item;
     }));
     const upcoming = steps.find(([key]) => !state[key]);
     button.disabled = !upcoming;
-    button.textContent = upcoming ? upcoming[1] : 'Prototype trade complete';
+    button.textContent = upcoming ? upcoming[1] : (prototype5 ? 'Public stack ready for runners' : 'Prototype trade complete');
   }
   async function send() {
     const [stage] = steps.find(([key]) => !state[key]);
     button.disabled = true;
     try {
       if (!window.ethereum) throw new Error('Open this page in the browser with MetaMask.');
+      if (prototype5 && ['lp','seedLp'].includes(stage)) state.lpOwner = lpOwner.value.trim();
       const options = new URLSearchParams({ ...state, stage });
       let pending = state.pending;
       if (!pending) {
@@ -68,6 +83,7 @@
           delete state.pending;
           if (receipt.status === '0x1') state[stage] = receipt.contractAddress || pending.predictedHook || pending.hash;
           localStorage.setItem(storage, JSON.stringify(state));
+          lpOwner.disabled = !!state.lp;
           if (receipt.status !== '0x1') throw new Error('Transaction reverted: ' + pending.hash);
           status.textContent = 'Confirmed ' + pending.hash + (pending.tradeWindow ? '\nWindow: ' + new Date(pending.tradeWindow.opensAt).toLocaleString() + ' to ' + new Date(pending.tradeWindow.closesAt).toLocaleString() : '') + '\n\n' + JSON.stringify(state, null, 2);
           return;

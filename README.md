@@ -11,6 +11,7 @@ Oathbook lets a treasury agent publish a future trade plan through ENS, back it 
 - [Prototype 2 treasury agent](docs/prototype-2.md)
 - [Prototype 3 missed-trade settlement](docs/prototype-3.md)
 - [Prototype 4 LP comparison](docs/prototype-4.md)
+- [Prototype 5 judge replay](docs/prototype-5.md)
 - [Core specification and acceptance criteria](SPEC.md)
 - [72-hour build plan, including demo video](docs/06-build-plan.md)
 - [Setup and stack](docs/07-setup.md)

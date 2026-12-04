@@ -16,10 +16,11 @@ const [bookArtifact, routerArtifact, factoryArtifact, hookArtifact, tokenArtifac
   readArtifact('OathBook'), readArtifact('OathRouter'), readArtifact('OathHookFactory'), readArtifact('OathHook'),
   JSON.parse(await readFile(new URL('../out/PrototypeOneSetup.sol/PrototypeToken.json', import.meta.url), 'utf8')),
 ]);
+const [feedArtifact, lpArtifact] = await Promise.all(['ScriptedReferenceFeed','ReactiveLiquidity'].map(readArtifact));
 const html = await readFile(new URL('./sepolia-wallet.html', import.meta.url), 'utf8');
 
 const liquidityRouter = '0x0C478023803a644c94c4CE1C1e7b9A087e411B0A';
-const erc20 = parseAbi(['function approve(address spender,uint256 value) returns (bool)']);
+const erc20 = parseAbi(['function approve(address spender,uint256 value) returns (bool)','function transfer(address to,uint256 amount) returns (bool)']);
 const poolAbi = parseAbi(['function initialize((address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) key,uint160 sqrtPriceX96) returns (int24)']);
 const liquidityAbi = parseAbi(['function modifyLiquidity((address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) key,(int24 tickLower,int24 tickUpper,int256 liquidityDelta,bytes32 salt) params,bytes hookData) returns (int256)']);
 
@@ -37,6 +38,7 @@ async function prepare(stage, addresses) {
   const write = (to, abi, functionName, args) => ({ to, data: encodeFunctionData({ abi, functionName, args }) });
   const get = (key) => getAddress(addresses[key] ?? '');
   let tx;
+  let from = owner;
   let predictedHook;
   switch (stage) {
     case 'usd': tx = deploy(tokenArtifact, ['OathTestUSD', agent]); break;
@@ -64,16 +66,32 @@ async function prepare(stage, addresses) {
       if (!tx) throw new Error('No valid hook address found.');
       break;
     }
+    case 'feed': tx = deploy(feedArtifact, [owner]); break;
+    case 'configureSettlement':
+      tx = write(get('book'), bookArtifact.abi, 'configureSettlement', [get('feed'), owner, 900]);
+      break;
+    case 'fundLpUsd':
+    case 'fundLpWeth': tx = write(get(stage === 'fundLpUsd' ? 'usd' : 'weth'), erc20, 'transfer', [get('lp'), 50n * 10n ** 18n]); break;
+    case 'seedLp':
+      from = get('lpOwner');
+      tx = write(get('lp'), lpArtifact.abi, 'seed', [1000n * 10n ** 18n]);
+      break;
     case 'configure': tx = write(get('book'), bookArtifact.abi, 'configureHook', [get('hook')]); break;
     case 'approveUsd':
     case 'approveWeth': tx = write(get(stage === 'approveUsd' ? 'usd' : 'weth'), erc20, 'approve', [liquidityRouter, 100n * 10n ** 18n]); break;
     case 'pool':
-    case 'liquidity': {
+    case 'liquidity':
+    case 'lp': {
       const usd = get('usd');
       const weth = get('weth');
       if (usd === weth) throw new Error('Token addresses must differ.');
       const [currency0, currency1] = BigInt(usd) < BigInt(weth) ? [usd, weth] : [weth, usd];
       const key = { currency0, currency1, fee: 0x800000, tickSpacing: 60, hooks: get('hook') };
+      if (stage === 'lp') {
+        from = get('lpOwner');
+        tx = deploy(lpArtifact, [manager, get('book'), key]);
+        break;
+      }
       tx = stage === 'pool'
         ? write(manager, poolAbi, 'initialize', [key, 1n << 96n])
         : write(liquidityRouter, liquidityAbi, 'modifyLiquidity', [key, { tickLower: -600, tickUpper: 600,
@@ -82,10 +100,10 @@ async function prepare(stage, addresses) {
     }
     default: throw new Error('Unknown deployment step.');
   }
-  const call = { account: owner, ...tx };
+  const call = { account: from, ...tx };
   const gas = await client.estimateGas(call);
   if (gas > 15_000_000n) throw new Error('Estimated gas exceeds the safe limit for this deployment step.');
-  return { from: owner, ...tx, gas: toHex(gas), predictedHook };
+  return { from, ...tx, gas: toHex(gas), predictedHook };
 }
 
 const server = createServer(async (request, response) => {

@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { encodeAbiParameters, parseAbiParameters } from 'viem';
+
+const executablePath = process.env.OATHBOOK_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const base = process.env.OATHBOOK_DASHBOARD_URL || 'http://127.0.0.1:4185/';
+const browser = await chromium.launch({executablePath,headless:true});
+try {
+  for (const width of [1440,1024,768,390]) {
+    const page=await browser.newPage({viewport:{width,height:900}});
+    await page.goto(base);
+    await page.getByText('9.8863 WETH',{exact:true}).waitFor();
+    assert.equal(await page.locator('#timeline li').count(),4);
+    assert.equal(await page.getByRole('link',{name:'View Committed swap receipt'}).getAttribute('href'),
+      'https://sepolia.etherscan.io/tx/0x32f6c117737f8b01d664b1bc671796c6b47d528a7483ffb63fdea6a03c2705bd');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+    if(width===390) {
+      await page.locator('#price').getByText(/\$|Live price unavailable/).waitFor().catch(async()=>{
+        await page.waitForFunction(()=>/\$|unavailable/.test(document.querySelector('#price').textContent));
+      });
+      console.log('Live browser read:',await page.locator('#price').textContent(), await page.locator('#ens').textContent());
+      await page.route('https://ethereum-sepolia-rpc.publicnode.com/', route=>{
+        const request=route.request().postDataJSON();
+        const sig=request.params[0].data;
+        const stale=Math.floor(Date.now()/1000)-10000;
+        const result=sig==='0xfeaf968c' ? encodeAbiParameters(
+          parseAbiParameters('uint80,int256,uint256,uint256,uint80'),[1n,1500n*10n**8n,BigInt(stale),BigInt(stale),1n])
+          : sig==='0x313ce567' ? encodeAbiParameters(parseAbiParameters('uint8'),[8]) : '0x';
+        return route.fulfill({json:{jsonrpc:'2.0',id:request.id,result}});
+      });
+      await page.getByRole('button',{name:'Refresh reads'}).click();
+      await page.getByText('Stale · $1,500.00',{exact:true}).waitFor();
+      await page.unrouteAll({behavior:'wait'});
+      await page.route('https://ethereum-sepolia-rpc.publicnode.com/',route=>route.abort());
+      await page.getByRole('button',{name:'Refresh reads'}).click();
+      await page.getByText('Live price unavailable',{exact:true}).waitFor();
+      assert.equal(await page.locator('#timeline li').count(),4);
+    }
+    await page.close();
+    console.log(width+'px verified');
+  }
+} finally {
+  await browser.close();
+}

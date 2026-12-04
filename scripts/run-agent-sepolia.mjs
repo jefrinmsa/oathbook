@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { createPublicClient, createWalletClient, encodeAbiParameters, http, isAddressEqual,
+import { createPublicClient, createWalletClient, decodeAbiParameters, encodeAbiParameters, http, isAddressEqual,
   keccak256, parseAbi, parseAbiParameters, parseUnits } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { sepolia } from 'viem/chains';
@@ -77,6 +77,18 @@ async function main() {
         return tx;
       },
       wait: async (timestamp) => {
+        if (forkTest && config.rehearsalLp && !config.lpChecked) {
+          const value = await publicClient.getEnsText({ name, key: 'oath.plan',
+            universalResolverAddress:'0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe' });
+          const [plan] = decodeAbiParameters(parseAbiParameters('(address trader,bytes32 poolId,bool zeroForOne,uint128 input,uint128 minOutput,uint64 opensAt,uint64 closesAt,uint256 nonce)'), value);
+          const id = await publicClient.readContract({address:book,abi:bookArtifact.abi,functionName:'planId',args:[plan]});
+          const started = Date.now();
+          while (!await publicClient.readContract({address:config.rehearsalLp,abi:parseAbi(['function prepared(bytes32) view returns(bool)']),functionName:'prepared',args:[id]})) {
+            if (Date.now()-started>90_000) throw new Error('LP did not prepare during the fork rehearsal.');
+            await new Promise(resolve=>setTimeout(resolve,500));
+          }
+          config.lpChecked = true;
+        }
         const target = Math.floor(Date.parse(timestamp) / 1000);
         if (forkTest) {
           await publicClient.request({ method: 'evm_setNextBlockTimestamp', params: [target] });

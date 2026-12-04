@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="description" content="Inspect a verified Oathbook trade on Ethereum Sepolia.">
+<title>Oathbook | Trade replay</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./replay.js"></script>
+<header><a class="brand" href="./">Oathbook<span>.</span></a><nav aria-label="Jump to"><a href="#replay">Trade</a><a href="#comparison">Comparison</a><a href="#reference">Live reads</a></nav><span class="network">Ethereum Sepolia</span></header>
+<main>
+  <section id="replay" data-enter>
+    <div class="eyebrow">TRADE REPLAY</div>
+    <h1>A trade made<br>in advance.</h1>
+    <p id="trade-summary" role="status">Loading verified transaction evidence…</p>
+    <div class="terminal">
+      <div class="terminal-head"><span id="name">Agent</span><span id="mode">Loading</span></div>
+      <div id="metrics" class="metrics"></div>
+      <ol id="timeline" aria-label="Verified transaction sequence"></ol>
+      <p class="caption" id="lp-status"></p>
+    </div>
+  </section>
+  <section id="comparison">
+    <div class="eyebrow">CONTROLLED EXPERIMENT · SIMULATED</div>
+    <h2>Better fill.<br>Higher total cost.</h2>
+    <p>Each run starts with the same order, price path, and LP capital. The equal-fee comparison isolates the effect of LP preparation on execution.</p>
+    <div class="terminal compare">
+      <div class="terminal-head"><span>Trader cost</span><span>Test USD · includes modeled gas</span></div>
+      <div id="chart" aria-label="Trader cost by scenario"></div>
+      <table><caption class="sr-only">Simulated liquidity comparison</caption>
+      <thead><tr><th scope="col">Scenario</th><th scope="col">Fee</th><th scope="col">WETH out</th><th scope="col">LP net</th></tr></thead>
+      <tbody id="results"></tbody></table>
+    </div>
+  </section>
+  <section id="reference">
+    <div class="eyebrow">CURRENT SEPOLIA READS</div>
+    <h2>Price and identity.</h2>
+    <div class="terminal">
+      <div class="terminal-head"><span>Chainlink ETH/USD</span><button type="button" id="refresh">Refresh reads</button></div>
+      <p class="price" id="price" role="status">Checking feed…</p>
+      <p class="caption" id="updated">The feed is displayed separately from scripted settlement.</p>
+      <p class="source"><a href="https://sepolia.etherscan.io/address/0x694AA1769357215DE4FAC081bf1f309aDC325306">View feed contract ↗</a></p>
+      <div class="terminal-head"><span>ENS name and plan</span></div>
+      <p class="source" id="ens" role="status">Checking resolver…</p>
+    </div>
+  </section>
+</main>
+<footer><span>Oathbook</span><a href="https://github.com/jefrinmsa/oathbook">Repository ↗</a></footer>
+</html>

@@ -1,0 +1,108 @@
+import { spawn } from 'node:child_process';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { concatHex, createPublicClient, createWalletClient, encodeAbiParameters, getAddress, http,
+  keccak256, parseAbi, parseAbiParameters, parseEventLogs, toHex } from 'viem';
+import { namehash, packetToBytes } from 'viem/ens';
+import { sepolia } from 'viem/chains';
+
+const rpc = 'http://127.0.0.1:8545';
+const transport = http(rpc);
+const client = createPublicClient({ chain: sepolia, transport });
+await client.request({ method: 'anvil_nodeInfo' });
+if (await client.getChainId() !== sepolia.id) throw Error('Start a local Sepolia fork on port 8545.');
+const name = 'oathbook-agents.eth';
+const agent = '0x598Cf78919B91D8A9A67E67206AC430769190EE9';
+const owner = '0x571d2B2d3568B9D25c629c0C223a15fEC31b9756';
+const manager = '0xE03A1074c86CFeDd5C142C4F04F1a1536e203543';
+const resolver = await client.getEnsResolver({name,universalResolverAddress:'0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe'});
+await client.request({method:'anvil_impersonateAccount',params:[owner]});
+await client.request({method:'anvil_impersonateAccount',params:[agent]});
+const ownerWallet = createWalletClient({account:owner,chain:sepolia,transport});
+const agentWallet = createWalletClient({account:agent,chain:sepolia,transport});
+const artifact = async (contract, file = contract) =>
+  JSON.parse(await readFile(new URL(`../out/${file}.sol/${contract}.json`, import.meta.url)));
+async function confirm(hash) {
+  const receipt = await client.waitForTransactionReceipt({hash});
+  if (receipt.status !== 'success') throw Error(`Transaction reverted: ${hash}`);
+  return receipt;
+}
+async function deploy(contract, args, file) {
+  const {abi,bytecode} = await artifact(contract,file);
+  const receipt = await confirm(await ownerWallet.deployContract({abi,bytecode:bytecode.object,args}));
+  console.log(contract,receipt.contractAddress);
+  return {address:receipt.contractAddress,abi};
+}
+const tx = async (wallet, contract, functionName, args) => confirm(await wallet.writeContract({
+  ...contract,functionName,args,
+}));
+const usd = await deploy('PrototypeToken',['OathTestUSD',agent],'PrototypeOneSetup');
+const weth = await deploy('PrototypeToken',['OathTestWETH',agent],'PrototypeOneSetup');
+const book = await deploy('OathBook',[usd.address,10n**18n,3600n,resolver,namehash(name),toHex(packetToBytes(name))]);
+const router = await deploy('OathRouter',[manager]);
+const factory = await deploy('OathHookFactory',[]);
+const feed = await deploy('ScriptedReferenceFeed',[owner]);
+await tx(ownerWallet,book,'configureSettlement',[feed.address,owner,900]);
+const {bytecode} = await artifact('OathHook');
+const initHash = keccak256(concatHex([bytecode.object,encodeAbiParameters(parseAbiParameters('address,address,address'),
+  [manager,book.address,router.address])]));
+let hook;
+for(let i=0;i<200000;i++){
+  const salt=toHex(i,{size:32});
+  const candidate=getAddress(`0x${keccak256(concatHex(['0xff',factory.address,salt,initHash])).slice(-40)}`);
+  if((BigInt(candidate)&0x3fffn)!==0xc0n) continue;
+  await tx(ownerWallet,factory,'deploy',[salt,manager,book.address,router.address]);
+  hook=candidate;
+  break;
+}
+if(!hook) throw Error('No hook address found');
+await tx(ownerWallet,book,'configureHook',[hook]);
+const [currency0,currency1] = [usd.address,weth.address].sort((a,b)=>BigInt(a)<BigInt(b)?-1:1);
+const key={currency0,currency1,fee:0x800000,tickSpacing:60,hooks:hook};
+const poolId=keccak256(encodeAbiParameters(parseAbiParameters('address,address,uint24,int24,address'),
+  [currency0,currency1,key.fee,key.tickSpacing,hook]));
+await tx(ownerWallet,{address:manager,abi:parseAbi(['function initialize((address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) key,uint160 sqrtPriceX96) returns(int24)'])},'initialize',[key,1n<<96n]);
+const lp=await deploy('ReactiveLiquidity',[manager,book.address,key]);
+for(const token of [usd,weth]) await tx(agentWallet,token,'transfer',[lp.address,50n*10n**18n]);
+await tx(ownerWallet,lp,'seed',[1000n*10n**18n]);
+const dir=await mkdtemp(join(tmpdir(),'oathbook-rehearsal-'));
+const agentPath=join(dir,'agent.json'),lpPath=join(dir,'lp.json');
+const agentPolicy=JSON.parse(await readFile(new URL('./sepolia-policy.example.json',import.meta.url),'utf8'));
+await writeFile(agentPath,JSON.stringify({...agentPolicy,poolId,rehearsalLp:lp.address,
+  addresses:{usd:usd.address,weth:weth.address,book:book.address,router:router.address,hook}}));
+await writeFile(lpPath,JSON.stringify({name,lp:lp.address,book:book.address,poolId,
+  liquidity:'2000', maxGas:'1600000',maxFeeGwei:'2'}));
+const logs=[];
+const children=[];
+function launch(file,args){
+  const child=spawn(process.execPath,[file,...args],{env:{...process.env,SEPOLIA_RPC_URL:rpc,OATHBOOK_FORK_TEST:'true'},
+    stdio:['ignore','pipe','inherit'],windowsHide:true});
+  children.push(child);
+  child.stdout.on('data',chunk=>{const value=chunk.toString();logs.push(value);process.stdout.write(value);});
+  return new Promise((resolve,reject)=>{
+    child.once('error',reject);
+    child.once('exit',code=>code===0 ? resolve() : reject(Error(`${file} exited ${code}`)));
+  });
+}
+try {
+  await Promise.all([launch('scripts/run-lp-sepolia.mjs',[lpPath,'--broadcast']),
+    launch('scripts/run-agent-sepolia.mjs',[agentPath,'10','9','--broadcast'])]);
+} finally {
+  for(const child of children) if(child.exitCode===null) child.kill();
+}
+const log=logs.join('');
+const hashes=Object.fromEntries(['publish','commit','swap','settle'].map(stage=>
+  [stage,log.match(new RegExp(`${stage} confirmed (0x[0-9a-f]{64})`))?.[1]]));
+hashes.lp=log.match(/LP prepared for commitment 0x[0-9a-f]{64} (0x[0-9a-f]{64})/)?.[1];
+if(Object.values(hashes).some(value=>!value)) throw Error('Missing rehearsal receipts');
+const receipts=join(dir,'receipts.json');
+await writeFile(receipts,JSON.stringify({name,resolver,book:book.address,router:router.address,poolManager:manager,
+  usd:usd.address,weth:weth.address,lpContract:lp.address,...hashes},null,2));
+await new Promise((resolve,reject)=>{
+  const child=spawn(process.execPath,['scripts/export-replay.mjs',receipts,join(dir,'replay.json')],
+    {env:{...process.env,SEPOLIA_RPC_URL:rpc},stdio:'inherit',windowsHide:true});
+  child.once('error',reject);
+  child.once('exit',code=>code===0?resolve():reject(Error('Rehearsal receipts did not verify')));
+});
+console.log('Fork rehearsal evidence:',receipts);

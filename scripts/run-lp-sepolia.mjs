@@ -25,7 +25,10 @@ async function main() {
   const gasCap = BigInt(policy.maxGas);
   const feeCap = parseUnits(policy.maxFeeGwei, 9);
   if (amount <= 0n || gasCap <= 0n || feeCap <= 0n) throw new Error('Liquidity and gas limits must be positive.');
-  const transport = http(process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com');
+  const rpc = process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com';
+  const forkTest = process.env.OATHBOOK_FORK_TEST === 'true';
+  if (forkTest && new URL(rpc).origin !== 'http://127.0.0.1:8545') throw new Error('Fork tests require local Anvil.');
+  const transport = http(rpc);
   const client = createPublicClient({ chain: sepolia, transport });
   if (await client.getChainId() !== sepolia.id) throw new Error('RPC is not Ethereum Sepolia.');
   const readLp = (functionName, args = []) => client.readContract({ address: lp, abi: lpAbi, functionName, args });
@@ -33,7 +36,10 @@ async function main() {
   if (!isAddressEqual(deployedBook, book)) throw new Error('LP does not use the approved commitment book.');
 
   let wallet;
-  if (mode === '--broadcast') {
+  if (mode === '--broadcast' && forkTest) {
+    await client.request({ method:'anvil_impersonateAccount', params:[owner] });
+    wallet = createWalletClient({ account:owner, chain:sepolia, transport });
+  } else if (mode === '--broadcast') {
     const key = process.env.OATHBOOK_LP_PRIVATE_KEY;
     if (!key) throw new Error('Configure the LP owner signer locally in OATHBOOK_LP_PRIVATE_KEY.');
     wallet = createWalletClient({ account: privateKeyToAccount(key), chain: sepolia, transport });
@@ -76,7 +82,7 @@ async function main() {
       console.log('No unhandled bonded plan for the approved pool before its window.');
       return;
     }
-    await delay(12_000);
+    await delay(forkTest ? 500 : 12_000);
   }
 }
 

@@ -11,13 +11,16 @@
     "wallet:sepolia": "node scripts/sepolia-wallet.mjs",
     "agent:sepolia": "node scripts/run-agent-sepolia.mjs",
     "lp:sepolia": "node scripts/run-lp-sepolia.mjs",
-    "compare:lp": "node scripts/forge.mjs test --match-test testPairedLiquidityComparison -vv"
+    "compare:lp": "node scripts/forge.mjs test --match-test testPairedLiquidityComparison -vv",
+    "rehearse:p5": "node scripts/rehearse-prototype-5.mjs",
+    "test:dashboard": "node test/dashboard-browser.mjs"
   },
   "devDependencies": {
     "@foundry-rs/anvil": "1.7.1",
     "@foundry-rs/forge": "1.7.1",
     "@openzeppelin/contracts": "5.4.0",
     "@uniswap/v4-core": "1.0.2",
+    "playwright-core": "1.65.2",
     "viem": "2.58.8"
   }
 }
