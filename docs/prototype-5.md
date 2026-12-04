@@ -28,3 +28,9 @@ A fresh fork at block 12268319 ran the treasury and LP processes against the dep
 The replay verifies one treasury agent, one reactive liquidity position, and one Uniswap v4 Sepolia pool. The trade uses test tokens. The displayed Chainlink ETH/USD observation is live. The settlement feed is a labelled scripted source, and the paired comparison uses controlled runs and modeled gas costs.
 
 The v2.2 report also describes additional fee lanes, rolling markouts, fee tiers, fleet pruning, portable scores across pools, and per-lane gas measurements. Those remain design items outside this release. The public replay shows the completed trade and refund. The local settlement tests cover missed trades and missing reference data.
+
+## Judge-triggered fork runs
+
+Run `npm ci` and `npm run build`, then start `node scripts/judge-server.mjs`. Open http://127.0.0.1:4186/ and select Run demo trade. The server allows two active isolated forks and checks the successful or neutral refund outcome against their receipts. The public Sepolia replay remains the initial view.
+
+For a container host that can run subprocesses, build with `docker build -f Dockerfile.judge -t oathbook-judge .` and run with `docker run --rm -p 4186:4186 oathbook-judge`. The server defaults to PublicNode Sepolia RPC. An operator can set `SEPOLIA_RPC_URL` to a different upstream. The service does not need public-chain signer credentials.

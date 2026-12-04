@@ -10,7 +10,9 @@ try {
     const page=await browser.newPage({viewport:{width,height:900}});
     await page.goto(base);
     await page.getByText('9.9519 WETH',{exact:true}).waitFor();
-    assert.equal(await page.locator('details').getAttribute('open'),null);
+    assert.equal(await page.locator('details:has(> #timeline)').getAttribute('open'),null);
+    assert.equal(await page.locator('#actors strong').count(),5);
+    await page.locator('#terms').getByText('9 test WETH',{exact:true}).waitFor();
     await page.getByRole('heading',{name:'Announce the trade'}).waitFor();
     for (const title of ['Lock a deposit','Prepare liquidity','Execute the swap','Return the deposit']) {
       await page.getByRole('button',{name:'Next',exact:true}).click();
@@ -21,6 +23,8 @@ try {
     await page.getByRole('heading',{name:'Announce the trade'}).waitFor();
     await page.getByRole('button',{name:'Pause',exact:true}).click();
     await page.getByText('View verified transaction receipts',{exact:true}).click();
+    await page.locator('#timeline li').first().getByText('Transaction details',{exact:true}).click();
+    await page.locator('#timeline li').first().getByText(/Ethereum Sepolia · Block 12268501/).waitFor();
     assert.equal(await page.locator('#timeline li').count(),5);
     assert.equal(await page.getByRole('link',{name:'View Committed swap receipt'}).getAttribute('href'),
       'https://sepolia.etherscan.io/tx/0xa160ad6e4bef52aea6725f309b565ed1a2b5f5bf22b8c60d11c57b03ad74cbeb');

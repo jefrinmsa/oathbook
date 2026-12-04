@@ -14,12 +14,26 @@
     <div class="eyebrow">TRADE REPLAY</div>
     <h1>Watch a trade unfold.</h1>
     <p id="trade-summary" role="status">Loading verified transaction evidence…</p>
+    <form id="fork-form">
+      <label>Spend (test USD)<input name="input" inputmode="decimal" value="10" required></label>
+      <label>Minimum (test WETH)<input name="minimum" inputmode="decimal" value="9" required></label>
+      <button id="run-demo">Run demo trade</button>
+      <button id="return-replay" type="button" hidden>Return to public replay</button>
+    </form>
+    <p id="fork-status" role="status"></p>
     <div class="terminal">
       <div class="terminal-head"><span id="name">Agent</span><span id="mode">Loading</span></div>
       <div id="metrics" class="metrics"></div>
       <div id="walkthrough" hidden>
-        <div id="actors" aria-label="Trade participants"></div>
-        <div id="scene" aria-live="polite"><p id="step"></p><h2 id="action"></h2><p id="explanation"></p><strong id="movement"></strong></div>
+        <div class="trade-layout">
+          <aside class="trade-plan"><h2>Trade Plan</h2><dl id="terms"></dl>
+            <details><summary>Bond rules</summary><p>A qualifying fill returns the bond. For a missed trade, the reference price determines whether the bond is returned or forfeited. Missing price data after the wait returns the bond without credit.</p></details>
+          </aside>
+          <div>
+            <div id="actors" aria-label="Trade participants"></div>
+            <div id="scene" aria-live="polite"><p id="step"></p><h2 id="action"></h2><p id="explanation"></p><strong id="movement"></strong></div>
+          </div>
+        </div>
         <div id="controls"><button id="back">Back</button><button id="play">Play</button><button id="next">Next</button></div>
       </div>
       <details><summary>View verified transaction receipts</summary><ol id="timeline" aria-label="Verified transaction sequence"></ol></details>

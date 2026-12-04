@@ -24,7 +24,7 @@ async function main() {
   };
   const rpc = process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com';
   const forkTest = process.env.OATHBOOK_FORK_TEST === 'true';
-  if (forkTest && new URL(rpc).origin !== 'http://127.0.0.1:8545') throw new Error('Fork tests require the local Anvil RPC.');
+  if (forkTest && !/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(rpc)) throw new Error('Fork tests require the local Anvil RPC.');
   const transport = http(rpc);
   const publicClient = createPublicClient({ chain: sepolia, transport });
   if (await publicClient.getChainId() !== sepolia.id) throw new Error('RPC is not Ethereum Sepolia.');
@@ -105,7 +105,12 @@ async function main() {
         }
         return tx;
       },
-      wait: async (timestamp) => {
+      onSwapRejected: forkTest ? error => {
+        const reverted = /execution reverted/i.test(error.shortMessage || error.message);
+        if (reverted) console.log('swap skipped: the committed swap reverted during simulation');
+        return reverted;
+      } : undefined,
+      wait: async (timestamp, { missed = false } = {}) => {
         if (forkTest && config.rehearsalLp && !config.lpChecked) {
           const value = await publicClient.getEnsText({ name, key: 'oath.plan',
             universalResolverAddress:'0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe' });
@@ -118,7 +123,7 @@ async function main() {
           }
           config.lpChecked = true;
         }
-        const target = Math.floor(Date.parse(timestamp) / 1000);
+        const target = Math.floor(Date.parse(timestamp) / 1000) + (forkTest && missed ? 901 : 0);
         if (forkTest) {
           await publicClient.request({ method: 'evm_setNextBlockTimestamp', params: [target] });
           await publicClient.request({ method: 'evm_mine' });

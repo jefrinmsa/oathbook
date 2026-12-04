@@ -7,7 +7,9 @@ import { concatHex, createPublicClient, createWalletClient, encodeAbiParameters,
 import { namehash, packetToBytes } from 'viem/ens';
 import { sepolia } from 'viem/chains';
 
-const rpc = 'http://127.0.0.1:8545';
+const rpc = process.env.OATHBOOK_REHEARSAL_RPC || 'http://127.0.0.1:8545';
+if (!/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(rpc)) throw Error('Rehearsal requires loopback Anvil.');
+const [input = '10', minimum = '9'] = process.argv.slice(2);
 const transport = http(rpc);
 const client = createPublicClient({ chain: sepolia, transport });
 await client.request({ method: 'anvil_nodeInfo' });
@@ -75,34 +77,65 @@ await writeFile(lpPath,JSON.stringify({name,lp:lp.address,book:book.address,pool
   liquidity:'2000', maxGas:'1600000',maxFeeGwei:'2'}));
 const logs=[];
 const children=[];
+let markWatching;
+const watching = new Promise(resolve => { markWatching = resolve; });
+function stopChildren() {
+  for (const child of children) child.kill();
+  process.exit(1);
+}
+process.once('disconnect', stopChildren);
 function launch(file,args){
   const child=spawn(process.execPath,[file,...args],{env:{...process.env,SEPOLIA_RPC_URL:rpc,OATHBOOK_FORK_TEST:'true'},
     stdio:['ignore','pipe','inherit'],windowsHide:true});
   children.push(child);
-  child.stdout.on('data',chunk=>{const value=chunk.toString();logs.push(value);process.stdout.write(value);});
+  let pending = '';
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', chunk => {
+    logs.push(chunk);
+    process.stdout.write(chunk);
+    pending += chunk;
+    const lines = pending.split(/\r?\n/);
+    pending = lines.pop();
+    for (const line of lines) {
+      if (line.startsWith('Watching Sepolia')) markWatching();
+      const tx = line.match(/^(publish|commit|swap|settle) confirmed (0x[0-9a-f]{64})$/);
+      const lpEvent = line.match(/^LP prepared for commitment (0x[0-9a-f]{64}) (0x[0-9a-f]{64})$/);
+      if (tx) process.send?.({ stage: tx[1], hash: tx[2] });
+      if (lpEvent) process.send?.({ stage: 'lp', commitment: lpEvent[1], hash: lpEvent[2] });
+    }
+  });
   return new Promise((resolve,reject)=>{
     child.once('error',reject);
     child.once('exit',code=>code===0 ? resolve() : reject(Error(`${file} exited ${code}`)));
   });
 }
 try {
-  await Promise.all([launch('scripts/run-lp-sepolia.mjs',[lpPath,'--broadcast']),
-    launch('scripts/run-agent-sepolia.mjs',[agentPath,'10','9','--broadcast'])]);
+  const lpRun = launch('scripts/run-lp-sepolia.mjs',[lpPath,'--broadcast']);
+  await Promise.race([watching,lpRun.then(() => { throw Error('LP exited before watching.'); })]);
+  await Promise.all([lpRun,launch('scripts/run-agent-sepolia.mjs',[agentPath,input,minimum,'--broadcast'])]);
 } finally {
   for(const child of children) if(child.exitCode===null) child.kill();
 }
 const log=logs.join('');
-const hashes=Object.fromEntries(['publish','commit','swap','settle'].map(stage=>
+const hashes=Object.fromEntries(['publish','commit','settle'].map(stage=>
   [stage,log.match(new RegExp(`${stage} confirmed (0x[0-9a-f]{64})`))?.[1]]));
 hashes.lp=log.match(/LP prepared for commitment 0x[0-9a-f]{64} (0x[0-9a-f]{64})/)?.[1];
 if(Object.values(hashes).some(value=>!value)) throw Error('Missing rehearsal receipts');
+hashes.swap=log.match(/swap confirmed (0x[0-9a-f]{64})/)?.[1];
+if (!hashes.swap && !log.includes('swap skipped:')) throw Error('Missing swap receipt');
 const receipts=join(dir,'receipts.json');
 await writeFile(receipts,JSON.stringify({name,resolver,book:book.address,router:router.address,poolManager:manager,
-  usd:usd.address,weth:weth.address,lpContract:lp.address,...hashes},null,2));
+  usd:usd.address,weth:weth.address,lpContract:lp.address,forkMiss:!hashes.swap,...hashes},null,2));
 await new Promise((resolve,reject)=>{
   const child=spawn(process.execPath,['scripts/export-replay.mjs',receipts,join(dir,'replay.json')],
     {env:{...process.env,SEPOLIA_RPC_URL:rpc},stdio:'inherit',windowsHide:true});
   child.once('error',reject);
   child.once('exit',code=>code===0?resolve():reject(Error('Rehearsal receipts did not verify')));
 });
-console.log('Fork rehearsal evidence:',receipts);
+if (process.send) {
+  process.send({ replay:JSON.parse(await readFile(join(dir,'replay.json'),'utf8')) });
+  process.off('disconnect', stopChildren);
+  process.disconnect();
+} else {
+  console.log('Fork rehearsal evidence:',receipts);
+}

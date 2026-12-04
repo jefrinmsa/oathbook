@@ -18,3 +18,30 @@ ol{list-style:none;padding:0;margin:6px 0}li{display:grid;grid-template-columns:
 #controls{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
 #controls button{padding:.5rem .9rem}
 summary{cursor:pointer;padding:.75rem 0}
+
+.trade-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:1.25rem;padding:1rem 0}
+.trade-plan{background:#17231d;border:1px solid #394d40;border-radius:.5rem;padding:1rem;min-width:0}
+.trade-plan h2{font-size:1.25rem;margin:0 0 1rem}
+.trade-plan dl{margin:0}
+.trade-plan dt{color:#b6c7bd;font-size:.9rem}
+.trade-plan dd{margin:.2rem 0 .85rem;overflow-wrap:anywhere}
+#actors strong{background:#22342a;color:#c5d3cb;border:1px solid #486252}
+#actors strong.from,#actors strong.to{background:#ddff9c;color:#142013}
+#actors strong.to{outline:2px solid #a6d662;outline-offset:2px}
+#timeline details{grid-column:1/-1;min-width:0}
+#timeline code{overflow-wrap:anywhere}
+@media(max-width:700px){.trade-layout{grid-template-columns:minmax(0,1fr)}}
+
+#fork-form{display:flex;flex-wrap:wrap;gap:.65rem;align-items:end;margin:1rem 0}
+#fork-form label{display:grid;gap:.25rem;font-size:.9rem}
+#fork-form input{width:8.5rem;max-width:100%;background:#17231d;color:#eef8f0;border:1px solid #527360;border-radius:.35rem;padding:.45rem;font:inherit}
+#fork-form button{padding:.5rem .8rem}
+
+#actors{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem .7rem;align-items:center;padding:.45rem 0}
+#actors strong{position:relative;z-index:1;text-align:center;justify-self:center;font-size:.85rem;padding:.45rem .5rem}
+#actors strong:nth-child(4){grid-column:1}
+#actors strong:nth-child(5){grid-column:3}
+.graph-route{position:absolute;height:2px;background:#8db95d;transform-origin:left center;pointer-events:none}
+.graph-route.active::after{content:"";position:absolute;inset:-2px auto -2px 0;width:.6rem;border-radius:50%;background:#ddff9c;animation:route-pulse .7s ease-out both}
+@keyframes route-pulse{from{left:0}to{left:100%}}
+@media(prefers-reduced-motion:reduce){.graph-route.active::after{animation:none}}

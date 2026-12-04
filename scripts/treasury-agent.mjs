@@ -3,7 +3,7 @@ import { isAddressEqual } from 'viem';
 const stages = ['publish', 'approveBond', 'commit', 'approveSwap', 'swap', 'settle'];
 const boundary = { swap: 'opensAt', settle: 'closesAt' };
 
-export async function runTreasury({ client, wallet, policy, input, minOutput, prepare, wait, recovery, report = () => {} }) {
+export async function runTreasury({ client, wallet, policy, input, minOutput, prepare, wait, recovery, onSwapRejected, report = () => {} }) {
   const { agent, poolId, maxInput, maxReserved, minOutputNumerator, minOutputDenominator,
     maxGasPerTransaction, maxFeePerGas, maxTotalGasCost } = policy;
   const cap = maxGasPerTransaction * maxFeePerGas;
@@ -24,9 +24,17 @@ export async function runTreasury({ client, wallet, policy, input, minOutput, pr
   let window = recovery?.window;
   const receipts = {};
   const remaining = recovery ? (recovery.swap ? ['swap', 'settle'] : ['settle']) : stages;
+  let missed = false;
   for (const stage of remaining) {
-    if (boundary[stage]) await wait(window[boundary[stage]]);
-    const step = await prepare(stage, { input, minOutput, expectedRecord });
+    if (boundary[stage]) await wait(window[boundary[stage]], { missed });
+    let step;
+    try {
+      step = await prepare(stage, { input, minOutput, expectedRecord });
+    } catch (error) {
+      if (stage !== 'swap' || !onSwapRejected?.(error)) throw error;
+      missed = true;
+      continue;
+    }
     if (!isAddressEqual(step.from, agent)) throw new Error('Prepared transaction has an unexpected signer.');
     const gas = BigInt(step.gas);
     // Include headroom in the wallet transaction while retaining the owner's absolute cap.

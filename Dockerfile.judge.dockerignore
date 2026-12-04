@@ -1,0 +1,11 @@
+**
+!package.json
+!package-lock.json
+!foundry.toml
+!src/
+!src/**
+!scripts/
+!scripts/**
+!dashboard/
+!dashboard/dist/
+!dashboard/dist/**

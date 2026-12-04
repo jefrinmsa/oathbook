@@ -27,7 +27,7 @@ async function main() {
   if (amount <= 0n || gasCap <= 0n || feeCap <= 0n) throw new Error('Liquidity and gas limits must be positive.');
   const rpc = process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com';
   const forkTest = process.env.OATHBOOK_FORK_TEST === 'true';
-  if (forkTest && new URL(rpc).origin !== 'http://127.0.0.1:8545') throw new Error('Fork tests require local Anvil.');
+  if (forkTest && !/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(rpc)) throw new Error('Fork tests require local Anvil.');
   const transport = http(rpc);
   const client = createPublicClient({ chain: sepolia, transport });
   if (await client.getChainId() !== sepolia.id) throw new Error('RPC is not Ethereum Sepolia.');
