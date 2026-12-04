@@ -34,6 +34,11 @@ contract OathHook {
         FrontRun
     }
 
+    struct Observation {
+        uint256 rateSum;
+        uint32 count;
+    }
+
     struct BlockFlow {
         uint64 blockNumber;
         uint128 volume;
@@ -60,9 +65,12 @@ contract OathHook {
     mapping(bytes32 => mapping(bool => BlockFlow)) public blockFlows;
     mapping(bytes32 => uint64) public lastDripBlock;
     uint256 public totalDonated;
+    /// @notice Pool-rate observations per commitment, recorded during its window.
+    mapping(bytes32 => Observation) public observations;
 
     event LaneCharged(bytes32 indexed poolId, Lane indexed lane, uint24 fee, address indexed trader);
     event PayoutDonated(bytes32 indexed poolId, uint256 amount);
+    event PoolObserved(bytes32 indexed id, uint256 rate);
 
     constructor(IPoolManager poolManager, OathBook oathBook, address trustedRouter) {
         manager = poolManager;
@@ -142,6 +150,20 @@ contract OathHook {
         manager.settle();
         totalDonated += amount;
         emit PayoutDonated(poolId, amount);
+    }
+
+    /// @notice Anyone may record the pool's current rate during a bonded plan's window. An excuse needs
+    ///         the average of these observations to be past the limit, as well as the outside reference.
+    function observe(OathBook.Plan calldata plan) external {
+        bytes32 id = book.planId(plan);
+        if (book.bondOf(id) == 0 || block.timestamp < plan.opensAt || block.timestamp >= plan.closesAt) {
+            revert InvalidSwap();
+        }
+        uint256 rate = poolRate(plan.poolId, plan.zeroForOne);
+        Observation storage entry = observations[id];
+        entry.rateSum += rate;
+        entry.count += 1;
+        emit PoolObserved(id, rate);
     }
 
     /// @notice Pool rate in the plan's units: output per input, scaled by 1e18, ignoring fees.

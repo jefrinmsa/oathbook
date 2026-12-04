@@ -28,8 +28,7 @@ contract CheckInRulesTest is OathbookCase {
             book.commit(p);
         } else {
             bytes32 id = book.commit(p);
-            (,,,,,, uint128 recorded,,,) = book.commitments(id);
-            assertEq(recorded, 1 ether, "R0 recorded at check-in");
+            assertGt(book.bondOf(id), 0, "checked in");
         }
         vm.stopPrank();
     }
@@ -37,7 +36,7 @@ contract CheckInRulesTest is OathbookCase {
     /// Invariant 1: no check-in without the minimum notice.
     function testLeadTooShort() public {
         OathBook.Plan memory p = _newPlan(10 ether, 9 ether, 9);
-        p.opensAt = uint64(block.timestamp + 30 minutes);
+        p.opensAt = uint64(vm.getBlockTimestamp() + 30 minutes);
         vm.startPrank(trader);
         _setText("oath.plan", book.publishedPlan(p));
         vm.expectRevert(OathBook.LeadTooShort.selector);
@@ -57,7 +56,7 @@ contract CheckInRulesTest is OathbookCase {
     }
 
     function testStaleReferenceBlocksCheckIn() public {
-        vm.warp(block.timestamp + 1 hours + 1);
+        vm.warp(vm.getBlockTimestamp() + 1 hours + 1);
         OathBook.Plan memory p = _newPlan(10 ether, 9 ether, 11);
         vm.startPrank(trader);
         _setText("oath.plan", book.publishedPlan(p));

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { concatHex, createPublicClient, encodeAbiParameters, encodeDeployData, encodeFunctionData, http,
   getAddress, keccak256, parseAbi, parseAbiParameters, toHex } from 'viem';
 import { prepareTrade } from './trade-steps.mjs';
+import { linkedBytecode } from './link.mjs';
 import { namehash, packetToBytes } from 'viem/ens';
 import { sepolia } from 'viem/chains';
 
@@ -67,7 +68,8 @@ async function prepare(stage, addresses) {
     });
     return transaction;
   }
-  const deploy = (artifact, args) => ({ data: encodeDeployData({ abi: artifact.abi, bytecode: artifact.bytecode.object, args }) });
+  const deploy = (artifact, args, libraries = {}) => ({ data: encodeDeployData({ abi: artifact.abi,
+    bytecode: linkedBytecode(artifact, libraries), args }) });
   const write = (to, abi, functionName, args) => ({ to, data: encodeFunctionData({ abi, functionName, args }) });
   const get = (key) => getAddress(addresses[key] ?? '');
   let tx;
@@ -120,11 +122,12 @@ async function prepare(stage, addresses) {
     }
     case 'usd': tx = deploy(tokenArtifact, ['OathTestUSD', agent]); break;
     case 'weth': tx = deploy(tokenArtifact, ['OathTestWETH', agent]); break;
+    case 'bookLogic': tx = deploy(await readArtifact('OathBookLogic'), []); break;
     case 'book':
     case 'fastJudgeBook': {
       const resolver = await client.getEnsResolver({ name, universalResolverAddress: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe' });
-      tx = deploy(bookArtifact, [get('usd'), 10n ** 18n, stage==='fastJudgeBook' ? 120n : 3600n,
-        resolver, namehash(name), toHex(packetToBytes(name))]);
+      tx = deploy(bookArtifact, [get('usd'), 10n ** 18n, stage==='fastJudgeBook' || addresses.notice==='120' ? 120n : 3600n,
+        resolver, namehash(name), toHex(packetToBytes(name))], { OathBookLogic: get('bookLogic') });
       break;
     }
     case 'router': tx = deploy(routerArtifact, [manager]); break;
@@ -218,7 +221,8 @@ async function prepare(stage, addresses) {
   }
   const call = { account: from, ...tx };
   const gas = await client.estimateGas(call);
-  if (gas > 15_000_000n) throw new Error('Estimated gas exceeds the safe limit for this deployment step.');
+  // Sepolia caps a transaction at 2^24 gas (EIP-7825); leave headroom for the wallet's own margin.
+  if (gas > 16_200_000n) throw new Error(`Estimated gas (${gas}) exceeds the safe limit for this deployment step.`);
   return { from, ...tx, gas: toHex(gas), predictedHook };
 }
 

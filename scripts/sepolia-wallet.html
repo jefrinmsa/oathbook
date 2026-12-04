@@ -22,7 +22,7 @@
   const v2 = profile === 'v2';
   const prototype5 = profile === 'p5' || liveJudge || v2;
   let steps = [
-    ['usd', 'Deploy test USD'], ['weth', 'Deploy test WETH'], ['book', 'Deploy the bond book'],
+    ['usd', 'Deploy test USD'], ['weth', 'Deploy test WETH'], ['bookLogic', 'Deploy the bond book library'], ['book', 'Deploy the bond book'],
     ['router', 'Deploy the swap router'], ['factory', 'Deploy the hook factory'], ['hook', 'Deploy the hook'],
     ['configure', 'Connect the hook to the bond book'], ['pool', 'Initialize the pool'],
     ['approveUsd', 'Approve test USD for liquidity'], ['approveWeth', 'Approve test WETH for liquidity'],
@@ -138,7 +138,8 @@
         state.lpOwner = address;
       }
       const options = new URLSearchParams({ ...state, stage,
-        ...(fastJudge && state.fastJudgeBook ? {book:state.fastJudgeBook} : {}) });
+        ...(fastJudge && state.fastJudgeBook ? {book:state.fastJudgeBook} : {}),
+        ...(v2 ? {notice:'120'} : {}) });
       let pending = state.pending;
       if (!pending) {
         status.textContent = 'Preparing and estimating gas...';

@@ -6,16 +6,18 @@ import {OathBook} from "../src/OathBook.sol";
 import {ScriptedReferenceFeed} from "../src/ScriptedReferenceFeed.sol";
 import {ScopedResolverFixture, TestToken} from "./PrototypeOne.t.sol";
 
-/// @dev Stands in for the hook's pool price reader.
+/// @dev Stands in for the hook's pool observations.
 contract PoolPriceFixture {
-    uint256 public rate = 1 ether;
+    mapping(bytes32 => uint256) private sums;
+    mapping(bytes32 => uint32) private counts;
 
-    function setRate(uint256 next) external {
-        rate = next;
+    function record(bytes32 id, uint256 rate) external {
+        sums[id] += rate;
+        counts[id] += 1;
     }
 
-    function poolRate(bytes32, bool) external view returns (uint256) {
-        return rate;
+    function observations(bytes32 id) external view returns (uint256, uint32) {
+        return (sums[id], counts[id]);
     }
 }
 
@@ -44,7 +46,7 @@ contract MissedTradeTest is Test {
         pool = new PoolPriceFixture();
         book.configureHook(address(pool));
         book.configurePool(POOL, true);
-        _publish(1 ether, uint64(block.timestamp), true);
+        _publish(1 ether, uint64(vm.getBlockTimestamp()), true);
         initialBalance = token.balanceOf(TRADER);
         plan = OathBook.Plan(
             TRADER,
@@ -52,8 +54,8 @@ contract MissedTradeTest is Test {
             true,
             10 ether,
             9 ether,
-            uint64(block.timestamp + 1 hours),
-            uint64(block.timestamp + 2 hours),
+            uint64(vm.getBlockTimestamp() + 1 hours),
+            uint64(vm.getBlockTimestamp() + 2 hours),
             1
         );
         vm.startPrank(TRADER);
@@ -110,7 +112,7 @@ contract MissedTradeTest is Test {
     function testQuoteExactlyAtDeadlineCanSettleLater() public {
         vm.warp(uint256(plan.closesAt) + GRACE);
         _publish(1 ether, plan.closesAt, true);
-        vm.warp(block.timestamp + 1 hours);
+        vm.warp(vm.getBlockTimestamp() + 1 hours);
         book.settle(plan);
         _assertOutcome(OathBook.Outcome.Forfeited, 0, 1, 0, false);
     }
@@ -133,14 +135,6 @@ contract MissedTradeTest is Test {
         _assertOutcome(OathBook.Outcome.Forfeited, 0, 1, 0, false);
     }
 
-    function testObservationsOnlyInsideTheWindow() public {
-        vm.expectRevert(OathBook.NotEligible.selector);
-        book.observe(plan);
-        vm.warp(plan.closesAt);
-        vm.expectRevert(OathBook.NotEligible.selector);
-        book.observe(plan);
-    }
-
     function testFuzzQuoteBoundary(uint128 rate) public {
         vm.assume(rate != 0);
         _observePool(0.85 ether);
@@ -153,7 +147,7 @@ contract MissedTradeTest is Test {
 
     function testPublisherCannotSetFutureOrReplaceQuote() public {
         vm.expectRevert(ScriptedReferenceFeed.Unauthorized.selector);
-        feed.publish(POOL, true, uint64(block.timestamp), 1 ether);
+        feed.publish(POOL, true, uint64(vm.getBlockTimestamp()), 1 ether);
         vm.startPrank(PUBLISHER);
         vm.expectRevert(ScriptedReferenceFeed.InvalidQuote.selector);
         feed.publish(POOL, true, plan.closesAt, 1 ether);
@@ -166,8 +160,7 @@ contract MissedTradeTest is Test {
 
     function _observePool(uint256 rate) private {
         vm.warp(plan.opensAt);
-        pool.setRate(rate);
-        book.observe(plan);
+        pool.record(id, rate);
     }
 
     function _publish(uint128 rate, uint64 observedAt, bool direction) private {
@@ -179,7 +172,7 @@ contract MissedTradeTest is Test {
         private
     {
         assertEq(uint256(book.outcomes(id)), uint256(expected));
-        (uint128 bond, bool filled, bool refunded,,,,,,,) = book.commitments(id);
+        (uint128 bond, bool filled, bool refunded) = book.commitments(id);
         assertEq(bond, 1 ether);
         assertFalse(filled);
         assertEq(refunded, refund);

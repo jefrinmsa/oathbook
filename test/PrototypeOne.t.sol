@@ -136,8 +136,8 @@ contract PrototypeOneTest is Test {
             true,
             10 ether,
             9 ether,
-            uint64(block.timestamp + 1 hours),
-            uint64(block.timestamp + 2 hours),
+            uint64(vm.getBlockTimestamp() + 1 hours),
+            uint64(vm.getBlockTimestamp() + 2 hours),
             1
         );
         _publishReference(1 ether);
@@ -155,7 +155,7 @@ contract PrototypeOneTest is Test {
 
     /// @dev Publishes the outside reference rate R (token1 per token0) for both directions, now.
     function _publishReference(uint128 rate) internal {
-        _publishReferenceAt(rate, uint64(block.timestamp));
+        _publishReferenceAt(rate, uint64(vm.getBlockTimestamp()));
     }
 
     function _publishReferenceAt(uint128 rate, uint64 observedAt) internal {

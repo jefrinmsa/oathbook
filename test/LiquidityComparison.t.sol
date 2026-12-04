@@ -95,7 +95,7 @@ contract LiquidityComparisonTest is PrototypeOneTest {
             lp.react(plan, 2000 ether);
             result.lpGas = beforeReact - gasleft();
             assertTrue(lp.prepared(book.planId(plan)));
-            assertLt(block.timestamp, plan.opensAt);
+            assertLt(vm.getBlockTimestamp(), plan.opensAt);
         }
 
         vm.warp(plan.opensAt);

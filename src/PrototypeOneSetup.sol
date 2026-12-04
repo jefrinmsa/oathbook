@@ -62,11 +62,6 @@ contract PrototypeOneSetup {
         if (address(score) != address(0)) book.configureScore(score);
     }
 
-    function configureRules(OathBook.Rules calldata rules) external {
-        if (msg.sender != deployer) revert Unauthorized();
-        book.configureRules(rules);
-    }
-
     function registerTrader(address trader, bytes32 node, bytes calldata dnsName) external {
         if (msg.sender != deployer) revert Unauthorized();
         book.registerTrader(trader, node, dnsName);

@@ -35,8 +35,8 @@ abstract contract OathbookCase is PrototypeOneTest {
             true,
             size,
             minOut,
-            uint64(block.timestamp + 1 hours),
-            uint64(block.timestamp + 2 hours),
+            uint64(vm.getBlockTimestamp() + 1 hours),
+            uint64(vm.getBlockTimestamp() + 2 hours),
             nonce
         );
     }

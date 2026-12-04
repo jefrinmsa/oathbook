@@ -9,6 +9,7 @@ import {
 } from 'viem';
 import { namehash, packetToBytes } from 'viem/ens';
 import { sepolia } from 'viem/chains';
+import { linkedBytecode } from './link.mjs';
 
 const rpc = process.env.OATHBOOK_DRILL_RPC || 'http://127.0.0.1:8545';
 if (!/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(rpc)) throw Error('The drill only runs against a loopback Anvil fork.');
@@ -103,8 +104,8 @@ async function sendExpectingRevert(w, contract, functionName, args, errorName, m
   return send(w, contract, functionName, args, { ...meta, gas: 1_000_000n, expectRevert: errorName });
 }
 
-async function deploy(a, args, label) {
-  const hash = await ownerW.deployContract({ abi: a.abi, bytecode: a.bytecode.object, args });
+async function deploy(a, args, label, libraries = {}) {
+  const hash = await ownerW.deployContract({ abi: a.abi, bytecode: linkedBytecode(a, libraries), args });
   const receipt = await client.waitForTransactionReceipt({ hash });
   if (receipt.status !== 'success') throw Error(`Deploy failed: ${label}`);
   console.log(`deployed ${label} ${receipt.contractAddress}`);
@@ -131,7 +132,9 @@ const sqrtFor = price1Per0 => isqrt(price1Per0 * 2n ** 192n / E);
 // ------------------------------------------------------------------ deployment
 const usd = await deploy(tokenA, ['OathTestUSD', agent], 'OathTestUSD');
 const weth = await deploy(tokenA, ['OathTestWETH', agent], 'OathTestWETH');
-const book = await deploy(bookA, [usd.address, E, 3600n, resolverAddress, namehash(name), dns], 'OathBook');
+const bookLogic = await deploy(await artifact('OathBookLogic'), [], 'OathBookLogic');
+const book = await deploy(bookA, [usd.address, E, 3600n, resolverAddress, namehash(name), dns], 'OathBook',
+  { OathBookLogic: bookLogic.address });
 const router = await deploy(routerA, [manager], 'OathRouter');
 const factory = await deploy(factoryA, [], 'OathHookFactory');
 const feed = await deploy(feedA, [owner], 'ScriptedReferenceFeed');
@@ -328,7 +331,7 @@ await recordTier('Honest trade 4');
   await publishReference(fair, scenario);
   const pushed = planDir ? fair * 85n / 100n : fair * 100n / 85n;
   await publicSwap(copycatW, 'Accomplice', planDir, 100n * E, sqrtFor(pushed), scenario, 'Accomplice pushes the pool 15% past the limit');
-  await send(agentW, book, 'observe', [plan], { scenario, actor: 'Agent', label: 'Agent records the pushed pool price' });
+  await send(agentW, hook, 'observe', [plan], { scenario, actor: 'Agent', label: 'Agent records the pushed pool price' });
   await publishReferenceAt(fair, plan.closesAt, scenario, 'Reference price at window close (unchanged)');
   await send(arbW, book, 'settle', [plan], { scenario, actor: 'Anyone', label: 'Settle: bond forfeited' });
   await publicSwap(arbW, 'Arbitrageur', !planDir, 100n * E, sqrtFor(fair), scenario,

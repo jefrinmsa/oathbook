@@ -102,6 +102,21 @@ contract FeeLanesTest is OathbookCase {
         assertEq(book.bondToken().balanceOf(address(book)), 0);
     }
 
+    function testObservationsOnlyInsideTheWindow() public {
+        OathHook hook = OathHook(book.hook());
+        _commit();
+        vm.expectRevert(OathHook.InvalidSwap.selector);
+        hook.observe(plan);
+        vm.warp(plan.opensAt);
+        hook.observe(plan);
+        (uint256 rateSum, uint32 count) = hook.observations(book.planId(plan));
+        assertEq(count, 1);
+        assertEq(rateSum, _poolRate());
+        vm.warp(plan.closesAt);
+        vm.expectRevert(OathHook.InvalidSwap.selector);
+        hook.observe(plan);
+    }
+
     function testOnlyTheHookMayDrip() public {
         OathHook hook = OathHook(book.hook());
         vm.expectRevert(OathHook.Unauthorized.selector);

@@ -6,6 +6,7 @@ import { concatHex, createPublicClient, createWalletClient, encodeAbiParameters,
   keccak256, parseAbi, parseAbiParameters, parseEventLogs, toHex } from 'viem';
 import { namehash, packetToBytes } from 'viem/ens';
 import { sepolia } from 'viem/chains';
+import { linkedBytecode } from './link.mjs';
 
 const rpc = process.env.OATHBOOK_REHEARSAL_RPC || 'http://127.0.0.1:8545';
 if (!/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(rpc)) throw Error('Rehearsal requires loopback Anvil.');
@@ -32,9 +33,10 @@ async function confirm(hash) {
   if (receipt.status !== 'success') throw Error(`Transaction reverted: ${hash}`);
   return receipt;
 }
-async function deploy(contract, args, file) {
-  const {abi,bytecode} = await artifact(contract,file);
-  const receipt = await confirm(await ownerWallet.deployContract({abi,bytecode:bytecode.object,args}));
+async function deploy(contract, args, file, libraries = {}) {
+  const a = await artifact(contract,file);
+  const receipt = await confirm(await ownerWallet.deployContract({abi:a.abi,bytecode:linkedBytecode(a,libraries),args}));
+  const {abi} = a;
   console.log(contract,receipt.contractAddress);
   return {address:receipt.contractAddress,abi};
 }
@@ -43,7 +45,9 @@ const tx = async (wallet, contract, functionName, args) => confirm(await wallet.
 }));
 const usd = await deploy('PrototypeToken',['OathTestUSD',agent],'PrototypeOneSetup');
 const weth = await deploy('PrototypeToken',['OathTestWETH',agent],'PrototypeOneSetup');
-const book = await deploy('OathBook',[usd.address,10n**18n,3600n,resolver,namehash(name),toHex(packetToBytes(name))]);
+const bookLogic = await deploy('OathBookLogic',[]);
+const book = await deploy('OathBook',[usd.address,10n**18n,3600n,resolver,namehash(name),toHex(packetToBytes(name))],
+  'OathBook',{OathBookLogic:bookLogic.address});
 const router = await deploy('OathRouter',[manager]);
 const factory = await deploy('OathHookFactory',[]);
 const feed = await deploy('ScriptedReferenceFeed',[owner]);

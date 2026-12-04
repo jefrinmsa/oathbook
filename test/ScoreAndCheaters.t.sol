@@ -3,6 +3,7 @@ pragma solidity ^0.8.26;
 
 import {OathBook, IOathScore} from "../src/OathBook.sol";
 import {OathScore} from "../src/OathScore.sol";
+import {OathHook} from "../src/OathHook.sol";
 import {Vm} from "forge-std/Vm.sol";
 import {OathbookCase} from "./OathbookCase.sol";
 
@@ -98,7 +99,7 @@ contract ScoreAndCheatersTest is OathbookCase {
         // The agent's accomplice dumps token0, pushing the pool far below the 0.9 limit.
         _publicSwap(copycat, true, 60 ether);
         assertLt(_poolRate(), 0.9 ether);
-        book.observe(plan);
+        OathHook(book.hook()).observe(plan);
         vm.warp(plan.closesAt);
         // The outside world did not move.
         _publishReferenceAt(1 ether, plan.closesAt);
@@ -121,7 +122,7 @@ contract ScoreAndCheatersTest is OathbookCase {
         // Both the outside price and the pool move past the limit.
         _publishReference(0.85 ether);
         _publicSwap(copycat, true, 60 ether);
-        book.observe(plan);
+        OathHook(book.hook()).observe(plan);
         vm.warp(plan.closesAt);
         _publishReferenceAt(0.85 ether, plan.closesAt);
         book.settle(plan);

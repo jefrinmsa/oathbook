@@ -47,6 +47,11 @@ contract BondTokenFixture is ERC20 {
 }
 
 contract MultiTraderTest is Test {
+    /// @dev This test acts as the hook; it records no pool observations.
+    function observations(bytes32) external pure returns (uint256, uint32) {
+        return (0, 0);
+    }
+
     function testPublisherTakesOnlyTheJudgePlanAndUsesItsFixedNameAndKey() public {
         JudgePublisherResolverFixture resolver = new JudgePublisherResolverFixture();
         address judge = makeAddr("judge");
@@ -73,14 +78,14 @@ contract MultiTraderTest is Test {
         ScriptedReferenceFeed feed = new ScriptedReferenceFeed(address(this));
         book.configureSettlement(feed, address(this), 15 minutes);
         book.configurePool(keccak256("pool"), true);
-        feed.publish(keccak256("pool"), true, uint64(block.timestamp), 1 ether);
+        feed.publish(keccak256("pool"), true, uint64(vm.getBlockTimestamp()), 1 ether);
         uint256 fee = 5 ether * 2 / 10_000;
         records.setWallet(aliceNode, alice);
         records.setWallet(bobNode, bob);
 
         OathBook.Plan memory first = OathBook.Plan(
-            alice, keccak256("pool"), true, 5 ether, 4 ether, uint64(block.timestamp + 60),
-            uint64(block.timestamp + 120), 1
+            alice, keccak256("pool"), true, 5 ether, 4 ether, uint64(vm.getBlockTimestamp() + 60),
+            uint64(vm.getBlockTimestamp() + 120), 1
         );
         OathBook.Plan memory second = OathBook.Plan(
             bob, first.poolId, first.zeroForOne, first.input, first.minOutput, first.opensAt, first.closesAt, first.nonce
