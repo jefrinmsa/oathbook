@@ -19,7 +19,8 @@
   const onboardJudge = profile === 'onboard-judge';
   const fastJudge = profile === 'fast-judge';
   const liveJudge = profile === 'live-judge' || fastJudge;
-  const prototype5 = profile === 'p5' || liveJudge;
+  const v2 = profile === 'v2';
+  const prototype5 = profile === 'p5' || liveJudge || v2;
   let steps = [
     ['usd', 'Deploy test USD'], ['weth', 'Deploy test WETH'], ['book', 'Deploy the bond book'],
     ['router', 'Deploy the swap router'], ['factory', 'Deploy the hook factory'], ['hook', 'Deploy the hook'],
@@ -29,13 +30,28 @@
     ['publish', 'Publish the ENS trade plan'], ['approveBond', 'Approve the bond'], ['commit', 'Post the bond'],
     ['approveSwap', 'Approve the trade input'], ['swap', 'Execute the committed swap'], ['settle', 'Settle and refund the bond'],
   ];
-  if (prototype5) {
+  if (prototype5 && !v2) {
     steps = steps.slice(0, steps.findIndex(([key]) => key === 'publish'));
     steps.push(['feed','Deploy the scripted reference feed'],['configureSettlement','Configure missed-trade settlement'],
       ['lp','Deploy the reactive LP'],['fundLpUsd','Fund the reactive LP with test USD'],
       ['fundLpWeth','Fund the reactive LP with test WETH'],['seedLp','Seed the LP position']);
     document.querySelector('main p, h1 + p').textContent =
       'Prototype 5 setup. Use the owner account through settlement configuration. The dedicated LP wallet deploys and seeds its position, and the owner funds it with test tokens.';
+  }
+  if (v2) {
+    steps = steps.slice(0, steps.findIndex(([key]) => key === 'publish'));
+    steps.push(['feed','Deploy the scripted reference feed'],['configureSettlement','Connect the reference feed'],
+      ['score','Deploy OathScore'],['configureScore','Connect OathScore to the bond book'],
+      ['registerPool','Register the pool and bond token side'],
+      ['referenceZeroForOne','Publish the reference price (token0 to token1)'],
+      ['referenceOneForZero','Publish the reference price (token1 to token0)'],
+      ['grantScoreRecord:oath.score','Grant OathScore the oath.score record'],
+      ['grantScoreRecord:oath.tier','Grant OathScore the oath.tier record'],
+      ['grantScoreRecord:oath.markout','Grant OathScore the oath.markout record'],
+      ['lp','Deploy the reactive LP'],['fundLpUsd','Fund the reactive LP with test USD'],
+      ['fundLpWeth','Fund the reactive LP with test WETH'],['seedLp','Seed the LP position']);
+    document.querySelector('h1 + p').textContent =
+      'Oathbook v2 setup. The owner deploys and connects the book, hook, score and feed, registers the pool, publishes the first reference price and grants OathScore its three ENS records. Then the LP wallet deploys and seeds its position.';
   }
   if (liveJudge) {
     if (fastJudge) {
@@ -64,6 +80,7 @@
   const storage = fastJudge ? 'oathbook-sepolia-fast-judge-v1' :
     onboardJudge ? 'oathbook-sepolia-judge-onboarding-v1' :
     liveJudge ? 'oathbook-sepolia-live-judge-v1' :
+    v2 ? 'oathbook-sepolia-setup-v2' :
     prototype5 ? 'oathbook-sepolia-setup-p5-v1' : 'oathbook-sepolia-setup-v1';
   const defaults = liveJudge ? {
     usd:'0x21e7ab57c431bb307240a1c98ad00c1b2e3f2748',

@@ -146,6 +146,40 @@ async function prepare(stage, addresses) {
       break;
     }
     case 'feed': tx = deploy(feedArtifact, [owner]); break;
+    // v2 profile: score contract, pool registration, reference price and the score's ENS records.
+    case 'score':
+      tx = deploy(await readArtifact('OathScore'), [get('book'), {
+        t1Kept: 3, t2Kept: 10, t1Value: 5n * 10n ** 18n, t2Value: 50n * 10n ** 18n, maxMarkoutBps: 30,
+        markoutDelay: 600n, markoutGrace: 900n, baseCap: 50n * 10n ** 18n,
+      }]);
+      break;
+    case 'configureScore': tx = write(get('book'), bookArtifact.abi, 'configureScore', [get('score')]); break;
+    case 'registerPool':
+    case 'referenceZeroForOne':
+    case 'referenceOneForZero': {
+      const [usd, weth] = [get('usd'), get('weth')];
+      const [currency0, currency1] = BigInt(usd) < BigInt(weth) ? [usd, weth] : [weth, usd];
+      const poolId = keccak256(encodeAbiParameters(parseAbiParameters('address,address,uint24,int24,address'),
+        [currency0, currency1, 0x800000, 60, get('hook')]));
+      if (stage === 'registerPool') {
+        tx = write(get('book'), bookArtifact.abi, 'configurePool', [poolId, BigInt(currency0) === BigInt(usd)]);
+      } else {
+        // The pool starts at 1:1; check-in needs a reference no older than an hour.
+        const { timestamp } = await client.getBlock();
+        tx = write(get('feed'), feedArtifact.abi, 'publish', [poolId, stage === 'referenceZeroForOne', timestamp, 10n ** 18n]);
+      }
+      break;
+    }
+    case 'grantScoreRecord:oath.score':
+    case 'grantScoreRecord:oath.tier':
+    case 'grantScoreRecord:oath.markout': {
+      const resolver = await client.getEnsResolver({ name, universalResolverAddress: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe' });
+      const record = stage.split(':')[1];
+      if (!['oath.score', 'oath.tier', 'oath.markout'].includes(record)) throw new Error('Unknown score record.');
+      const setter = encodeFunctionData({ abi: judgeResolverAbi, functionName: 'setText', args: [toHex(packetToBytes(name)), record, ''] });
+      tx = write(resolver, judgeResolverAbi, 'grantSetterRoles', [setter, get('score')]);
+      break;
+    }
     case 'configureSettlement':
       tx = write(get('book'), bookArtifact.abi, 'configureSettlement', [get('feed'), owner, 900]);
       break;
