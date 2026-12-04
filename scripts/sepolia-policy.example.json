@@ -1,0 +1,19 @@
+{
+  "name": "oathbook-agents.eth",
+  "agent": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+  "poolId": "0x7ee19a37d4d1a79b742f73d34bc2bfdac6db3a160cb0ef984c01d3f55094bcf6",
+  "addresses": {
+    "usd": "0x02c5fb4ed8e4bdcec911b9166eb15f5ac7aa8cdf",
+    "weth": "0x66557f7130cfc3a5652a725be5383997e44cd463",
+    "book": "0xa0231f8cc19170d2a388e2a64e1e22c943da3eac",
+    "router": "0x250bd77497369017cfe498e49eabf35115bff403",
+    "hook": "0x78542bbe564d20020dfe884dfa9441a011b580c0"
+  },
+  "maxInput": "10",
+  "maxReserved": "11",
+  "minOutputNumerator": "9",
+  "minOutputDenominator": "10",
+  "maxGasPerTransaction": "800000",
+  "maxFeeGwei": "2",
+  "maxTotalGasEth": "0.01"
+}

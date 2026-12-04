@@ -2,12 +2,13 @@
 
 Oathbook lets a treasury agent publish a future trade plan through ENS, back it with a bond, and execute through a Uniswap v4 hook. A liquidity provider can discover the commitment and adjust its position before the trade. The demo compares trader costs and LP outcomes with and without advance notice.
 
-**Status:** Prototype 1 passed its live Sepolia bonded-swap and refund checkpoint. The public demo is pending.
+**Status:** Prototype 1 passed its live Sepolia bonded-swap and refund checkpoint. Prototype 2 automates publishing, bonding, swapping, and settlement and has been verified on a Sepolia fork. The public demo is pending.
 
 ## Build and review
 
 - [Current scope and agent guidance](AGENTS.md)
 - [Prototype 1 checkpoint and quick start](docs/prototype-1.md)
+- [Prototype 2 treasury agent](docs/prototype-2.md)
 - [Core specification and acceptance criteria](SPEC.md)
 - [72-hour build plan, including demo video](docs/06-build-plan.md)
 - [Setup and stack](docs/07-setup.md)

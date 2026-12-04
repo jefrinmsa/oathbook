@@ -8,9 +8,11 @@
     "verify:ens": "node scripts/verify-ens.mjs",
     "verify:swap": "node scripts/verify-swap.mjs",
     "prepare:hook": "node scripts/prepare-hook.mjs",
-    "wallet:sepolia": "node scripts/sepolia-wallet.mjs"
+    "wallet:sepolia": "node scripts/sepolia-wallet.mjs",
+    "agent:sepolia": "node scripts/run-agent-sepolia.mjs"
   },
   "devDependencies": {
+    "@foundry-rs/anvil": "1.7.1",
     "@foundry-rs/forge": "1.7.1",
     "@openzeppelin/contracts": "5.4.0",
     "@uniswap/v4-core": "1.0.2",
