@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+import {ScriptedReferenceFeed} from "./ScriptedReferenceFeed.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
@@ -34,6 +35,22 @@ contract OathBook {
         bool refunded;
     }
 
+    enum Outcome {
+        Pending,
+        Filled,
+        Excused,
+        Forfeited,
+        NeutralRefund
+    }
+
+    struct History {
+        uint256 fulfilled;
+        uint256 excused;
+        uint256 missed;
+        uint256 unverifiable;
+    }
+
+    error ReferencePending(uint256 deadline);
     error InvalidPlan();
     error AlreadyCommitted();
     error Unauthorized();
@@ -48,9 +65,17 @@ contract OathBook {
     address public immutable owner;
     address public hook;
     mapping(bytes32 => Commitment) public commitments;
+    mapping(bytes32 => Outcome) public outcomes;
+    mapping(address => History) public history;
+    ScriptedReferenceFeed public referenceFeed;
+    address public forfeitureRecipient;
+    uint64 public referenceGracePeriod;
+    bool private hasCommitment;
 
     event Committed(bytes32 indexed id, address indexed trader, uint128 bond);
     event Filled(bytes32 indexed id, uint128 input, uint128 output);
+    event SettlementConfigured(address indexed feed, address indexed recipient, uint64 gracePeriod);
+    event Settled(bytes32 indexed id, address indexed trader, Outcome outcome, uint128 bond);
     event Refunded(bytes32 indexed id, address indexed trader, uint128 bond);
 
     constructor(
@@ -79,6 +104,18 @@ contract OathBook {
     function configureHook(address newHook) external {
         if (msg.sender != owner || hook != address(0) || newHook.code.length == 0) revert Unauthorized();
         hook = newHook;
+    }
+
+    function configureSettlement(ScriptedReferenceFeed feed, address recipient, uint64 gracePeriod) external {
+        if (msg.sender != owner || address(referenceFeed) != address(0) || hasCommitment) revert Unauthorized();
+        if (address(feed).code.length == 0 || recipient == address(0) || recipient == address(this) || gracePeriod == 0)
+        {
+            revert InvalidPlan();
+        }
+        referenceFeed = feed;
+        forfeitureRecipient = recipient;
+        referenceGracePeriod = gracePeriod;
+        emit SettlementConfigured(address(feed), recipient, gracePeriod);
     }
 
     function planId(Plan calldata plan) public view returns (bytes32) {
@@ -120,6 +157,7 @@ contract OathBook {
         ) revert InvalidPlan();
         id = planId(plan);
         if (commitments[id].bond != 0) revert AlreadyCommitted();
+        hasCommitment = true;
         commitments[id].bond = bondAmount;
         uint256 balanceBefore = bondToken.balanceOf(address(this));
         bondToken.safeTransferFrom(msg.sender, address(this), bondAmount);
@@ -143,9 +181,40 @@ contract OathBook {
     function settle(Plan calldata plan) external {
         bytes32 id = planId(plan);
         Commitment storage entry = commitments[id];
-        if (!entry.filled || entry.refunded || block.timestamp < plan.closesAt) revert NotEligible();
-        entry.refunded = true;
-        bondToken.safeTransfer(plan.trader, entry.bond);
-        emit Refunded(id, plan.trader, entry.bond);
+        if (entry.bond == 0 || outcomes[id] != Outcome.Pending || block.timestamp < plan.closesAt) {
+            revert NotEligible();
+        }
+
+        Outcome outcome = entry.filled ? Outcome.Filled : _classifyMiss(plan);
+        outcomes[id] = outcome;
+        History storage stats = history[plan.trader];
+        if (outcome == Outcome.Filled) ++stats.fulfilled;
+        else if (outcome == Outcome.Excused) ++stats.excused;
+        else if (outcome == Outcome.Forfeited) ++stats.missed;
+        else ++stats.unverifiable;
+
+        if (outcome == Outcome.Forfeited) {
+            bondToken.safeTransfer(forfeitureRecipient, entry.bond);
+        } else {
+            entry.refunded = true;
+            bondToken.safeTransfer(plan.trader, entry.bond);
+            emit Refunded(id, plan.trader, entry.bond);
+        }
+        emit Settled(id, plan.trader, outcome, entry.bond);
+    }
+
+    function _classifyMiss(Plan calldata plan) private view returns (Outcome) {
+        if (address(referenceFeed) == address(0)) revert NotEligible();
+        uint256 deadline = uint256(plan.closesAt) + referenceGracePeriod;
+        (uint128 rate, uint64 publishedAt) = referenceFeed.quotes(plan.poolId, plan.zeroForOne, plan.closesAt);
+        if (publishedAt == 0 || publishedAt > deadline) {
+            if (block.timestamp <= deadline) revert ReferencePending(deadline);
+            return Outcome.NeutralRefund;
+        }
+
+        // A quote exactly at the promised minimum is executable and gives no excuse.
+        return uint256(plan.input) * rate < uint256(plan.minOutput) * referenceFeed.SCALE()
+            ? Outcome.Excused
+            : Outcome.Forfeited;
     }
 }

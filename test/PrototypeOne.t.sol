@@ -162,6 +162,10 @@ contract PrototypeOneTest is Test {
         book.settle(plan);
         assertEq(input.balanceOf(trader), initial - 10 ether);
         assertEq(book.bondToken().balanceOf(address(book)), 0);
+        assertEq(uint256(book.outcomes(book.planId(plan))), uint256(OathBook.Outcome.Filled));
+        (uint256 fulfilled, uint256 excused, uint256 missed, uint256 unverifiable) = book.history(trader);
+        assertEq(fulfilled, 1);
+        assertEq(excused + missed + unverifiable, 0);
         vm.expectRevert(OathBook.NotEligible.selector);
         book.settle(plan);
     }
