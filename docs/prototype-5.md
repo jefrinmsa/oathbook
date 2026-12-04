@@ -4,7 +4,7 @@
 
 Build the contracts with `npm run build`. Start a fresh Sepolia Anvil fork with chain ID 11155111 on 127.0.0.1:8545, then run `npm run rehearse:p5`. The rehearsal deploys fresh contracts, runs both processes, waits for LP preparation before advancing the fork clock, and verifies the receipts. Its temporary replay stays separate from the dashboard's public evidence.
 
-The dashboard is in `dashboard/dist`. Serve it over HTTP, for example with `python -m http.server 4185 --bind 127.0.0.1 --directory dashboard/dist`. Run `npm run test:dashboard` using Edge, or set `OATHBOOK_BROWSER` to a Chromium executable. The dashboard initially shows the verified Prototype 1 trade, explicitly marked as manual. A separate panel reads Chainlink ETH/USD and ENS on Ethereum Sepolia. The LP comparison is labelled as a controlled experiment.
+The dashboard is in `dashboard/dist`. Serve it over HTTP, for example with `python -m http.server 4185 --bind 127.0.0.1 --directory dashboard/dist`. Run `npm run test:dashboard` using Edge, or set `OATHBOOK_BROWSER` to a Chromium executable. The dashboard opens on a playable five-step walkthrough of the verified Prototype 5 trade. Judges can advance at their own pace and expand the transaction receipts for evidence. A separate panel reads Chainlink ETH/USD and ENS on Ethereum Sepolia. The LP comparison is labelled as a controlled experiment.
 
 ## Public setup and automated capture
 
@@ -21,4 +21,4 @@ The public stack is deployed and seeded. The [LP seed receipt](https://sepolia.e
 
 On Windows, run `./scripts/start-p5-runner.ps1 -Role lp` in one PowerShell window. Once it prints that it is watching Sepolia, run `./scripts/start-p5-runner.ps1 -Role agent` in another. Each command prompts for its own testnet signer locally.
 
-A fresh fork at block 12268319 ran the treasury and LP processes against the deployed ENS resolver and official PoolManager. The LP prepared before the window, the swap event charged 15 bps, and the receipt verifier matched the filled and refunded commitment. No fork transaction was published. Browser checks passed at 1440, 1024, 768 and 390 pixels for the manual replay, with real ENS/oracle reads and simulated stale/unavailable oracle responses. The public automated trade and hosted judge release are pending.
+A fresh fork at block 12268319 ran the treasury and LP processes against the deployed ENS resolver and official PoolManager. The LP prepared before the window, the swap event charged 15 bps, and the receipt verifier matched the filled and refunded commitment. No fork transaction was published. Browser checks passed at 1440, 1024, 768 and 390 pixels for the manual replay, with real ENS/oracle reads and simulated stale/unavailable oracle responses. The public Sepolia trade completed with a pre-window LP reaction, a 15 bps swap and a full 1 test USD bond refund. After a network interruption, the treasury runner resumed the original commitment. The hosted judge release is pending.
