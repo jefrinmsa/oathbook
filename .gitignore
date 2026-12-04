@@ -10,3 +10,7 @@ broadcast/
 coverage/
 agent-p5.local.json
 lp-p5.local.json
+
+# Generated testnet fleet wallets and fork deployments
+fleet-wallets*.local.json
+deployments/fork-*.json
