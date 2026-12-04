@@ -44,7 +44,7 @@ jobs:
           }
           trap cleanup EXIT
           base=http://127.0.0.1:4186
-          curl -fsS --retry 10 --retry-connrefused "$base/" | grep 'Run demo trade' > /dev/null
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 "$base/" | grep 'Run demo trade' > /dev/null
           result=$(curl -fsS "$base/api/runs" -H 'Content-Type: application/json' -d '{"input":"8","minimum":"7.2"}')
           id=$(jq -er '.id' <<< "$result")
           for attempt in {1..95}; do
