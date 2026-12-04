@@ -38,3 +38,7 @@ For the dynamic-fee pool with tick spacing 60, set the public deployment address
 2. Set `OATH_FACTORY`, `OATH_BOOK`, `OATH_ROUTER`, `OATH_TOKEN0`, and `OATH_TOKEN1`; run `npm run prepare:hook` against the artifacts used for deployment. Keep the printed salt, expected hook address, pool key, and pool ID.
 3. Call `factory.deploy(salt, manager, book, router)`. Confirm the deployed address matches the output, then have the book owner call `configureHook`. Initialize the dynamic-fee pool with the printed key and add liquidity before attempting a swap.
 4. Use the pool ID in the plan and publish the exact string returned by `book.publishedPlan(plan)` to the agent's `oath.plan` record. Approve and post the bond before the trade window. During the window approve the input token to the router and call `swapCommitted`. After it closes call `settle` and check the refund balance.
+
+## Replay against the official PoolManager on a fork
+
+Set `OATHBOOK_SEPOLIA_FORK=true` and run `npm test -- --fork-url <Sepolia RPC> --fork-block-number 12266378`. All three tests passed against the official PoolManager on a fork at block 12266378. The fixture tokens, ENS resolver, and Oathbook contracts are created inside the fork. This verifies compatibility with the deployed PoolManager bytecode without broadcasting a swap.

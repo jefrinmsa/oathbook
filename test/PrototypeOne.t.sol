@@ -64,7 +64,13 @@ contract PrototypeOneTest is Test {
     OathBook.Plan private plan;
 
     function setUp() public {
-        manager = new PoolManager(address(this));
+        if (vm.envOr("OATHBOOK_SEPOLIA_FORK", false)) {
+            assertEq(block.chainid, 11155111, "expected Sepolia fork");
+            manager = PoolManager(0xE03A1074c86CFeDd5C142C4F04F1a1536e203543);
+            assertGt(address(manager).code.length, 0, "missing deployed PoolManager");
+        } else {
+            manager = new PoolManager(address(this));
+        }
         TestToken a = new TestToken("USDC", TRADER);
         TestToken b = new TestToken("WETH", TRADER);
         (input, output) = address(a) < address(b) ? (a, b) : (b, a);
