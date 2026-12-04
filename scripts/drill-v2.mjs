@@ -52,7 +52,12 @@ function signer(envName, impersonated) {
   if (!live) return createWalletClient({ account: impersonated, chain: sepolia, transport });
   const key = process.env[envName];
   if (!key) throw Error(`Set ${envName} in .env (see .env.example) to a testnet-only key.`);
-  return createWalletClient({ account: privateKeyToAccount(key), chain: sepolia, transport });
+  // MetaMask exports keys without 0x; accept that, and ignore stray spaces or quotes.
+  const hex = key.trim().replace(/^['"]|['"]$/g, '').replace(/^0x/i, '');
+  if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
+    throw Error(`${envName} in .env is not a private key: expected 64 hex characters, found ${hex.length} characters.`);
+  }
+  return createWalletClient({ account: privateKeyToAccount(`0x${hex}`), chain: sepolia, transport });
 }
 const lpOwner = deployment ? getAddress(deployment.lpOwner) : owner;
 const market = live ? undefined : getAddress('0x00000000000000000000000000000000C0FFEE01');
