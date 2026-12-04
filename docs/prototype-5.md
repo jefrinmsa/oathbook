@@ -22,3 +22,9 @@ The public stack is deployed and seeded. The [LP seed receipt](https://sepolia.e
 On Windows, run `./scripts/start-p5-runner.ps1 -Role lp` in one PowerShell window. Once it prints that it is watching Sepolia, run `./scripts/start-p5-runner.ps1 -Role agent` in another. Each command prompts for its own testnet signer locally.
 
 A fresh fork at block 12268319 ran the treasury and LP processes against the deployed ENS resolver and official PoolManager. The LP prepared before the window, the swap event charged 15 bps, and the receipt verifier matched the filled and refunded commitment. No fork transaction was published. Browser checks passed at 1440, 1024, 768 and 390 pixels for the manual replay, with real ENS/oracle reads and simulated stale/unavailable oracle responses. The public Sepolia trade completed with a pre-window LP reaction, a 15 bps swap and a full 1 test USD bond refund. After a network interruption, the treasury runner resumed the original commitment. The [public judge dashboard](https://oathbook-judge-demo.vercel.app/) passed logged-out browser checks at 1440, 1024, 768 and 390 pixels, including walkthrough controls, receipt links, and live ENS and oracle reads.
+
+## Scope compared with the v2.2 report
+
+The replay verifies one treasury agent, one reactive liquidity position, and one Uniswap v4 Sepolia pool. The trade uses test tokens. The displayed Chainlink ETH/USD observation is live. The settlement feed is a labelled scripted source, and the paired comparison uses controlled runs and modeled gas costs.
+
+The v2.2 report also describes additional fee lanes, rolling markouts, fee tiers, fleet pruning, portable scores across pools, and per-lane gas measurements. Those remain design items outside this release. The public replay shows the completed trade and refund. The local settlement tests cover missed trades and missing reference data.
