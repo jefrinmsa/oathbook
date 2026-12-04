@@ -12,18 +12,20 @@ const el = (tag, attrs = {}, ...children) => {
 };
 
 function table(caption, head, rows) {
-  return el('table', {}, el('caption', { class: 'sr-only' }, caption),
+  return el('div', { class: 'table-scroll' }, el('table', {}, el('caption', { class: 'sr-only' }, caption),
     el('thead', {}, el('tr', {}, head.map(text => el('th', { scope: 'col' }, text)))),
-    el('tbody', {}, rows.map(row => el('tr', {}, row.map(cell => el('td', {}, cell))))));
+    el('tbody', {}, rows.map(row => el('tr', {}, row.map(cell => el('td', {}, cell)))))));
 }
 
 function render(drill) {
   const { summary } = drill;
+  const eyebrow = document.getElementById('drill-eyebrow');
+  if (eyebrow) eyebrow.textContent = `V${drill.version ?? 2} DRILL · ${drill.network === 'sepolia' ? 'ETHEREUM SEPOLIA' : 'SEPOLIA FORK'}`;
   const fee = lane => summary.laneTable.find(row => row.lane === lane)?.feeBps.join(' / ') ?? '–';
   const ens = summary.ensSnapshots;
-  root.replaceChildren(
+  root.replaceChildren(...[
     el('div', { class: 'metrics' },
-      el('div', {}, el('strong', {}, `${fee('Oath')} bps`), el('span', {}, 'Oath lane at T0 → T1')),
+      el('div', {}, el('strong', {}, `${fee('Oath')} bps`), el('span', {}, 'Oath lane by tier')),
       el('div', {}, el('strong', {}, `${summary.payouts.donatedUsd} USD`), el('span', {}, 'Forfeits and fees donated to LPs')),
       el('div', {}, el('strong', {}, ens.map(snapshot => snapshot.records['oath.tier']).join(' → ')),
         el('span', {}, 'oath.tier read back from ENS'))),
@@ -33,13 +35,26 @@ function render(drill) {
     el('div', { class: 'terminal-head' }, el('span', {}, 'Bond outcomes')),
     table('Settlement outcomes', ['Scenario', 'Outcome', 'Bond (USD)'],
       summary.outcomes.map(row => [row.scenario, row.outcome, row.bond])),
+    summary.fleet ? [
+      el('div', { class: 'terminal-head' }, el('span', {}, 'Agent fleet on ENS'), el('span', {}, 'one agent per subname')),
+      table('Agent fleet', ['Name', 'Resolves to', 'Status', 'Tier', 'Locked'],
+        summary.fleet.map(row => [row.name, row.address ? short(row.address) : '—', row.status || '—', `T${row.tier}`,
+          row.locked ? `${row.locked} more` : '—'])),
+    ] : null,
     el('div', { class: 'terminal-head' }, el('span', {}, 'Tier after each scenario')),
-    table('Tier history', ['After', 'Tier', 'Rolling markout (bps)'],
-      summary.tiers.map(row => [row.after, `T${row.tier}`, String(row.rollingMarkoutBps)])),
-    el('div', { class: 'terminal-head' }, el('span', {}, 'ENS records written by OathScore')),
-    table('ENS snapshots', ['After', 'oath.score', 'oath.tier', 'oath.markout'],
-      ens.map(row => [row.after, row.records['oath.score'], row.records['oath.tier'], row.records['oath.markout']])),
-    el('details', {}, el('summary', {}, `All ${drill.steps.length} fork transactions`),
+    table('Tier history', ['After', ...(summary.tiers[0]?.agent ? ['Agent'] : []), 'Tier', 'Rolling markout (bps)'],
+      summary.tiers.map(row => [row.after, ...(row.agent ? [row.agent.split('.')[0]] : []), `T${row.tier}`, String(row.rollingMarkoutBps)])),
+    el('div', { class: 'terminal-head' }, el('span', {}, 'ENS records written by the protocol')),
+    table('ENS snapshots', ['After', ...Object.keys(ens[0]?.records ?? {})],
+      ens.map(row => [row.after, ...Object.values(row.records).map(value => value ?? '—')])),
+    summary.planner ? [
+      el('div', { class: 'terminal-head' }, el('span', {}, 'Plans drafted by the agents'),
+        el('span', {}, 'checked in code before publishing')),
+      table('Planner drafts', ['Agent', 'Drafted by', 'Size (USD)', 'Limit (bps of R)', 'Window (min)'],
+        summary.planner.map(row => [row.role, row.source === 'claude' ? `Claude (${row.model})` : 'Rule-based fallback',
+          String(row.sizeUsd), String(row.minRateBps), String(row.windowMinutes)])),
+    ] : null,
+    el('details', {}, el('summary', {}, `All ${drill.steps.length} ${drill.network === 'sepolia' ? 'Sepolia' : 'fork'} transactions`),
       el('ol', { 'aria-label': 'Drill transactions' }, drill.steps.map(step => {
         const lane = step.events.find(event => event.name === 'LaneCharged');
         const outcome = step.revert ? `reverted: ${step.revert}`
@@ -50,8 +65,8 @@ function render(drill) {
             ? el('a', { href: `https://sepolia.etherscan.io/tx/${step.hash}`, 'aria-label': `View ${step.label} on Etherscan` }, `${short(step.hash)} ↗`)
             : el('code', { title: step.hash }, short(step.hash)));
       }))),
-    el('p', { class: 'caption' }, `${drill.disclosure} Fork of Sepolia block ${drill.forkBlock}; generated ${drill.generatedAt}.`),
-  );
+    el('p', { class: 'caption' }, `${drill.disclosure} ${drill.network === 'sepolia' ? 'From' : 'Fork of'} Sepolia block ${drill.startBlock ?? drill.forkBlock}; generated ${drill.generatedAt}.`),
+  ].flat().filter(Boolean));
 }
 
 fetch('./drill.json').then(response => {
