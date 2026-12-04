@@ -372,6 +372,7 @@ const summary = {
 };
 const result = {
   title: 'Oathbook v2 drill on a Sepolia fork',
+  network: 'sepolia-fork', // a live run sets 'sepolia' so the dashboard links each step to Etherscan
   disclosure: 'Fork transactions against the official Sepolia PoolManager and the live ENSv2 resolver. Hashes exist only on the local fork, not on Etherscan. The reference price is a labelled scripted feed. One ENS identity plays each scripted role in turn.',
   forkBlock: forkBlock.toString(),
   generatedAt: new Date().toISOString(),

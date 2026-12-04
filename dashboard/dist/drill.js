@@ -45,7 +45,10 @@ function render(drill) {
         const outcome = step.revert ? `reverted: ${step.revert}`
           : lane ? `${LANES[lane.args.lane]} · ${Number(lane.args.fee) / 100} bps` : step.status;
         return el('li', {}, el('span', {}, el('strong', {}, step.scenario), ` · ${step.label}`),
-          el('span', { class: 'timeline-time' }, outcome), el('code', { title: step.hash }, short(step.hash)));
+          el('span', { class: 'timeline-time' }, outcome),
+          drill.network === 'sepolia'
+            ? el('a', { href: `https://sepolia.etherscan.io/tx/${step.hash}`, 'aria-label': `View ${step.label} on Etherscan` }, `${short(step.hash)} ↗`)
+            : el('code', { title: step.hash }, short(step.hash)));
       }))),
     el('p', { class: 'caption' }, `${drill.disclosure} Fork of Sepolia block ${drill.forkBlock}; generated ${drill.generatedAt}.`),
   );
