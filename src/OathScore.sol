@@ -1,0 +1,229 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.26;
+
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
+import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
+import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
+import {OathBook, IOathScore} from "./OathBook.sol";
+import {ScriptedReferenceFeed} from "./ScriptedReferenceFeed.sol";
+
+/// @notice ENSv2 resolver write path. The resolver's setter roles limit this contract to its own records.
+interface IScoreResolver {
+    function setText(bytes calldata name, string calldata key, string calldata value) external;
+}
+
+/// @notice Promise-keeping and harmlessness record. Tiers need kept value and a harmless rolling markout.
+/// @dev `settle` (in the book) and `syncToENS` are separate, so a failed ENS write never blocks settlement.
+contract OathScore is IOathScore {
+    struct Params {
+        uint32 t1Kept;
+        uint32 t2Kept;
+        uint128 t1Value;
+        uint128 t2Value;
+        int32 maxMarkoutBps; // mMax
+        uint64 markoutDelay;
+        uint64 markoutGrace;
+        uint128 baseCap;
+    }
+
+    struct Record {
+        uint32 kept;
+        uint32 excused;
+        uint32 forfeited;
+        uint32 neutral;
+        int64 score;
+        uint256 keptValue;
+        uint8 markoutCount;
+        uint8 markoutNext;
+    }
+
+    struct Markout {
+        int32 bps;
+        uint128 value;
+    }
+
+    struct PendingMarkout {
+        address trader;
+        bytes32 poolId;
+        bool zeroForOne;
+        bool done;
+        uint64 observeAt; // tObs, fixed at settlement from the plan's window end
+        uint256 vwapRate;
+        uint128 value;
+    }
+
+    error Unauthorized();
+    error InvalidParams();
+    error NoMarkout();
+    error MarkoutPending(uint256 observeAt);
+
+    uint8 public constant WINDOW = 10;
+    uint24 public constant T0_FEE = 3000;
+    uint24 public constant T1_FEE = 1500;
+    uint24 public constant T2_FEE = 500;
+
+    OathBook public immutable book;
+    address public immutable owner;
+    Params public params;
+    bool private started;
+    mapping(address => Record) public records;
+    mapping(address => Markout[10]) private markouts;
+    mapping(bytes32 => PendingMarkout) public pendingMarkouts;
+    mapping(address => uint8) public lastTier;
+
+    event OutcomeRecorded(address indexed trader, bytes32 indexed id, OathBook.Outcome outcome, uint256 keptValue);
+    event MarkoutRecorded(address indexed trader, bytes32 indexed id, int256 markoutBps, int256 rollingBps);
+    event MarkoutSkipped(address indexed trader, bytes32 indexed id);
+    event TierChanged(address indexed trader, uint8 fromTier, uint8 toTier);
+    event ToxicFlow(bytes32 indexed node, address indexed trader, int256 rollingBps);
+    event SyncedToENS(bytes32 indexed node, address indexed trader, int64 score, uint8 tier, int256 rollingBps);
+
+    constructor(OathBook oathBook, Params memory initial) {
+        if (address(oathBook).code.length == 0) revert InvalidParams();
+        book = oathBook;
+        owner = msg.sender;
+        _setParams(initial);
+    }
+
+    function configure(Params calldata next) external {
+        if (msg.sender != owner || started) revert Unauthorized();
+        _setParams(next);
+    }
+
+    // ---------------------------------------------------------------- outcomes and markouts
+
+    function recordOutcome(
+        OathBook.Plan calldata plan,
+        bytes32 id,
+        OathBook.Outcome outcome,
+        uint128 filledInput,
+        uint128 filledOutput,
+        uint256 keptValue
+    ) external {
+        if (msg.sender != address(book)) revert Unauthorized();
+        started = true;
+        Record storage record = records[plan.trader];
+        if (outcome == OathBook.Outcome.Filled) {
+            record.kept += 1;
+            record.score += 1;
+            record.keptValue += keptValue;
+            pendingMarkouts[id] = PendingMarkout({
+                trader: plan.trader,
+                poolId: plan.poolId,
+                zeroForOne: plan.zeroForOne,
+                done: false,
+                observeAt: plan.closesAt + params.markoutDelay,
+                vwapRate: Math.mulDiv(filledOutput, ScriptedReferenceFeed(address(book.referenceFeed())).SCALE(), filledInput),
+                value: SafeCast.toUint128(keptValue)
+            });
+        } else if (outcome == OathBook.Outcome.Excused) {
+            record.excused += 1;
+        } else if (outcome == OathBook.Outcome.Forfeited) {
+            record.forfeited += 1;
+            record.score -= 2;
+        } else {
+            record.neutral += 1;
+        }
+        emit OutcomeRecorded(plan.trader, id, outcome, keptValue);
+        _updateTier(plan.trader);
+    }
+
+    /// @notice Records the markout from the reference quote at the fixed time tObs. Callers cannot pick
+    ///         the price: only the quote keyed at tObs counts, and only if it was published within the grace.
+    function recordMarkout(bytes32 id) external returns (int256 markoutBps) {
+        PendingMarkout storage pending = pendingMarkouts[id];
+        if (pending.trader == address(0) || pending.done) revert NoMarkout();
+        ScriptedReferenceFeed feed = book.referenceFeed();
+        (uint128 rate, uint64 publishedAt) = feed.quotes(pending.poolId, pending.zeroForOne, pending.observeAt);
+        uint256 deadline = uint256(pending.observeAt) + params.markoutGrace;
+        if (publishedAt == 0 || publishedAt > deadline) {
+            if (block.timestamp <= deadline) revert MarkoutPending(pending.observeAt);
+            pending.done = true;
+            emit MarkoutSkipped(pending.trader, id);
+            return 0;
+        }
+        pending.done = true;
+        // Positive markout: the fills beat the later reference, so the flow was informed (toxic for LPs).
+        markoutBps = (int256(pending.vwapRate) - int256(uint256(rate))) * 10_000 / int256(pending.vwapRate);
+        address trader = pending.trader;
+        Record storage record = records[trader];
+        markouts[trader][record.markoutNext] = Markout(SafeCast.toInt32(markoutBps), pending.value);
+        record.markoutNext = (record.markoutNext + 1) % WINDOW;
+        if (record.markoutCount < WINDOW) record.markoutCount += 1;
+        int256 rolling = rollingMarkout(trader);
+        emit MarkoutRecorded(trader, id, markoutBps, rolling);
+        if (rolling > params.maxMarkoutBps) {
+            (bytes32 node,) = book.traderName(trader);
+            emit ToxicFlow(node, trader, rolling);
+        }
+        _updateTier(trader);
+    }
+
+    // ---------------------------------------------------------------- views
+
+    /// @notice Value-weighted markout over the trader's last ten measured announcements.
+    function rollingMarkout(address trader) public view returns (int256) {
+        Record storage record = records[trader];
+        int256 weighted;
+        uint256 total;
+        for (uint256 i; i < record.markoutCount; ++i) {
+            Markout memory entry = markouts[trader][i];
+            weighted += int256(entry.bps) * int256(uint256(entry.value));
+            total += entry.value;
+        }
+        return total == 0 ? int256(0) : weighted / int256(total);
+    }
+
+    function tier(address trader) public view returns (uint8) {
+        Record storage record = records[trader];
+        if (rollingMarkout(trader) > params.maxMarkoutBps) return 0;
+        if (record.kept >= params.t2Kept && record.keptValue >= params.t2Value) return 2;
+        if (record.kept >= params.t1Kept && record.keptValue >= params.t1Value) return 1;
+        return 0;
+    }
+
+    /// @notice Oath-lane fee for this trader's tier, in hundredths of a basis point.
+    function oathFee(address trader) external view returns (uint24) {
+        uint8 current = tier(trader);
+        return current == 2 ? T2_FEE : current == 1 ? T1_FEE : T0_FEE;
+    }
+
+    function sizeCap(address trader) external view returns (uint256) {
+        uint8 current = tier(trader);
+        return uint256(params.baseCap) * (current == 2 ? 10 : current == 1 ? 3 : 1);
+    }
+
+    // ---------------------------------------------------------------- ENS
+
+    /// @notice Writes oath.score, oath.tier and oath.markout to the trader's ENS name. Anyone may call it.
+    function syncToENS(address trader) external {
+        (bytes32 node, bytes memory dnsName) = book.traderName(trader);
+        IScoreResolver resolver = IScoreResolver(address(book.resolver()));
+        Record storage record = records[trader];
+        uint8 current = tier(trader);
+        int256 rolling = rollingMarkout(trader);
+        resolver.setText(dnsName, "oath.score", Strings.toStringSigned(int256(record.score)));
+        resolver.setText(dnsName, "oath.tier", string.concat("T", Strings.toString(current)));
+        resolver.setText(dnsName, "oath.markout", Strings.toStringSigned(rolling));
+        emit SyncedToENS(node, trader, record.score, current, rolling);
+    }
+
+    // ---------------------------------------------------------------- internals
+
+    function _updateTier(address trader) private {
+        uint8 current = tier(trader);
+        uint8 previous = lastTier[trader];
+        if (current != previous) {
+            lastTier[trader] = current;
+            emit TierChanged(trader, previous, current);
+        }
+    }
+
+    function _setParams(Params memory next) private {
+        if (
+            next.t1Kept == 0 || next.t2Kept < next.t1Kept || next.t2Value < next.t1Value || next.baseCap == 0
+                || next.markoutGrace == 0 || next.maxMarkoutBps < 0
+        ) revert InvalidParams();
+        params = next;
+    }
+}

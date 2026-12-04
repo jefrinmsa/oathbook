@@ -11,7 +11,8 @@ import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
-import {OathBook, IPlanResolver, IPlanRecords} from "../src/OathBook.sol";
+import {OathBook, IPlanResolver, IPlanRecords, IOathScore} from "../src/OathBook.sol";
+import {ScriptedReferenceFeed} from "../src/ScriptedReferenceFeed.sol";
 import {OathHook} from "../src/OathHook.sol";
 import {PrototypeOneSetup} from "../src/PrototypeOneSetup.sol";
 import {OathRouter} from "../src/OathRouter.sol";
@@ -27,22 +28,40 @@ contract TestToken is ERC20 {
 
 contract ScopedResolverFixture is IPlanResolver {
     address public immutable writer;
-    string private record;
+    address private immutable admin;
+    mapping(bytes32 => string) private records;
+    mapping(bytes32 => address) public setters;
     error Denied();
 
     constructor(address agent) {
         writer = agent;
+        admin = msg.sender;
+        setters[keccak256("oath.plan")] = agent;
+    }
+
+    /// @dev Mirrors the ENSv2 permissioned resolver: each text key has its own setter role.
+    function grantSetter(string calldata key, address account) external {
+        if (msg.sender != admin) revert Denied();
+        setters[keccak256(bytes(key))] = account;
     }
 
     function resolve(bytes calldata, bytes calldata data) external view returns (bytes memory) {
         if (bytes4(data) == IPlanRecords.addr.selector) return abi.encode(writer);
         (, string memory textKey) = abi.decode(data[4:], (bytes32, string));
-        return abi.encode(keccak256(bytes(textKey)) == keccak256("oath.plan") ? record : "");
+        return abi.encode(records[keccak256(bytes(textKey))]);
     }
 
-    function setText(string calldata key, string calldata value) external {
-        if (msg.sender != writer || keccak256(bytes(key)) != keccak256("oath.plan")) revert Denied();
-        record = value;
+    function text(string calldata key) external view returns (string memory) {
+        return records[keccak256(bytes(key))];
+    }
+
+    function setText(string calldata key, string calldata value) public {
+        if (msg.sender != setters[keccak256(bytes(key))]) revert Denied();
+        records[keccak256(bytes(key))] = value;
+    }
+
+    function setText(bytes calldata, string calldata key, string calldata value) external {
+        setText(key, value);
     }
 }
 
@@ -62,13 +81,17 @@ contract PrototypeOneTest is Test {
     OathBook internal book;
     OathRouter internal router;
     PoolSwapTest internal ordinary;
-    ScopedResolverFixture private resolver;
+    ScopedResolverFixture internal resolver;
+    ScriptedReferenceFeed internal feed;
+    PrototypeOneSetup internal setup;
+    address internal constant KEEPER = address(0xBEEF);
+    uint64 internal constant GRACE = 15 minutes;
     TestToken internal input;
     TestToken internal output;
     PoolKey internal key;
     OathBook.Plan internal plan;
 
-    function setUp() public {
+    function setUp() public virtual {
         if (vm.envOr("OATHBOOK_SEPOLIA_FORK", false)) {
             assertEq(block.chainid, 11155111, "expected Sepolia fork");
             manager = PoolManager(0xE03A1074c86CFeDd5C142C4F04F1a1536e203543);
@@ -97,12 +120,14 @@ contract PrototypeOneTest is Test {
             resolver = new ScopedResolverFixture(trader);
             planResolver = resolver;
         }
-        PrototypeOneSetup setup = new PrototypeOneSetup(manager, planResolver, node, DNS_NAME, trader, 1 hours);
+        setup = new PrototypeOneSetup(manager, planResolver, node, DNS_NAME, trader, 1 hours);
         input = TestToken(address(setup.token0()));
         output = TestToken(address(setup.token1()));
         book = setup.book();
         router = setup.router();
         ordinary = new PoolSwapTest(manager);
+        feed = new ScriptedReferenceFeed(address(this));
+        setup.configure(feed, KEEPER, GRACE, _score());
         setup.initialize(_hookSalt(setup.factory()));
         key = PoolKey(Currency.wrap(address(input)), Currency.wrap(address(output)), 0x800000, 60, IHooks(setup.hook()));
         plan = OathBook.Plan(
@@ -115,11 +140,29 @@ contract PrototypeOneTest is Test {
             uint64(block.timestamp + 2 hours),
             1
         );
+        _publishReference(1 ether);
         vm.startPrank(trader);
         book.bondToken().approve(address(book), type(uint256).max);
         input.approve(address(router), type(uint256).max);
         input.approve(address(ordinary), type(uint256).max);
         vm.stopPrank();
+    }
+
+    /// @dev Score contract to connect, if any. Without one the Oath lane uses the prototype fee.
+    function _score() internal virtual returns (IOathScore) {
+        return IOathScore(address(0));
+    }
+
+    /// @dev Publishes the outside reference rate R (token1 per token0) for both directions, now.
+    function _publishReference(uint128 rate) internal {
+        _publishReferenceAt(rate, uint64(block.timestamp));
+    }
+
+    function _publishReferenceAt(uint128 rate, uint64 observedAt) internal {
+        (, uint64 publishedAt) = feed.quotes(plan.poolId, true, observedAt);
+        if (publishedAt != 0) return;
+        feed.publish(plan.poolId, true, observedAt, rate);
+        feed.publish(plan.poolId, false, observedAt, uint128(1e36 / uint256(rate)));
     }
 
     function _hookSalt(OathHookFactory factory) private view returns (bytes32) {
@@ -135,32 +178,39 @@ contract PrototypeOneTest is Test {
 
     function testBondedSwapUsesDiscountAndRefundsExactlyOnce() public {
         uint256 initial = input.balanceOf(trader);
-        uint256 bondFromInput = address(book.bondToken()) == address(input) ? 1 ether : 0;
+        uint256 fee = 10 ether * 2 / 10_000;
+        uint256 bondFromInput = address(book.bondToken()) == address(input) ? 1 ether + fee : 0;
         _commit();
         uint256 initialOutput = output.balanceOf(trader);
-        assertEq(book.bondToken().balanceOf(address(book)), 1 ether);
+        assertEq(book.bondToken().balanceOf(address(book)), 1 ether + fee);
+        assertEq(book.pendingPayout(plan.poolId), fee);
         assertEq(input.balanceOf(trader), initial - bondFromInput);
         vm.warp(plan.opensAt);
         uint256 state = vm.snapshotState();
         vm.recordLogs();
         vm.prank(trader);
         ordinary.swap(key, SwapParams(true, -10 ether, LOWER_LIMIT), PoolSwapTest.TestSettings(false, false), "");
-        assertEq(_swapFee(), 3000);
+        // An unbonded copy of the announced trade, inside its window, pays the front-run lane.
+        assertEq(_swapFee(), 6000);
         uint256 ordinaryOutput = output.balanceOf(trader);
         assertTrue(vm.revertToState(state));
 
         vm.recordLogs();
         vm.prank(trader);
         router.swapCommitted(key, plan, LOWER_LIMIT);
-        assertEq(_swapFee(), 1500);
+        // Prototype fee without a score; with one, a new (T0) agent pays the normal fee.
+        assertEq(_swapFee(), address(book.score()) == address(0) ? 1500 : 3000);
         assertGt(output.balanceOf(trader), ordinaryOutput);
         assertGe(output.balanceOf(trader) - initialOutput, plan.minOutput);
         assertEq(input.balanceOf(trader), initial - 10 ether - bondFromInput);
+        // The check-in fee was donated to in-range LPs during the swap.
+        assertEq(book.pendingPayout(plan.poolId), 0);
+        assertEq(book.bondToken().balanceOf(address(book)), 1 ether);
         vm.expectRevert(OathBook.NotEligible.selector);
         book.settle(plan);
         vm.warp(plan.closesAt);
         book.settle(plan);
-        assertEq(input.balanceOf(trader), initial - 10 ether);
+        assertEq(input.balanceOf(trader), initial - 10 ether - (bondFromInput == 0 ? 0 : fee));
         assertEq(book.bondToken().balanceOf(address(book)), 0);
         assertEq(uint256(book.outcomes(book.planId(plan))), uint256(OathBook.Outcome.Filled));
         (uint256 fulfilled, uint256 excused, uint256 missed, uint256 unverifiable) = book.history(trader);
@@ -177,7 +227,7 @@ contract PrototypeOneTest is Test {
         vm.expectRevert();
         _setText("oath.score", "forged");
         vm.prank(trader);
-        vm.expectRevert(OathBook.InvalidPlan.selector);
+        vm.expectRevert(OathBook.NotAnnounced.selector);
         book.commit(plan);
         _commit();
     }
@@ -186,9 +236,12 @@ contract PrototypeOneTest is Test {
         _commit();
         vm.expectRevert(OathRouter.Unauthorized.selector);
         router.swapCommitted(key, plan, LOWER_LIMIT);
+        // Before the window the plan does not match: the swap pays the promise-breaker fee and is not a fill.
+        vm.recordLogs();
         vm.prank(trader);
-        vm.expectRevert();
         router.swapCommitted(key, plan, LOWER_LIMIT);
+        assertEq(_swapFee(), 10_000);
+        assertEq(book.remainingInput(plan), plan.input);
     }
 
     function _commit() internal {

@@ -16,6 +16,7 @@ contract OathRouter is IUnlockCallback {
 
     error Unauthorized();
     error UnsupportedCurrency();
+    error InvalidAmount();
 
     IPoolManager public immutable manager;
 
@@ -38,12 +39,37 @@ contract OathRouter is IUnlockCallback {
         return _swapCommitted(key, plan, priceLimit, true);
     }
 
+    /// @notice Swaps an exact-input slice while presenting the plan. A slice that matches the plan is
+    ///         filled in the Oath lane; one that does not (wrong direction, too large, outside the window)
+    ///         is charged the promise-breaker fee and does not count as a fill.
+    function swapWithAnnouncement(
+        PoolKey calldata key,
+        OathBook.Plan calldata plan,
+        bool zeroForOne,
+        uint128 amountIn,
+        uint160 priceLimit
+    ) external returns (BalanceDelta) {
+        return _swap(key, plan, zeroForOne, amountIn, priceLimit, false);
+    }
+
     function _swapCommitted(PoolKey calldata key, OathBook.Plan calldata plan, uint160 priceLimit, bool ordinaryFee)
         private
         returns (BalanceDelta)
     {
+        return _swap(key, plan, plan.zeroForOne, plan.input, priceLimit, ordinaryFee);
+    }
+
+    function _swap(
+        PoolKey calldata key,
+        OathBook.Plan calldata plan,
+        bool zeroForOne,
+        uint128 amountIn,
+        uint160 priceLimit,
+        bool ordinaryFee
+    ) private returns (BalanceDelta) {
         if (msg.sender != plan.trader) revert Unauthorized();
-        SwapParams memory params = SwapParams(plan.zeroForOne, -int256(uint256(plan.input)), priceLimit);
+        if (amountIn == 0) revert InvalidAmount();
+        SwapParams memory params = SwapParams(zeroForOne, -int256(uint256(amountIn)), priceLimit);
         return
             abi.decode(
                 manager.unlock(abi.encode(msg.sender, key, params, abi.encode(plan, ordinaryFee))), (BalanceDelta)
