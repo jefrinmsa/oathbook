@@ -1,0 +1,29 @@
+# Oathbook
+
+Oathbook lets a treasury agent publish a future trade plan through ENS, back it with a bond, and execute through a Uniswap v4 hook. A liquidity provider can discover the commitment and adjust its position before the trade. The demo compares trader costs and LP outcomes with and without advance notice.
+
+**Status:** Documentation and build plan. Contracts, deployments, and live demo are pending.
+
+## Build and review
+
+- [Current scope and agent guidance](AGENTS.md)
+- [Core specification and acceptance criteria](SPEC.md)
+- [72-hour build plan, including demo video](docs/06-build-plan.md)
+- [Setup and stack](docs/07-setup.md)
+- [Threat model and limitations](docs/05-threat-model.md)
+- [Sponsor requirements](docs/02-prizes-and-rules.md) and [submission checklist](docs/08-demo-and-submission.md)
+- [Progress](PROGRESS.md), [AI usage](AI_USAGE.md), and [Uniswap feedback](FEEDBACK.md)
+
+## Sponsor integrations
+
+**ENSv2.** A live Sepolia agent name publishes the plan with scoped edit permissions. The LP discovers the plan by name and verifies its bonded commitment before acting.
+
+**Uniswap v4.** The hook will distinguish an ordinary swap from an eligible committed swap and record the fill for settlement. Contract and exact line links, transaction evidence, and the live demo URL will be added after deployment.
+
+The core uses a labelled team-operated reference feed and test tokens. Comparative results will describe the simulated scenarios and their limits.
+
+## Planning history
+
+The [planning disclosure](docs/planning/README.md) records the earlier design work and the unresolved Classic-track eligibility question. The [v2 specification](docs/reference/SPEC_v2.md) and v2.2 report in [docs/reports](docs/reports/) are design references.
+
+Code is provided under the [MIT license](LICENSE).

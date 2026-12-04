@@ -1,0 +1,1218 @@
+<!doctype html><html><head><meta charset='utf-8'><title>Oathbook: Complete Project Report</title><style>
+@page { size: A4; margin: 16mm 14mm; }
+body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1a1a1a; }
+h1 { font-size: 20pt; border-bottom: 2px solid #c9a227; padding-bottom: 6px; }
+h2 { font-size: 14pt; margin-top: 22px; color: #3a2f0b; border-bottom: 1px solid #ddd; padding-bottom: 3px; page-break-after: avoid; }
+h3 { font-size: 11.5pt; margin-top: 14px; page-break-after: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 9pt; page-break-inside: auto; }
+tr { page-break-inside: avoid; }
+th, td { border: 1px solid #ccc; padding: 4px 6px; vertical-align: top; text-align: left; }
+th { background: #f4efe0; }
+code { font-family: Consolas, monospace; font-size: 9pt; background: #f5f5f5; padding: 0 2px; }
+pre { background: #f5f5f5; padding: 8px; font-size: 8.5pt; overflow-x: auto; page-break-inside: avoid; }
+hr { border: none; border-top: 1px solid #ddd; margin: 14px 0; }
+</style></head><body><h1>Oathbook: Complete Project Report</h1>
+<p>Version 2.2, 4 Dec 2026 (v2.2 adds the third-review fixes in section 0). Version 2 replaced "Sunshine: Complete Project Report" (3 Dec). The project was renamed from Sunshine to Oathbook. The mechanism has been hardened against 16 attacks and edge cases.</p>
+<hr />
+<h2>0. What changed in v2.2 (third review)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Issue</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K1</td>
+<td><strong>Settlement timing could be gamed.</strong> The markout used <code>R_at_settle</code>, and anyone can call <code>settle</code> whenever they like, so a keeper could pick a flattering moment.</td>
+<td>The markout price is observed at a <strong>fixed time</strong> <code>tObs = windowEndTime + markoutDelay</code>. <code>settle(id, roundId)</code> must pass the <strong>first oracle round at or after <code>tObs</code></strong>: the contract checks <code>round.updatedAt &gt;= tObs</code> and <code>previousRound.updatedAt &lt; tObs</code>. The caller can't choose the price. If no round lands within <code>tObs + heartbeat</code>, the markout is not counted (the stale-R rule). Section 7.</td>
+</tr>
+<tr>
+<td>K2</td>
+<td><strong>A cheaper fee is not a cheaper trade.</strong> At T1 the fee drops 15 bps, but the check-in fee, gas, bond capital and any leak from announcing all eat into it. T0 gets no discount at all.</td>
+<td>A break-even rule and chart (section 2.1). The demo shows paired runs on the same order and price path, with and without an announcement: the trader's <strong>total</strong> cost and the LPs' net. We claim "cheaper above size S*", never "always cheaper".</td>
+</tr>
+<tr>
+<td>K3</td>
+<td><strong>The ENS fallback weakened the ENS case.</strong> Mirroring a Book-side record into ENS makes ENS decorative.</td>
+<td><code>oath.plan</code> in ENS is the <strong>only</strong> source of the plan. The check-in reads it on chain and stores only its hash. Pools and ENS share one chain (Sepolia) so the read is direct. The mirrored fallback is removed; if the day-1 read fails, the ENS prize is dropped rather than faked. Section 8.</td>
+</tr>
+<tr>
+<td>K4</td>
+<td><strong>Prior art (Amino Hooks) is close.</strong></td>
+<td>Novelty claim narrowed: Oathbook's new piece is a <strong>dated, bonded, public promise of a specific future trade</strong>, which gives LPs time to reposition, then a reputation another pool can read. Bonded identity and post-swap markouts are not claimed as new. Section 4.</td>
+</tr>
+<tr>
+<td>K5</td>
+<td><strong>Announcing can move prices on other venues</strong>, which this hook can't stop.</td>
+<td>Stated as an honest limit. Measured as <code>leakBps</code> in the paired runs (pre-window drift on a second, unhooked pool) and included in S*.</td>
+</tr>
+<tr>
+<td>K6</td>
+<td><strong>Pre-kickoff designs.</strong> The From Scratch rule covers "no prior project code, designs or assets". The Sunshine report predates kickoff.</td>
+<td>Commit all pre-kickoff planning documents under <code>docs/planning/</code> with their original dates, list them in the README, and ask ETHGlobal in Discord whether planning docs count as designs. Build nothing from them before an answer, beyond what the rule allows.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>1. What Oathbook is</h2>
+<p>Oathbook is sunshine trading for AI agents on Uniswap v4. Agents write their trade plans into their ENS names in advance, check them in on-chain with a bond, and get cheaper swaps when they keep their word. A contract checks each promise against an outside price the agent cannot move. After the trade, it measures whether the flow was actually harmless.</p>
+<p><strong>One-line pitch:</strong> Swear your trade before you make it. Agents that keep their word pay less.</p>
+<p><strong>Video line:</strong> This agent told everyone what it would trade, an hour early. It paid less, and the liquidity providers earned more. Three agents tried to cheat it, and the contracts caught all three.</p>
+<p><strong>The core idea:</strong> a trade that was planned and locked in before the market moved can't be based on what the market does next. Oathbook makes that lock-in verifiable and checks it twice:</p>
+<ul>
+<li><strong>Before:</strong> the plan sits in the agent's ENS name, is checked in on-chain at least an hour before its window, carries a bond, and must set a limit far enough from the price to be a real commitment.</li>
+<li><strong>After:</strong> settlement checks the promise against an outside reference price, and a markout measures whether the agent's trades predicted the price. Only flow that is both promised and proven harmless keeps the discount.</li>
+</ul>
+<p><strong>Event:</strong> ETHGlobal Agentic Markets (online). Hacking runs Thu 3 Dec 22:30 IST to Sun 6 Dec 22:30 IST. Finalist judging is Mon 7 Dec.</p>
+<p><strong>Target prizes:</strong> Uniswap "Build with Uniswap" and ENS "Best Integration of AI Agents with ENSv2". Neither overlaps with the team's flagship entry, Doomsday (Hedera).</p>
+<p><strong>Network:</strong> Sepolia, where Uniswap v4 and ENSv2 both run, so the whole system lives on one chain.</p>
+<p><strong>Name:</strong> Oathbook. The npm name was free on 4 Dec; check GitHub before the first commit.</p>
+<hr />
+<h2>2. The problem and the economics behind it</h2>
+<p>Liquidity providers can't tell harmless agent trades from informed ones, so everyone pays fees priced for the worst case.</p>
+<ul>
+<li>A growing share of agent trades carries no secret information: treasury rebalancing, payroll conversions, scheduled buys, converting received payments into a preferred asset.</li>
+<li>Liquidity providers can't see that. A large trade from an anonymous address might come from someone who knows the price is about to move. Providers lose money to those informed traders and set fees to cover it.</li>
+<li>So honest agents overpay, and providers keep losing to the informed traders they can't separate out.</li>
+</ul>
+<p><strong>What economics says:</strong> sunshine trading (Admati and Pfleiderer, 1991) shows that announcing trades in advance reduces adverse selection, attracts liquidity and lowers execution costs. A 2026 study of Hyperliquid (Barone and Lillo, cited in the v1 report) finds that while large visible time-spread orders are active, displayed depth rises on the side that absorbs them.</p>
+<p><strong>The gap:</strong> that evidence comes from order books. Nobody has built verifiable, bonded announcements into an AMM, tied them to agent identity, and priced swaps by whether the promise was kept and the flow proved harmless. Uniswap v4 hooks and ENSv2 records make that possible on one chain.</p>
+<p><strong>What Oathbook does not claim:</strong> it does not solve loss-versus-rebalancing (LVR), which comes from arbitrage against stale prices. It reduces adverse selection from informed order flow and charges proven-harmless flow less.</p>
+<hr />
+<h3>2.1 When announcing actually saves money (break-even, K2)</h3>
+<p>For a trade of size <code>S</code> (USD) at tier <code>T</code>:</p>
+<pre><code>saving(S) = S x (30 bps - fee_T) - S x 2 bps (check-in) - G (gas: check-in + extra settle cost)
+            - S x 2% x r x t (bond capital cost) - S x leakBps
+S* = G / (fee saving - 2 bps - leakBps)        // break-even size; bond capital cost is ~0 for hours-long locks
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Fee saving vs normal</th>
+<th>Net of check-in</th>
+<th>S* on L1 Sepolia-like gas (G ~ $9)</th>
+<th>S* on an L2 (G ~ $0.05)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T0 (new agent)</td>
+<td>0 bps</td>
+<td>-2 bps</td>
+<td>never (an onboarding cost)</td>
+<td>never</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>15 bps</td>
+<td>13 bps</td>
+<td>about $6,900 (if leakBps = 0)</td>
+<td>about $40</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>25 bps</td>
+<td>23 bps</td>
+<td>about $3,900</td>
+<td>about $22</td>
+</tr>
+</tbody>
+</table>
+<p>So Oathbook pays for recurring, mid-size flow on a cheap chain, and the first 3 announcements (T0) cost the agent money. Both points go in the README. <code>leakBps</code> is measured, not assumed: if it exceeds about 13 bps, T1 stops paying, and we say so.</p>
+<h2>3. How it works, in plain language</h2>
+<p>Think of a market stall that gives a discount to customers who order ahead and actually turn up, charges a no-show fee to those who don't, and later checks whether a "regular" was quietly reselling with inside knowledge.</p>
+<ol>
+<li><strong>Write the plan in your name.</strong> The agent writes its plan into its ENS name: which pool, buy or sell, how much, when, and the worst price it will accept.</li>
+<li><strong>Check in early, with a deposit.</strong> The agent registers the plan on-chain at least an hour before the window, locks a bond (2% of size) and pays a tiny check-in fee. The worst price must be at least 1.5% away from the current reference price; a promise you'd never have to keep isn't accepted.</li>
+<li><strong>Trade inside the plan, pay less.</strong> During the window the agent trades in signed slices. Every slice that matches the plan pays the agent's tier fee.</li>
+<li><strong>Trade outside the plan, pay more.</strong> If the agent trades differently than it promised, it pays a surcharge.</li>
+<li><strong>Copycats pay more; arbitrage never does.</strong> Others who push the pool price away from the outside price, in the same direction as an announcement and in size, pay extra. Anyone moving the pool toward the outside price pays the normal fee.</li>
+<li><strong>Liquidity providers prepare.</strong> They read upcoming plans straight from ENS names and add liquidity where the trade will land.</li>
+<li><strong>Settle up.</strong></li>
+<li>Kept the plan (at least 80% filled): bond returned.</li>
+<li>Skipped because the outside price really went past the limit: excused, bond returned.</li>
+<li>Skipped for no good reason: the bond goes to liquidity providers, paid out a little on each later swap.</li>
+<li><strong>Prove it was harmless.</strong> Fifty blocks after the window, a markout checks whether the agent's fills predicted the price. Agents whose trades keep predicting it lose their discount tier (but not their bond).</li>
+<li><strong>Earn trust slowly, lose it fast.</strong> New agents start with no discount. Discounts grow with kept value and harmless markouts. Agents that break promises twice lose their ENS subname, and if a fleet loses several agents, its new agents start locked at the bottom.</li>
+</ol>
+<p>The only way to get cheap trades is to say what you'll do, early, do it, and have it turn out not to be inside information.</p>
+<hr />
+<h2>4. Prior work and what is new</h2>
+<p>ENS plus Uniswap is a crowded combination. Oathbook prices a bonded promise, verified after the trade, not an identity.</p>
+<table>
+<thead>
+<tr>
+<th>Work</th>
+<th>What it does</th>
+<th>How Oathbook differs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Admati and Pfleiderer (1991)</td>
+<td>Theory of sunshine trading</td>
+<td>Oathbook implements it on an AMM, with enforcement</td>
+</tr>
+<tr>
+<td>Hyperliquid evidence (Barone and Lillo 2026, per v1)</td>
+<td>Visible order plans attract depth</td>
+<td>Order book, not AMM; no enforcement</td>
+</tr>
+<tr>
+<td>Amino Hooks (HackMoney 2026)</td>
+<td>Bonded agent identity, risk-adjusted Uniswap fees and a post-swap markout-style check: <strong>the closest prior art</strong></td>
+<td>Oathbook's only new piece is the dated, bonded, public promise of a specific future trade (LPs can reposition before it), plus a record a second pool reads. We don't claim bonds or markouts as new</td>
+</tr>
+<tr>
+<td>ToxicFlow Passport</td>
+<td>Post-swap markout to detect toxic flow</td>
+<td>Oathbook combines a bonded pre-commitment with the markout; neither alone is enough</td>
+</tr>
+<tr>
+<td>ProofOfPool (Lisbon 2026)</td>
+<td>Fee tiers per wallet from behaviour</td>
+<td>Oathbook's discount is earned per announcement, with bonds for no-shows</td>
+</tr>
+<tr>
+<td>World ID fee hooks</td>
+<td>Lower fee for verified humans</td>
+<td>Oathbook rewards announced intent, not who you are</td>
+</tr>
+<tr>
+<td>allowance.eth (ENS prize, New York 2026)</td>
+<td>Spending policy stored on an ENS identity</td>
+<td>Oathbook stores a binding, bonded trade plan and a contract-written score</td>
+</tr>
+<tr>
+<td>Agentic Trade Router, Rebalancheese, MoltQore</td>
+<td>Swap preferences or strategies in ENS records</td>
+<td>Those are preferences; Oathbook's records are commitments that are checked</td>
+</tr>
+<tr>
+<td>Uniswap v4 TWAMM hook</td>
+<td>Executes long orders over time</td>
+<td>Oathbook makes the plan public and verifiable in advance, and prices fees by it</td>
+</tr>
+</tbody>
+</table>
+<p>No sunshine-trading Uniswap hook with ENS announcements was found (ETHGlobal showcase and web search, 3-4 Dec; not exhaustive).</p>
+<p><strong>README line:</strong> "Sunshine trading is an established idea in market microstructure (Admati and Pfleiderer, 1991). Oathbook is, as far as we found, its first implementation as a Uniswap v4 hook, with ENS-based agent commitments and markout verification."</p>
+<hr />
+<h2>5. Actors</h2>
+<table>
+<thead>
+<tr>
+<th>Actor</th>
+<th>What it is</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Announcing agents</td>
+<td>LLM agents with subnames under <code>oathbook-agents.eth</code> (treasury, payroll, DCA)</td>
+<td>Write plans to their ENS record, check in with a bond, trade in slices</td>
+</tr>
+<tr>
+<td>Fleet owner (human)</td>
+<td>Owns the parent name through FleetManager</td>
+<td>Spawns and prunes subnames, sets delegations</td>
+</tr>
+<tr>
+<td>Liquidity-provider bots</td>
+<td>Concentrated-liquidity managers (one reactive, one passive)</td>
+<td>Read plans from ENS and reposition toward the absorbing side</td>
+</tr>
+<tr>
+<td>Cheater bots (labelled)</td>
+<td>Tight-limit ghost, pool pusher, informed agent, split copycat</td>
+<td>Try to abuse the protocol; each should fail on-chain</td>
+</tr>
+<tr>
+<td>Arbitrage bot</td>
+<td>Keeps the pool near the reference price</td>
+<td>Stands in for other venues</td>
+</tr>
+<tr>
+<td>Reference feed</td>
+<td><code>ReferenceFeed</code> in the demo (team-controlled, labelled); Chainlink ETH/USD in production</td>
+<td>Supplies the outside price R</td>
+</tr>
+<tr>
+<td>Oathbook contracts</td>
+<td>OathBook, OathHook, OathScore, FleetManager, OathRouter</td>
+<td>Check-ins, fee lanes, settlement, markouts, scores, pruning, payouts to liquidity providers</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>6. The full protocol</h2>
+<h3>The loop</h3>
+<pre><code>ANNOUNCE  bonded, &gt;= 300 blocks ahead, limit &gt;= dMin from R, 2 bps fee, full plan in ENS
+   -&gt; TRADE    signed slices in the Oath lane get the tier fee
+   -&gt; SETTLE   after the window: kept / excused (judged on R) / forfeited
+   -&gt; MARKOUT  after a 50-block delay: did the fills predict R?
+   -&gt; SCORE    tier = kept value AND harmless markout; synced to ENS; rolled up to the parent
+   -&gt; PRUNE    repeat breakers lose the subname; a fleet's prune record limits new children
+</code></pre>
+<h3>Happy path</h3>
+<ol>
+<li><strong>Plan.</strong> The agent builds an announcement: pool, direction, size, window start and end, price limit, slice cap, nonce.</li>
+<li><strong>Publish.</strong> The agent writes the full plan to its ENS text record <code>oath.plan</code> (ABI-encoded hex plus a readable line). Enhanced Access Control (EAC) lets it edit only this record.</li>
+<li><strong>Check in.</strong> The agent calls <code>OathBook.announce(node, announcement)</code> with the bond and fee. The Book checks that:</li>
+<li>the name resolves to the caller;</li>
+<li><code>keccak256(oath.plan)</code> equals the announcement hash;</li>
+<li>the window starts at least 300 blocks (about an hour) later;</li>
+<li>the limit is at least <code>dMin</code> from the reference price R0;</li>
+<li>the agent has no other active plan on the same base asset;</li>
+<li>the size fits both the tier cap and the liquidity cap.</li>
+</ol>
+<p>It records R0 and the check-in block, and caches the agent's consented accounts (ENSIP-28).
+4. <strong>Prepare.</strong> Liquidity-provider bots resolve names, read new plans and add liquidity on the absorbing side before the window.
+5. <strong>Trade.</strong> Inside the window, the agent swaps in slices through OathRouter, which passes <code>{announcementId, sliceNonce, deadline, signature}</code> in the hook data. Matching slices pay the tier fee. The hook tracks the fill and the volume-weighted average fill price (VWAP).
+6. <strong>Settle.</strong> After <code>tObs</code> (window end plus the markout delay), anyone calls <code>OathScore.settle(id, roundId)</code> with the first oracle round at or after <code>tObs</code>: the outcome (kept, excused or forfeited), the markout, and the tier. It never touches ENS.
+7. <strong>Sync.</strong> Anyone calls <code>syncToENS(node)</code>, which writes <code>oath.score</code>, <code>oath.tier</code> and <code>oath.markout</code> through EAC. If the ENS write fails, only this call fails.
+8. <strong>Prune.</strong> After 2 unexcused breaks in the last 10 announcements, FleetManager revokes the subname. If the fleet has 2 or more prunes in the last 30 days, a replacement is locked at tier 0 for its first 5 announcements.</p>
+<h3>Failure paths</h3>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Check-in fewer than 300 blocks before the window</td>
+<td><code>LeadTooShort</code></td>
+</tr>
+<tr>
+<td>ENS plan doesn't match, or the name doesn't resolve to the caller</td>
+<td><code>NotAnnounced</code> / <code>NotNameOwner</code></td>
+</tr>
+<tr>
+<td>Limit closer than <code>dMin</code> to R0 (the free option)</td>
+<td><code>LimitTooClose</code></td>
+</tr>
+<tr>
+<td>Second active plan on the same base asset, in any Oathbook pool</td>
+<td><code>AlreadyActive</code></td>
+</tr>
+<tr>
+<td>Size above the tier cap or the liquidity cap; bond too small</td>
+<td><code>OverTier</code> / <code>OverLiquidityCap</code> / <code>BondTooSmall</code></td>
+</tr>
+<tr>
+<td>Agent swaps against its own plan</td>
+<td>Promise-breaker lane (1.00%)</td>
+</tr>
+<tr>
+<td>Agent skips while R stayed inside the limit</td>
+<td>Bond forfeited and paid out to liquidity providers over later swaps; score -2</td>
+</tr>
+<tr>
+<td>Agent pushes the pool past its limit to fake an excuse</td>
+<td>Fails: the excuse needs R to be past the limit too</td>
+</tr>
+<tr>
+<td>R had no update during the window</td>
+<td>Excuse uses the pool's average price, which must be past the limit by an extra <code>dMin/2</code></td>
+</tr>
+<tr>
+<td>Large same-direction swap by someone else that pushes the pool away from R</td>
+<td>Front-run lane (0.60%)</td>
+</tr>
+<tr>
+<td>Same, split into small swaps within one block</td>
+<td>Counted together per block, so same result</td>
+</tr>
+<tr>
+<td>Swap that moves the pool toward R (arbitrage)</td>
+<td>Normal fee, always</td>
+</tr>
+<tr>
+<td>R is stale</td>
+<td>Front-run lane switches off; normal fee</td>
+</tr>
+<tr>
+<td>Agent keeps promises but its trades predict the price</td>
+<td>Bond returned; tier drops; <code>ToxicFlow</code> event</td>
+</tr>
+<tr>
+<td>Many tiny announcements to farm a tier</td>
+<td>Tiers need kept value, not count</td>
+</tr>
+<tr>
+<td>Liquidity added just before check-in to raise the size cap</td>
+<td>Cap uses the lowest of the last 5 per-block liquidity readings</td>
+</tr>
+<tr>
+<td>Reused slice signature (another pool, deployment or nonce)</td>
+<td>Rejected</td>
+</tr>
+<tr>
+<td>Spam announcements</td>
+<td>Each needs a bond and a fee; spam costs money</td>
+</tr>
+<tr>
+<td>Pruned agent returns under a new subname</td>
+<td>Tier 0; locked there if the fleet has a prune record</td>
+</tr>
+<tr>
+<td>Agent trades from an undeclared wallet</td>
+<td>Normal fee; no discount and no protection</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>7. Contracts, fee lanes, bonds, scoring and data formats</h2>
+<h3>Contracts</h3>
+<table>
+<thead>
+<tr>
+<th>Contract</th>
+<th>Key functions</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OathBook</td>
+<td><code>announce(node, ann)</code> payable in the bond token, <code>get(id)</code>, <code>active(agent, baseAsset)</code></td>
+<td>Reads ENS once, at check-in. Records R0 and the liquidity cap</td>
+</tr>
+<tr>
+<td>OathHook (v4, dynamic fee)</td>
+<td><code>beforeSwap</code>, <code>afterSwap</code>, <code>poke()</code></td>
+<td>Picks the fee lane; tracks fills and VWAP; keeps running averages for R and the pool price; keeps per-block same-direction volume; pays out forfeits</td>
+</tr>
+<tr>
+<td>OathScore</td>
+<td><code>settle(id)</code>, <code>syncToENS(node)</code>, <code>score(node)</code>, <code>tier(node)</code></td>
+<td>Outcomes, markouts, tiers; writes to ENS in a separate call</td>
+</tr>
+<tr>
+<td>FleetManager</td>
+<td><code>spawn(label, agent)</code>, <code>prune(node)</code>, <code>setDelegations(node)</code></td>
+<td>Owns the parent name; keeps the fleet's prune record</td>
+</tr>
+<tr>
+<td>OathRouter</td>
+<td><code>swapWithAnnouncement(...)</code></td>
+<td>Passes the announcement ID, slice nonce and signature in the hook data</td>
+</tr>
+<tr>
+<td>ReferenceFeed / ChainlinkAdapter</td>
+<td><code>price() returns (p, updatedAt)</code></td>
+<td>Demo feed is team-controlled and labelled; production uses Chainlink</td>
+</tr>
+</tbody>
+</table>
+<p>The hook address must carry the right permission bits (found with HookMiner via CREATE2).</p>
+<h3>Fee lanes (decided in <code>beforeSwap</code>)</h3>
+<p>In v4, <code>sender</code> in <code>beforeSwap</code> is the router, not the trader, so non-announcers can't be identified one by one. The lanes therefore use signatures, totals and direction only.</p>
+<table>
+<thead>
+<tr>
+<th>Lane</th>
+<th>When it applies</th>
+<th>Fee</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Oath</strong></td>
+<td>Valid EIP-712 slice from the agent or a consented account. Domain {"Oathbook", 2, chainId, hook}; message {announcementId, poolId, zeroForOne, amountSpecified, sliceNonce, deadline}. Inside the window, matching direction, within the slice cap and remaining size, pool price inside the limit</td>
+<td>T0 0.30% / T1 0.15% / T2 0.05%</td>
+</tr>
+<tr>
+<td><strong>Promise-breaker</strong></td>
+<td>Valid signature from an agent with an active or recent check-in, but the swap doesn't match its plan</td>
+<td>1.00%</td>
+</tr>
+<tr>
+<td><strong>Front-run</strong></td>
+<td>No valid slice; active window; same direction; the swap moves the pool <strong>away from R</strong> beyond <code>tau</code>; this swap or this block's total of such swaps is over 25% of the remaining announced size; and R is fresh</td>
+<td>0.60%</td>
+</tr>
+<tr>
+<td><strong>Normal</strong></td>
+<td>Everything else, including <strong>any swap toward R</strong></td>
+<td>0.30%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fast path:</strong> when no window is open on the pool, the hook does one storage read and charges the normal fee.</p>
+<h3>Bonds, fees and settlement</h3>
+<ul>
+<li><strong>Bond:</strong> 2% of the announced size, in the pool's quote token.</li>
+<li><strong>Check-in fee:</strong> 2 bps of size, not refunded, paid out to liquidity providers.</li>
+<li><strong>Settlement,</strong> from <code>windowEnd + markoutDelay</code>:</li>
+<li><strong>Fill of 80% or more:</strong> bond returned. Kept count and kept value go up. The markout is recorded.</li>
+<li><strong>Fill under 80%, and the window's average R and the pool's average price are both past the limit:</strong> excused, bond returned. If R had no fresh update, the pool's average price alone must be past the limit by <code>dMin/2</code>.</li>
+<li><strong>Otherwise:</strong> the bond is forfeited and queued for payout to liquidity providers; score -2.</li>
+<li><strong>Paying out forfeits:</strong> in <code>afterSwap</code>, at most once per block, when <code>pendingDonation &gt;= dripMin</code> <strong>and</strong> there is liquidity in range, the hook donates <code>min(pending, dripCap)</code>. Uniswap v4's <code>donate</code> reverts with no liquidity in range; that case is skipped, so a swap is never reverted. <strong>Fallback:</strong> donate in chunks at settlement through a keeper (disclose the just-in-time sniping risk).</li>
+</ul>
+<h3>Markout and tiers</h3>
+<pre><code>markoutBps = side * (R(tObs) - VWAP) / VWAP * 10_000     // side = +1 buy, -1 sell
+tObs       = windowEndTime + markoutDelay                 // fixed at check-in, never chosen by the caller
+</code></pre>
+<p><code>settle(id, roundId)</code> accepts only the first oracle round with <code>updatedAt &gt;= tObs</code> (it checks that the previous round is earlier than <code>tObs</code>). Calling <code>settle</code> early, late, or many times can't change the price used. No round by <code>tObs + heartbeat</code>: the markout isn't counted for this announcement (K1).</p>
+<p>The rolling markout is the value-weighted average of the agent's last 10 settled announcements.</p>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Needs</th>
+<th>Size cap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T0</td>
+<td>New agent</td>
+<td>min(base cap, 2% of the lowest recent liquidity)</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>&gt;= 3 kept, kept value &gt;= V1, rolling markout &lt;= 30 bps</td>
+<td>min(3x base, 5% of liquidity)</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>&gt;= 10 kept, kept value &gt;= V2, rolling markout &lt;= 30 bps</td>
+<td>min(10x base, 10% of liquidity)</td>
+</tr>
+</tbody>
+</table>
+<p>A rolling markout above the threshold drops the agent one tier and emits <code>ToxicFlow(node)</code>. This changes only pricing; the bond is never taken for it.</p>
+<h3>Announcement format</h3>
+<pre><code class="language-solidity">struct Announcement {
+    bytes32 node;              // agent's ENS namehash
+    bytes32 poolId;
+    bool    zeroForOne;        // direction
+    uint128 size;
+    uint64  windowStart;       // block number
+    uint64  windowEnd;
+    uint160 limitSqrtPriceX96; // must sit &gt;= dMin from R0
+    uint128 sliceCap;
+    uint256 nonce;
+}
+announcementHash = keccak256(abi.encode(Announcement))
+ENS text &quot;oath.plan&quot; = abi.encode(Announcement) as hex  +  readable line
+</code></pre>
+<h3>Parameters (demo)</h3>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Minimum lead time</td>
+<td>300 blocks, about 1 hour on Sepolia (constructor parameter; short on a local fork)</td>
+</tr>
+<tr>
+<td>Window length</td>
+<td>25-150 blocks</td>
+</tr>
+<tr>
+<td>Markout delay</td>
+<td>50 blocks</td>
+</tr>
+<tr>
+<td>Bond / check-in fee</td>
+<td>2% of size / 2 bps of size</td>
+</tr>
+<tr>
+<td>Minimum limit distance <code>dMin</code></td>
+<td>max(1.5%, 2 x oracle deviation threshold); volatility scaling optional</td>
+</tr>
+<tr>
+<td>Minimum fill to keep the promise</td>
+<td>80%</td>
+</tr>
+<tr>
+<td>Front-run threshold</td>
+<td>Same direction, away from R beyond <code>tau</code>, over 25% of remaining size (per swap or per block)</td>
+</tr>
+<tr>
+<td>Tolerance <code>tau</code></td>
+<td>max(30 bps, oracle deviation threshold)</td>
+</tr>
+<tr>
+<td>Markout threshold <code>mMax</code></td>
+<td>30 bps (rolling over the last 10)</td>
+</tr>
+<tr>
+<td>Prune rule</td>
+<td>2 unexcused breaks in the last 10 announcements</td>
+</tr>
+<tr>
+<td>Fleet lock</td>
+<td>2 or more prunes in 30 days: new children stay at T0 for 5 announcements</td>
+</tr>
+<tr>
+<td>Stale R</td>
+<td>Older than the oracle heartbeat: front-run lane off; excuse falls back to the pool</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>8. ENS integration</h2>
+<p>ENS holds who the agent is, what it has promised, and how it has behaved. Only the contracts can write the record.</p>
+<table>
+<thead>
+<tr>
+<th>Record or feature</th>
+<th>Job in Oathbook</th>
+<th>Who can write it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Parent <code>oathbook-agents.eth</code> and subnames (<code>treasury.</code>, <code>payroll.</code>, <code>dca.</code>)</td>
+<td>One agent per subname; scores are keyed to the namehash</td>
+<td>FleetManager (spawn and prune)</td>
+</tr>
+<tr>
+<td><code>oath.plan</code></td>
+<td>The full current plan; liquidity-provider bots and other agents discover upcoming flow by resolving names</td>
+<td>The agent only, through EAC</td>
+</tr>
+<tr>
+<td><code>oath.score</code>, <code>oath.tier</code>, <code>oath.markout</code></td>
+<td>Public promise-keeping and harmlessness record</td>
+<td>OathScore only, through EAC</td>
+</tr>
+<tr>
+<td>Address record</td>
+<td>Who may check in for this name</td>
+<td>Fleet owner</td>
+</tr>
+<tr>
+<td>ENSIP-26 agent records</td>
+<td>What the agent does; its MCP or A2A endpoint</td>
+<td>Fleet owner</td>
+</tr>
+<tr>
+<td>ENSIP-25 registry link</td>
+<td>Links the name to its agent-registry entry</td>
+<td>Fleet owner</td>
+</tr>
+<tr>
+<td>ENSIP-28 owned accounts (with consent)</td>
+<td>Every wallet the agent trades from; discounts and surcharges follow it</td>
+<td>Fleet owner, with each account's signed consent</td>
+</tr>
+<tr>
+<td>ENSIP-31 payment preferences</td>
+<td>The payroll agent announces conversions of incoming payments</td>
+<td>Fleet owner</td>
+</tr>
+<tr>
+<td>Parent roll-up</td>
+<td>The fleet answers for its pruned children</td>
+<td>FleetManager</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why ENS is essential, not decorative:</strong></p>
+<ul>
+<li>Without the name there is no check-in, no discount, no score and no fleet.</li>
+<li>The plan is discoverable from the name.</li>
+<li><strong>A second pool, using the same hook, prices an agent by reading its score straight from ENS</strong>, without trusting the first pool.</li>
+</ul>
+<p><strong>Reading ENS from a contract:</strong> OathBook reads the name's address and <code>oath.plan</code> at check-in only, so swaps never touch ENS. Day-1 check: confirm a contract can read ENSv2 text records on Sepolia. <strong>No mirrored fallback (K3):</strong> ENS is the only home of the plan; the check-in stores its hash. If the day-1 spike shows a contract can't read ENSv2 text records on Sepolia, the team drops the ENS prize instead of shipping a decorative mirror.</p>
+<hr />
+<h2>9. Uniswap v4 integration and agents</h2>
+<p><strong>Uniswap v4:</strong></p>
+<ul>
+<li>A test pool (tWETH/tUSDC) with the dynamic-fee flag and OathHook, on the official v4 deployment on Sepolia. Confirm the PoolManager address on day 1.</li>
+<li><code>beforeSwap</code> returns the lane fee with the override flag. <code>afterSwap</code> updates fills, the VWAP, the running averages, per-block volume, the liquidity reading and the forfeit payouts.</li>
+<li>A second pool with the same hook reads scores from ENS.</li>
+<li>Required: FEEDBACK.md, the developer feedback form with the file's link, and a README pointing to the contracts and lines.</li>
+</ul>
+<p><strong>Agents (TypeScript):</strong></p>
+<ul>
+<li><strong>Announcers:</strong> treasury rebalancer, payroll converter and DCA buyer. One LLM call drafts the plan; deterministic code checks <code>dMin</code>, caps and the bond before publishing.</li>
+<li><strong>Cheaters, all labelled:</strong></li>
+<li>a tight-limit ghost (expects <code>LimitTooClose</code>);</li>
+<li>a pool pusher (expects a forfeit);</li>
+<li>an informed agent, fed the scripted reference move in advance (expects a markout downgrade);</li>
+<li>a split copycat (expects the front-run lane).</li>
+<li><strong>Liquidity providers:</strong> one reactive bot and one passive bot, for comparison.</li>
+<li><strong>Arbitrage bot:</strong> anchors the pool to R and must always land in the normal lane.</li>
+</ul>
+<hr />
+<h2>10. Sponsor fit</h2>
+<h3>ENS: Best Integration of AI Agents with ENSv2 ($2,000 / $1,500 / $1,000 / $500)</h3>
+<table>
+<thead>
+<tr>
+<th>ENS asks for</th>
+<th>Oathbook delivers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ENS obviously improves identity or discoverability, not cosmetic</td>
+<td>Plan, check-in, score and fleet all live in the name; a second pool reads scores from ENS</td>
+</tr>
+<tr>
+<td>Names registered on Sepolia or mainnet, resolving</td>
+<td>Parent and agent subnames on Sepolia</td>
+</tr>
+<tr>
+<td>Functional demo with no hard-coded values</td>
+<td>Everything resolved live</td>
+</tr>
+<tr>
+<td>Working live demo link (video alone won't qualify)</td>
+<td>Dashboard on Vercel</td>
+</tr>
+<tr>
+<td>Fleet as a subtree; an evolutionary loop that prunes and regrows</td>
+<td>Pruning, respawn, fleet-level lock</td>
+</tr>
+<tr>
+<td>Enhanced Access Control delegation</td>
+<td>Agent edits only its plan; the scoring contract edits only scores</td>
+</tr>
+<tr>
+<td>MCP or A2A discovery, registry link, accounts with consent, payment preferences</td>
+<td>ENSIP-26, 25, 28 and 31</td>
+</tr>
+</tbody>
+</table>
+<h3>Uniswap: Build with Uniswap ($1,500 / $1,000 / $500)</h3>
+<table>
+<thead>
+<tr>
+<th>Uniswap asks for</th>
+<th>Oathbook delivers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Build on or integrate the Uniswap stack</td>
+<td>v4 dynamic-fee hook with four lanes, direction tests against a reference price, per-block totals, VWAP markouts, forfeit payouts through <code>donate</code></td>
+</tr>
+<tr>
+<td>Public repo with open-source code</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>FEEDBACK.md plus the developer feedback form</td>
+<td>On the checklist</td>
+</tr>
+<tr>
+<td>README pointing to contracts and lines</td>
+<td>On the checklist, including a <code>forge snapshot</code> gas table per lane</td>
+</tr>
+</tbody>
+</table>
+<p><strong>How it stands apart:</strong></p>
+<ul>
+<li>Past ENS-and-Uniswap projects use ENS to say who an agent is. Oathbook uses ENS to publish what an agent will do, before it does it.</li>
+<li>It turns that promise into fee pricing, checked against an outside price and verified afterwards by markout.</li>
+<li>The demo shows three attacks failing on-chain.</li>
+</ul>
+<p><strong>Prize split across the team:</strong> Doomsday takes Hedera Smartest DeFi; Oathbook takes Uniswap and ENS. Settle any other team entry on ENS or Uniswap (for example Countersign, Cuckoo or Sealbid) before submission so they don't compete.</p>
+<hr />
+<h2>11. Threat model: all holes and fixes</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Attack or edge case</th>
+<th>Severity</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H1</td>
+<td>Free option through a self-set tight limit</td>
+<td>Critical</td>
+<td><code>dMin</code> from R0 plus a 2 bps fee</td>
+</tr>
+<tr>
+<td>H2</td>
+<td>Pushing the pool to fake an excuse</td>
+<td>High</td>
+<td>Excuse requires R past the limit as well</td>
+</tr>
+<tr>
+<td>H3</td>
+<td>Splitting swaps to dodge the front-run lane</td>
+<td>High</td>
+<td>Per-block total</td>
+</tr>
+<tr>
+<td>H4</td>
+<td>Front-run lane charging honest arbitrage</td>
+<td>High</td>
+<td>Swaps toward R always pay the normal fee</td>
+</tr>
+<tr>
+<td>H5</td>
+<td>Just-in-time liquidity sniping forfeited bonds</td>
+<td>Medium</td>
+<td>Paid out over later swaps</td>
+</tr>
+<tr>
+<td>H6</td>
+<td>Farming tiers with tiny or offsetting announcements</td>
+<td>Medium</td>
+<td>Tiers by kept value; caps tied to liquidity</td>
+</tr>
+<tr>
+<td>H7</td>
+<td>Trading on information older than the lead time</td>
+<td>Medium</td>
+<td>Markout-gated tiers</td>
+</tr>
+<tr>
+<td>H8</td>
+<td>Endless fresh subnames</td>
+<td>Medium</td>
+<td>Fleet roll-up lock</td>
+</tr>
+<tr>
+<td>H9</td>
+<td>ENS looks optional</td>
+<td>Medium</td>
+<td>Full plan in ENS; second pool reads the score</td>
+</tr>
+<tr>
+<td>H10</td>
+<td>ENS write failure locking a bond</td>
+<td>Medium</td>
+<td><code>settle</code> and <code>syncToENS</code> are separate</td>
+</tr>
+<tr>
+<td>H11</td>
+<td>Straddle across two pools</td>
+<td>Low</td>
+<td>One active plan per base asset</td>
+</tr>
+<tr>
+<td>H12</td>
+<td>Slice signature replay</td>
+<td>Low</td>
+<td>Domain and nonce binding</td>
+</tr>
+<tr>
+<td>H13</td>
+<td>Huge announcement griefing others</td>
+<td>Low</td>
+<td>Liquidity cap</td>
+</tr>
+<tr>
+<td>R1</td>
+<td>Stale oracle or lag</td>
+<td>Medium</td>
+<td><code>tau</code> and <code>dMin</code> scale with the oracle's deviation; front-run lane off when R is stale; pool fallback with extra margin</td>
+</tr>
+<tr>
+<td>R2</td>
+<td>Gas cost of the hook</td>
+<td>Medium</td>
+<td>Fast path; once-per-block updates; signatures only in the Oath lane; published gas table</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>No liquidity in range makes <code>donate</code> revert (<strong>a real bug</strong>) and inflating the cap with liquidity</td>
+<td>Medium</td>
+<td>Skip payout when there is no liquidity; cap uses the lowest of recent readings</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>12. Invariants (Foundry, 45+ tests, fuzz 3, 5, 8 and 14)</h2>
+<ol>
+<li>No discount without a check-in at least 300 blocks before the window.</li>
+<li>No check-in with a limit closer than <code>dMin</code> to R0.</li>
+<li>Pushing the pool alone never produces an excuse while R is fresh.</li>
+<li>A swap toward R is never charged the front-run fee.</li>
+<li>Same-direction swaps split within one block pay the same lane as one combined swap.</li>
+<li>A slice signature can't be reused across pools, hooks or nonces.</li>
+<li>Cumulative discounted fill never exceeds the announced size.</li>
+<li>Total donated never exceeds forfeits plus check-in fees.</li>
+<li>Each bond is settled exactly once; <code>settle</code> succeeds even if the ENS write would fail.</li>
+<li>An agent with a rolling markout over <code>mMax</code> never holds T1 or T2.</li>
+<li>No announcement exceeds its tier cap or liquidity cap.</li>
+<li>At most one active plan per agent per base asset.</li>
+<li>A fleet with 2 or more recent prunes can't spawn a child above T0 for 5 announcements.</li>
+<li>A pending payout never makes a swap revert (including with no liquidity in range).</li>
+<li>With a stale R, no swap is charged the front-run fee.</li>
+<li>Fees always stay between the tier floor and 1%.</li>
+</ol>
+<hr />
+<h2>13. Demo script (3:40)</h2>
+<p><strong>The wow moment:</strong> an honest agent pays less, and three cheaters fail on-chain one after another, each for a different reason. Pre-record the drills and label them; keep the dashboard live.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>On screen</th>
+<th>Voice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00-0:20</td>
+<td>Title; Admati and Pfleiderer plus the Hyperliquid result</td>
+<td>"Traders who announce get better prices. We brought it to Uniswap, for AI agents."</td>
+</tr>
+<tr>
+<td>0:20-0:55</td>
+<td><code>treasury.oathbook-agents.eth</code> resolved live; full plan read from ENS; check-in an hour ahead with bond and fee (Etherscan)</td>
+<td>"The plan lives in the name, before the market can move."</td>
+</tr>
+<tr>
+<td>0:55-1:15</td>
+<td>Cheater 1 tries a limit 0.2% from the price: <code>LimitTooClose</code></td>
+<td>"You can't promise something you'll never have to keep."</td>
+</tr>
+<tr>
+<td>1:15-1:45</td>
+<td>Window opens; slices fill in the Oath lane; a split copycat pays the front-run fee; an arbitrageur following R pays the normal fee</td>
+<td>"Copying costs extra. Arbitrage never does."</td>
+</tr>
+<tr>
+<td>1:45-2:15</td>
+<td>Cheater 2 pushes the pool past its limit to fake an excuse; R didn't move; bond forfeited and paid out to liquidity providers</td>
+<td>"You can push our pool. You can't push the world."</td>
+</tr>
+<tr>
+<td>2:15-2:40</td>
+<td>Cheater 3 keeps every promise but its markout is positive: tier drops, <code>ToxicFlow</code></td>
+<td>"Keeping your word isn't enough. Your flow has to be harmless, and we measure it."</td>
+</tr>
+<tr>
+<td>2:40-3:00</td>
+<td>Second break, so the subname is pruned; the new child is locked at T0; a second pool reads the score from ENS</td>
+<td>"Reputation lives in the name, and the whole fleet answers for it."</td>
+</tr>
+<tr>
+<td>3:00-3:30</td>
+<td>Paired runs (same order, same price path) and the break-even chart (S* by tier, measured leakBps). Measured results with and without Oathbook: honest cost (bps), liquidity providers' net after markouts, front-runner profit, cheater outcomes, gas per lane</td>
+<td>"Here's what actually happened."</td>
+</tr>
+<tr>
+<td>3:30-3:40</td>
+<td>Honest limits; repo; live link</td>
+<td>"Swear your trade. Keep your word."</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Video rules (ETHGlobal):</strong></p>
+<ul>
+<li>2-4 minutes, at least 720p.</li>
+<li>Your own voice: no text-to-speech or AI voiceover.</li>
+<li>No speed-up; no phone recording.</li>
+<li>Intro under 20 seconds; at most 4 bullets per slide.</li>
+</ul>
+<p><strong>Headline number:</strong> fill it only from real runs, never estimate it.</p>
+<hr />
+<h2>14. Build plan (72 hours, v2)</h2>
+<p>H0 = Thu 3 Dec 22:30 IST. Submit by Sun 6 Dec 20:30 IST, leaving a 2-hour buffer. The one-hour lead time means every Sepolia run has to be scheduled ahead.</p>
+<table>
+<thead>
+<tr>
+<th>Hours</th>
+<th>Work</th>
+<th>Exit check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H0-H4</td>
+<td>Repo, SPEC.md, AI_USAGE.md. Spikes: a contract reading an ENSv2 text record on Sepolia; a subname plus one EAC delegation; a dynamic-fee v4 hook overriding the fee; a Chainlink ETH/USD read; <code>donate</code> from inside <code>afterSwap</code>; <code>StateLibrary.getLiquidity</code></td>
+<td>One overridden-fee swap and one ENS read on Etherscan</td>
+</tr>
+<tr>
+<td>H4-H18</td>
+<td>OathBook (dMin, fee, base-asset lock, liquidity cap), OathHook (lanes v2, R and pool averages, per-block volume, VWAP, fast path, guarded payouts), OathScore (settle, markout, tiers, sync), FleetManager, OathRouter, ReferenceFeed; Foundry tests and invariants</td>
+<td>45+ tests green</td>
+</tr>
+<tr>
+<td>H18-H26</td>
+<td>Deploy two pools with the hook; liquidity; a fleet of three subnames with delegations; first full announce -&gt; trade -&gt; settle -&gt; markout -&gt; sync</td>
+<td>Oath-lane and front-run swaps linked</td>
+</tr>
+<tr>
+<td>H26-H38</td>
+<td>Agents: announcers, 4 labelled cheaters, a reactive liquidity provider, an arbitrage bot anchored to R; hourly scheduled runs (sleep in between)</td>
+<td>All four cheater outcomes on-chain</td>
+</tr>
+<tr>
+<td>H38-H46</td>
+<td>Dashboard on Vercel: ENS records live, pool vs R, live fee lanes, prune and respawn, second-pool score read</td>
+<td>Live, non-localhost link</td>
+</tr>
+<tr>
+<td>H46-H56</td>
+<td>Measured runs with and without Oathbook on Sepolia; a labelled local-fork sweep for statistics; <code>forge snapshot</code> gas table</td>
+<td>Results table filled</td>
+</tr>
+<tr>
+<td>H56</td>
+<td>Feature freeze</td>
+<td>--</td>
+</tr>
+<tr>
+<td>H56-H68</td>
+<td>README (architecture, prior work, limits, lines of code, gas), FEEDBACK.md, Uniswap feedback form, video in your own voice</td>
+<td>Video uploaded</td>
+</tr>
+<tr>
+<td>H70</td>
+<td>Submit; check every link logged out</td>
+<td>Submitted</td>
+</tr>
+</tbody>
+</table>
+<h3>Fallbacks</h3>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>If</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H4</td>
+<td>A contract can't read ENSv2 text records</td>
+<td>Drop the ENS prize; keep Uniswap (no decorative mirror, K3)</td>
+</tr>
+<tr>
+<td>H4</td>
+<td>EAC can't scope a single record</td>
+<td>A small resolver-side contract enforces the one-record rule (disclose)</td>
+</tr>
+<tr>
+<td>H4</td>
+<td>v4 not usable on Sepolia</td>
+<td>Another testnet with v4, with the check-in reading a mirrored ENS snapshot (disclose)</td>
+</tr>
+<tr>
+<td>H4</td>
+<td><code>donate</code> from <code>afterSwap</code> too fiddly</td>
+<td>Chunked donate at settlement through a keeper (disclose the sniping risk)</td>
+</tr>
+<tr>
+<td>H4</td>
+<td>Chainlink unusable</td>
+<td>ReferenceFeed only, labelled; Chainlink adapter becomes roadmap</td>
+</tr>
+<tr>
+<td>H24</td>
+<td>One-hour lead time too slow for testing</td>
+<td>Lead time is a constructor parameter: short on the local fork, one hour on Sepolia</td>
+</tr>
+<tr>
+<td>H36</td>
+<td>Liquidity-provider bots too complex</td>
+<td>One reactive bot that adds a fixed range ahead of each window</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Cut list, in order:</strong></p>
+<ol>
+<li>ENSIP-31 payroll conversions</li>
+<li>Passive liquidity-provider bot</li>
+<li>Volatility-scaled <code>dMin</code> (use the fixed floor)</li>
+<li>Chainlink adapter (keep ReferenceFeed)</li>
+<li>Fleet roll-up lock</li>
+<li>Payouts inside the swap (switch to the chunked fallback)</li>
+</ol>
+<p><strong>Never cut:</strong> lead-time check-in, <code>dMin</code> and the fee, the R-based excuse, lanes v2 (direction plus per-block), markout-gated tiers, EAC delegations, <code>oath.plan</code> in ENS, pruning, the second pool reading the score, measured results, and the honesty section.</p>
+<hr />
+<h2>15. Setup, stack and accounts</h2>
+<p>Everything runs on Sepolia and free tiers, so the budget is $0.</p>
+<p><strong>Do first:</strong></p>
+<ul>
+<li>Get Sepolia test ETH for every key.</li>
+<li>Register <code>oathbook-agents.eth</code> on ENSv2 Sepolia.</li>
+<li>Find the official v4 PoolManager and helper addresses on Sepolia, and the Chainlink ETH/USD feed address (believed to be <code>0x694AA1769357215DE4FAC081bf1f309aDC325306</code>; confirm).</li>
+<li>Check that <code>oathbook</code> is free on GitHub.</li>
+<li>Create the public repo; commit SPEC.md and AI_USAGE.md first.</li>
+</ul>
+<p><strong>Accounts (all free):</strong> one LLM API key for plan drafting (for example Gemini through Google AI Studio), a Sepolia RPC, Vercel.</p>
+<p><strong>Wallets, one key per role:</strong> fleet owner, each announcer and its consented accounts, liquidity-provider bots, cheater bots, arbitrage bot, ReferenceFeed operator, deployer. Keys go in a <code>.env</code> listed in <code>.gitignore</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Choice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Contracts</td>
+<td>Foundry; Uniswap v4-core and v4-periphery (HookMiner); ENS contracts; Chainlink interface</td>
+</tr>
+<tr>
+<td>Language</td>
+<td>TypeScript (Node), pnpm workspaces</td>
+</tr>
+<tr>
+<td>Chain access</td>
+<td>viem (ENS resolution and contract calls)</td>
+</tr>
+<tr>
+<td>Agents</td>
+<td><code>apps/agents</code>: announcers, cheaters, liquidity providers, arbitrage</td>
+</tr>
+<tr>
+<td>Scheduler</td>
+<td><code>apps/scheduler</code>: plans runs an hour ahead; keeper for <code>poke</code>, <code>settle</code> and <code>syncToENS</code></td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td><code>apps/dashboard</code>: Next.js on Vercel, live ENS resolution</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rules that can disqualify you:</strong></p>
+<ul>
+<li>All project work starts after kickoff; disclose libraries and starter kits.</li>
+<li>Commit often; a few large commits or a missing history can disqualify.</li>
+<li>Document AI-generated or AI-assisted files in AI_USAGE.md; commit specs and prompts.</li>
+</ul>
+<hr />
+<h2>16. Risks, honest limits and claims not to make</h2>
+<h3>Risks</h3>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>On-chain ENSv2 reads or single-record EAC don't work</td>
+<td>H0-H4 spike; fallbacks above</td>
+</tr>
+<tr>
+<td><code>donate</code> from the hook is fiddly or reverts</td>
+<td>Liquidity guard; chunked fallback</td>
+</tr>
+<tr>
+<td>Oracle lag or staleness</td>
+<td><code>tau</code> and <code>dMin</code> scale with the oracle; fail safe to the normal fee; pool fallback with extra margin</td>
+</tr>
+<tr>
+<td>Gas eats the discount on small trades</td>
+<td>Fast path; published gas table and break-even trade size</td>
+</tr>
+<tr>
+<td>Results look staged</td>
+<td>Label all bots; report reactive and passive liquidity providers separately; publish every run's transactions</td>
+</tr>
+<tr>
+<td>Scope (about 10.5 extra must-have hours versus v1)</td>
+<td>Cut list above; must-have items first</td>
+</tr>
+</tbody>
+</table>
+<h3>Honest limits (put these in the README)</h3>
+<ul>
+<li>Announcing can move prices on other venues; we measure that leak (<code>leakBps</code>) on an unhooked pool and include it in the break-even size. T0 announcements cost money; savings start at T1 above S*.</li>
+<li>
+<p>The demo reference feed is team-operated where Chainlink has no feed; it's labelled, and the markout uses Chainlink wherever one exists.</p>
+</li>
+<li>
+<p>The demo's reference price is a team-controlled feed standing in for other venues. Production uses Chainlink, which updates more slowly; Oathbook is trust-minimised only on that path.</p>
+</li>
+<li>Markout over one window is noisy, so tiers use a rolling average over 10 and only adjust pricing.</li>
+<li>Agents can still trade from undeclared wallets at the normal fee. Oathbook prices the declared route; it doesn't police every route.</li>
+<li>Front-running on other venues can't be charged here. The limit distance, slices and lanes cap the damage, and the demo measures it.</li>
+<li>Passive liquidity providers gain less than ones that reposition; this is reported separately.</li>
+<li>The market is simulated with labelled bots on Sepolia; part of the statistics come from a labelled local fork.</li>
+<li>Describe the ENSIPs exactly as the ENS docs describe their status.</li>
+<li>Sunshine trading is Admati and Pfleiderer (1991). Oathbook implements it; it doesn't invent it.</li>
+</ul>
+<h3>Claims not to make</h3>
+<ul>
+<li>"Solves LVR". It reduces adverse selection from informed flow.</li>
+<li>"No trusted party". The demo feed is the team's.</li>
+<li>"Keepers earn incentives". They don't, unless a tip is added.</li>
+<li>"Universal credit score across DeFi". Say "any protocol can read an agent's promise-keeping record from its name", and show the second pool.</li>
+</ul>
+<hr />
+<h2>17. Submission checklist</h2>
+<ul>
+<li>[ ] Parent name and agent subnames on Sepolia, resolving live; <code>oath.plan</code> readable</li>
+<li>[ ] EAC delegations shown working: the agent edits only its plan; the scoring contract edits only scores</li>
+<li>[ ] <code>LimitTooClose</code> revert linked</li>
+<li>[ ] Oath-lane, promise-breaker, front-run (including a split copycat) and normal swaps linked; an arbitrage swap in the normal lane</li>
+<li>[ ] A forfeited bond after a pool push with R unmoved, and an excused skip, linked</li>
+<li>[ ] A <code>ToxicFlow</code> tier downgrade linked</li>
+<li>[ ] A pruned subname, a locked respawn, and a second pool reading a score from ENS, linked</li>
+<li>[ ] Live, non-localhost demo link with no hard-coded values</li>
+<li>[ ] Measured results table (headline number from real runs only) and a gas table per lane</li>
+<li>[ ] Public repo with frequent commits; README with setup, architecture, prior work, limits, and lines of code</li>
+<li>[ ] AI_USAGE.md, FEEDBACK.md, Uniswap developer feedback form</li>
+<li>[ ] Video 2-4 min, own voice, at least 720p</li>
+<li>[ ] Partner picks: Uniswap, ENS</li>
+<li>[ ] Every link checked while logged out</li>
+</ul>
+<hr />
+<h2>18. Showcase text (paste-ready)</h2>
+<p><strong>Short:</strong> AI agents swear trades in their ENS name ahead of time, bond them, and swap cheaper on Uniswap.</p>
+<p><strong>Long:</strong></p>
+<p>Liquidity providers can't tell harmless agent trades from informed ones, so everyone pays fees priced for the worst case. Market-microstructure research shows that announcing trades in advance reduces this problem. Oathbook brings that idea to Uniswap v4 for AI agents.</p>
+<p>An agent writes its plan into its ENS name and checks it in on-chain at least an hour ahead, with a bond, a small fee, and a price limit far enough out to be a real commitment. A dynamic-fee hook does three things during the window:</p>
+<ul>
+<li>it charges matching swaps a lower fee;</li>
+<li>it surcharges an agent that trades against its own plan;</li>
+<li>it charges extra to copycats that push the pool away from the outside price. Arbitrage always pays the normal fee.</li>
+</ul>
+<p>After the window, the promise is judged against an outside reference price, so pushing the pool can't fake an excuse. Then a markout checks whether the agent's trades predicted the price. Only flow that is both promised and proven harmless keeps the discount.</p>
+<p>Using ENSv2's Enhanced Access Control, agents can edit only their plan, and only the scoring contract can write their score. A second pool reads that score straight from ENS. Repeat promise-breakers lose their subname, and their fleet answers for it. Swear your trade. Keep your word.</p>
+<hr />
+<h2>19. Q&amp;A lines</h2>
+<ul>
+<li><strong>"Isn't this just reputation-based fees?"</strong> "No. Reputation hooks price who you are. We price what you promised, enforce it with a bond, and then verify the result against an outside price."</li>
+<li><strong>"What stops an informed agent?"</strong> "Three layers: the one-hour lead time, a limit far enough out to be a real commitment, and markout scoring that removes the discount from any agent whose trades predict the price."</li>
+<li><strong>"Doesn't the surcharge hurt arbitrage?"</strong> "Any swap toward the outside price pays the normal fee, and if the oracle is stale the surcharge switches off."</li>
+<li><strong>"What about gas?"</strong> "Pools with no open window cost one storage read. The full table per lane is in the README."</li>
+<li><strong>"Why ENS?"</strong> "The plan, the score and the fleet's accountability live in the name, and a second pool reads the score from ENS without trusting us."</li>
+</ul>
+<hr />
+<h2>20. Revision notes</h2>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v1 (3 Dec, as Sunshine)</td>
+<td>Original design, including fixes from the 3 Dec external review</td>
+</tr>
+<tr>
+<td>v2 (4 Dec)</td>
+<td>Renamed to Oathbook. Fixed H1-H13 (free option, pushing the pool, split front-running, arbitrage surcharge, JIT sniping, score farming, long-term information, endless fresh names, ENS looking optional, stuck settlement, straddles, signature replay, griefing)</td>
+</tr>
+<tr>
+<td>v2.1 (4 Dec)</td>
+<td>After the Gemini review: oracle lag and staleness rules (R1), a gas fast path and published gas table (R2), a fix for <code>donate</code> reverting with no liquidity plus the liquidity-inflation fix (R3), and the list of claims not to make</td>
+</tr>
+</tbody>
+</table></body></html>
