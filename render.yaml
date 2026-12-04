@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: oathbook-judge
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile.judge
+    dockerContext: .
+    healthCheckPath: /
+    autoDeployTrigger: checksPass
