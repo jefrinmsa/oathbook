@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Oathbook Sepolia setup</title>
+<style>
+  body { font: 17px system-ui; max-width: 720px; margin: 4rem auto; padding: 0 1rem; color: #181821; }
+  button { font: inherit; padding: .65rem; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f1f2f6; padding: 1rem; }
+</style>
+<h1>Oathbook Sepolia setup</h1>
+<p>Use the ENS owner wallet ending in 9756 for setup, then the agent wallet ending in 0EE9 for the trade. Confirm one transaction at a time. This page remembers completed steps in this browser.</p>
+<ol id="steps"></ol>
+<button id="next"></button>
+<pre id="status" role="status">Ready.</pre>
+<script>
+  const steps = [
+    ['usd', 'Deploy test USD'], ['weth', 'Deploy test WETH'], ['book', 'Deploy the bond book'],
+    ['router', 'Deploy the swap router'], ['factory', 'Deploy the hook factory'], ['hook', 'Deploy the hook'],
+    ['configure', 'Connect the hook to the bond book'], ['pool', 'Initialize the pool'],
+    ['approveUsd', 'Approve test USD for liquidity'], ['approveWeth', 'Approve test WETH for liquidity'],
+    ['liquidity', 'Seed the pool'],
+    ['publish', 'Publish the ENS trade plan'], ['approveBond', 'Approve the bond'], ['commit', 'Post the bond'],
+    ['approveSwap', 'Approve the trade input'], ['swap', 'Execute the committed swap'], ['settle', 'Settle and refund the bond'],
+  ];
+  const storage = 'oathbook-sepolia-setup-v1';
+  const state = JSON.parse(localStorage.getItem(storage) || '{}');
+  const button = document.querySelector('#next');
+  const list = document.querySelector('#steps');
+  const status = document.querySelector('#status');
+  function render() {
+    list.replaceChildren(...steps.map(([key, label]) => {
+      const item = document.createElement('li');
+      item.textContent = label + (state[key] ? ' — confirmed' : '');
+      return item;
+    }));
+    const upcoming = steps.find(([key]) => !state[key]);
+    button.disabled = !upcoming;
+    button.textContent = upcoming ? upcoming[1] : 'Prototype trade complete';
+  }
+  async function send() {
+    const [stage] = steps.find(([key]) => !state[key]);
+    button.disabled = true;
+    try {
+      if (!window.ethereum) throw new Error('Open this page in the browser with MetaMask.');
+      const options = new URLSearchParams({ ...state, stage });
+      let pending = state.pending;
+      if (!pending) {
+        status.textContent = 'Preparing and estimating gas...';
+        const response = await fetch('/prepare?' + options);
+        const tx = await response.json();
+        if (!response.ok) throw new Error(tx.error);
+        const [account] = await ethereum.request({ method: 'eth_requestAccounts' });
+        if (account?.toLowerCase() !== tx.from.toLowerCase()) throw new Error('Select the expected wallet: ' + tx.from);
+        if (await ethereum.request({ method: 'eth_chainId' }) !== '0xaa36a7') {
+          await ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0xaa36a7' }] });
+        }
+        const { gas, predictedHook, tradeWindow, ...request } = tx;
+        status.textContent = 'Review the Sepolia transaction in MetaMask. Estimated gas units: ' + BigInt(gas);
+        const hash = await ethereum.request({ method: 'eth_sendTransaction', params: [request] });
+        state.pending = pending = { hash, predictedHook, tradeWindow };
+        localStorage.setItem(storage, JSON.stringify(state));
+      }
+      for (let attempts = 0; attempts < 60; attempts++) {
+        status.textContent = 'Awaiting confirmation: ' + pending.hash;
+        if (await ethereum.request({ method: 'eth_chainId' }) !== '0xaa36a7') throw new Error('Switch back to Sepolia to check the pending transaction.');
+        const receipt = await ethereum.request({ method: 'eth_getTransactionReceipt', params: [pending.hash] });
+        if (receipt) {
+          delete state.pending;
+          if (receipt.status === '0x1') state[stage] = receipt.contractAddress || pending.predictedHook || pending.hash;
+          localStorage.setItem(storage, JSON.stringify(state));
+          if (receipt.status !== '0x1') throw new Error('Transaction reverted: ' + pending.hash);
+          status.textContent = 'Confirmed ' + pending.hash + (pending.tradeWindow ? '\nWindow: ' + new Date(pending.tradeWindow.opensAt).toLocaleString() + ' to ' + new Date(pending.tradeWindow.closesAt).toLocaleString() : '') + '\n\n' + JSON.stringify(state, null, 2);
+          return;
+        }
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      render();
+    }
+  }
+  button.onclick = send;
+  render();
+</script>

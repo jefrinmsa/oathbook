@@ -34,7 +34,7 @@ For the dynamic-fee pool with tick spacing 60, set the public deployment address
 
 ## Prepare the hook and pool
 
-1. Deploy the book with the test bond token, bond amount, notice period, dedicated ENS resolver, and agent namehash. Deploy the router with the official Sepolia PoolManager and deploy the hook factory.
+1. Deploy the book with the test bond token, bond amount, notice period, dedicated ENS resolver, agent namehash, and DNS-encoded agent name. Deploy the router with the official Sepolia PoolManager and deploy the hook factory.
 2. Set `OATH_FACTORY`, `OATH_BOOK`, `OATH_ROUTER`, `OATH_TOKEN0`, and `OATH_TOKEN1`; run `npm run prepare:hook` against the artifacts used for deployment. Keep the printed salt, expected hook address, pool key, and pool ID.
 3. Call `factory.deploy(salt, manager, book, router)`. Confirm the deployed address matches the output, then have the book owner call `configureHook`. Initialize the dynamic-fee pool with the printed key and add liquidity before attempting a swap.
 4. Use the pool ID in the plan and publish the exact string returned by `book.publishedPlan(plan)` to the agent's `oath.plan` record. Approve and post the bond before the trade window. During the window approve the input token to the router and call `swapCommitted`. After it closes call `settle` and check the refund balance.
@@ -42,3 +42,9 @@ For the dynamic-fee pool with tick spacing 60, set the public deployment address
 ## Replay against the official PoolManager on a fork
 
 Set `OATHBOOK_SEPOLIA_FORK=true` and run `npm test -- --fork-url <Sepolia RPC> --fork-block-number 12266378`. All three tests passed against the official PoolManager on a fork at block 12266378. The fixture tokens, ENS resolver, and Oathbook contracts are created inside the fork. This verifies compatibility with the deployed PoolManager bytecode without broadcasting a swap.
+
+## MetaMask deployment and trade
+
+After the Solidity build, run `npm run wallet:sepolia` and open [the local signing page](http://localhost:4179) in the MetaMask browser. The current handoff targets the registered `oathbook-agents.eth` name and the project wallets on Ethereum Sepolia. The owner signs pool setup. The delegated agent signs publication, exact approvals, commitment, swap, and settlement. Check the displayed open and close times. Keep the transaction hashes for the checkpoint. A split deployment keeps individual transactions below the preflight gas ceiling.
+
+The book uses the ENSv2 extended resolver interface with the DNS-encoded name because the live permissioned resolver rejects direct legacy calls. Set both `OATHBOOK_SEPOLIA_FORK=true` and `OATHBOOK_LIVE_ENS_FORK=true` to exercise the actual resolver and PoolManager together in a current Sepolia fork. No transactions are broadcast by the fork tests.

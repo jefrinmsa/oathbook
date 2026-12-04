@@ -5,6 +5,10 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
 interface IPlanResolver {
+    function resolve(bytes calldata name, bytes calldata data) external view returns (bytes memory);
+}
+
+interface IPlanRecords {
     function text(bytes32 node, string calldata key) external view returns (string memory);
     function addr(bytes32 node) external view returns (address);
 }
@@ -37,6 +41,7 @@ contract OathBook {
 
     IPlanResolver public immutable resolver;
     bytes32 public immutable agentNode;
+    bytes public agentDnsName;
     IERC20 public immutable bondToken;
     uint128 public immutable bondAmount;
     uint64 public immutable minimumNotice;
@@ -48,15 +53,23 @@ contract OathBook {
     event Filled(bytes32 indexed id, uint128 input, uint128 output);
     event Refunded(bytes32 indexed id, address indexed trader, uint128 bond);
 
-    constructor(IERC20 token, uint128 amount, uint64 notice, IPlanResolver planResolver, bytes32 node) {
+    constructor(
+        IERC20 token,
+        uint128 amount,
+        uint64 notice,
+        IPlanResolver planResolver,
+        bytes32 node,
+        bytes memory dnsName
+    ) {
         if (
             address(token).code.length == 0 || address(planResolver).code.length == 0 || node == 0 || amount == 0
-                || notice == 0
+                || notice == 0 || dnsName.length == 0
         ) {
             revert InvalidPlan();
         }
         resolver = planResolver;
         agentNode = node;
+        agentDnsName = dnsName;
         bondToken = token;
         bondAmount = amount;
         minimumNotice = notice;
@@ -92,8 +105,18 @@ contract OathBook {
                 || plan.opensAt < block.timestamp + minimumNotice || plan.closesAt <= plan.opensAt
         ) revert InvalidPlan();
         if (
-            resolver.addr(agentNode) != msg.sender
-                || keccak256(bytes(resolver.text(agentNode, "oath.plan"))) != keccak256(bytes(publishedPlan(plan)))
+            abi.decode(resolver.resolve(agentDnsName, abi.encodeCall(IPlanRecords.addr, (agentNode))), (address))
+                    != msg.sender
+                || keccak256(
+                        bytes(
+                            abi.decode(
+                                resolver.resolve(
+                                    agentDnsName, abi.encodeCall(IPlanRecords.text, (agentNode, "oath.plan"))
+                                ),
+                                (string)
+                            )
+                        )
+                    ) != keccak256(bytes(publishedPlan(plan)))
         ) revert InvalidPlan();
         id = planId(plan);
         if (commitments[id].bond != 0) revert AlreadyCommitted();
