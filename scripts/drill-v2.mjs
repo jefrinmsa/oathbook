@@ -51,7 +51,7 @@ if (getAddress(ensAgent) !== agent) throw Error(`${name} no longer resolves to t
 function signer(envName, impersonated) {
   if (!live) return createWalletClient({ account: impersonated, chain: sepolia, transport });
   const key = process.env[envName];
-  if (!key) throw Error(`Set ${envName} locally to a testnet-only key.`);
+  if (!key) throw Error(`Set ${envName} in .env (see .env.example) to a testnet-only key.`);
   return createWalletClient({ account: privateKeyToAccount(key), chain: sepolia, transport });
 }
 const lpOwner = deployment ? getAddress(deployment.lpOwner) : owner;

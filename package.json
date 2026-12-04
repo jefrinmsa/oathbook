@@ -14,7 +14,8 @@
     "compare:lp": "node scripts/forge.mjs test --match-test testPairedLiquidityComparison -vv",
     "rehearse:p5": "node scripts/rehearse-prototype-5.mjs",
     "test:dashboard": "node test/dashboard-browser.mjs",
-    "drill:v2": "node scripts/drill-v2.mjs"
+    "drill:v2": "node scripts/drill-v2.mjs",
+    "drill:live": "node --env-file=.env scripts/drill-v2.mjs --live deployments/sepolia-v2.json"
   },
   "devDependencies": {
     "@foundry-rs/anvil": "1.7.1",
