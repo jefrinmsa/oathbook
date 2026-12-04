@@ -1,0 +1,43 @@
+name: Judge dashboard container
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/judge-container.yml'
+      - 'Dockerfile.judge*'
+      - 'dashboard/dist/**'
+      - 'scripts/**'
+      - 'src/**'
+      - 'package*.json'
+      - 'foundry.toml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f Dockerfile.judge -t oathbook-judge .
+      - name: Verify a trade on an isolated fork
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name oathbook-judge -p 127.0.0.1:4186:4186 oathbook-judge
+          trap 'docker logs oathbook-judge; docker stop oathbook-judge' EXIT
+          base=http://127.0.0.1:4186
+          curl -fsS --retry 10 --retry-connrefused "$base/" | grep -q 'Run demo trade'
+          result=$(curl -fsS "$base/api/runs" -H 'Content-Type: application/json' -d '{"input":"8","minimum":"7.2"}')
+          id=$(jq -er '.id' <<< "$result")
+          for attempt in {1..95}; do
+            state=$(curl -fsS "$base/api/runs/$id")
+            case "$(jq -r .status <<< "$state")" in
+              complete)
+                jq -e '.replay.input == "8" and .replay.minimum == "7.2" and (.replay.output|tonumber) >= 7.2 and .replay.bond == "1" and (.replay.timeline | map(.step)) == ["publish","commit","lp","swap","settle"] and .replay.timeline[2].timestamp < .replay.opensAt' <<< "$state"
+                exit 0 ;;
+              failed) jq '{status,error,events}' <<< "$state"; exit 1 ;;
+            esac
+            sleep 2
+          done
+          exit 1
