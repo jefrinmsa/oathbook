@@ -2,7 +2,7 @@
 
 Oathbook lets a treasury agent publish a future trade plan through ENS, back it with a bond, and execute through a Uniswap v4 hook. A liquidity provider can discover the commitment and adjust its position before the trade. The demo compares trader costs and LP outcomes with and without advance notice.
 
-**Status:** Prototype 1 passed its live Sepolia bonded-swap and refund checkpoint. Prototype 2 automates publishing, bonding, swapping, and settlement and has been verified on a Sepolia fork. Prototype 3 adds tested missed-trade settlement and agent history. Prototype 4 adds a reactive LP and reproducible comparison. The public demo is pending.
+**Status:** Prototype 1 passed its live Sepolia bonded-swap and refund checkpoint. Prototype 2 automates publishing, bonding, swapping, and settlement and has been verified on a Sepolia fork. Prototype 3 adds tested missed-trade settlement and agent history. Prototype 4 adds a reactive LP and reproducible comparison. Prototype 5 adds a verified, interactive Sepolia trade replay. [Open the public judge demo](https://oathbook-judge-demo.vercel.app/).
 
 ## Build and review
 
@@ -23,7 +23,7 @@ Oathbook lets a treasury agent publish a future trade plan through ENS, back it 
 
 **ENSv2.** A live Sepolia agent name publishes the plan with scoped edit permissions. The LP discovers the plan by name and verifies its bonded commitment before acting.
 
-**Uniswap v4.** The hook [selects the swap fee](src/OathHook.sol#L30) and [records the fill](src/OathHook.sol#L49). The bond book [verifies the ENS plan and locks the bond](src/OathBook.sol#L139) and [settles the commitment](src/OathBook.sol#L181). The reactive LP [verifies the bonded announcement before repositioning](src/ReactiveLiquidity.sol#L55). See the [Prototype 1 Sepolia receipts](docs/prototype-1.md) for a completed bonded swap and refund. The public Prototype 5 demo is pending.
+**Uniswap v4.** The hook [selects the swap fee](src/OathHook.sol#L30) and [records the fill](src/OathHook.sol#L49). The bond book [verifies the ENS plan and locks the bond](src/OathBook.sol#L139) and [settles the commitment](src/OathBook.sol#L181). The reactive LP [verifies the bonded announcement before repositioning](src/ReactiveLiquidity.sol#L55). See the [Prototype 1 Sepolia receipts](docs/prototype-1.md) for a completed bonded swap and refund. The [Prototype 5 judge demo](https://oathbook-judge-demo.vercel.app/) includes the verified LP reaction and settlement.
 
 The core uses a labelled team-operated reference feed and test tokens. Comparative results will describe the simulated scenarios and their limits.
 
