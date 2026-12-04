@@ -4,11 +4,31 @@ import { packetToBytes } from 'viem/ens';
 const erc20 = parseAbi(['function approve(address spender,uint256 value) returns (bool)']);
 const universalResolverAddress = '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe';
 const resolverAbi = parseAbi(['function setText(bytes name,string key,string value)']);
+const publisherAbi = parseAbi(['function publish(string plan)']);
 const planType = parseAbiParameters('(address trader,bytes32 poolId,bool zeroForOne,uint128 input,uint128 minOutput,uint64 opensAt,uint64 closesAt,uint256 nonce)');
 const tradeStages = new Set(['publish', 'approveBond', 'commit', 'approveSwap', 'swap', 'settle']);
 
+export function selectTradeWindow(timestamp, notice, requestedWindow) {
+  if (!requestedWindow) {
+    const opensAt = timestamp + notice + 15n * 60n;
+    return { opensAt, closesAt: opensAt + 30n * 60n };
+  }
+  const parseTime = value => {
+    const milliseconds = typeof value === 'string' ? Date.parse(value) : NaN;
+    if (!Number.isSafeInteger(milliseconds) || milliseconds < 0 || milliseconds % 1000 !== 0) {
+      throw new Error('Enter a valid opening and closing time.');
+    }
+    return BigInt(milliseconds / 1000);
+  };
+  const opensAt = parseTime(requestedWindow.opensAt);
+  const closesAt = parseTime(requestedWindow.closesAt);
+  if (opensAt < timestamp + notice) throw new Error('The opening time must leave the required advance notice.');
+  if (closesAt <= opensAt) throw new Error('The closing time must be after the opening time.');
+  return { opensAt, closesAt };
+}
+
 export async function prepareTrade(stage, addresses, context) {
-  const { client, agent, name, bookArtifact, routerArtifact, input, minOutput, expectedRecord } = context;
+  const { client, agent, name, bookArtifact, routerArtifact, input, minOutput, expectedRecord, requestedWindow, planPublisher } = context;
   const get = (key) => getAddress(addresses[key] ?? '');
   const usd = get('usd');
   const weth = get('weth');
@@ -34,12 +54,13 @@ export async function prepareTrade(stage, addresses, context) {
   let tx;
   let publishedRecord;
   if (stage === 'publish') {
-    const opensAt = block.timestamp + notice + 15n * 60n;
+    const { opensAt, closesAt } = selectTradeWindow(block.timestamp, notice, requestedWindow);
     plan = { trader: agent, poolId, zeroForOne, input, minOutput,
-      opensAt, closesAt: opensAt + 30n * 60n, nonce: block.timestamp };
+      opensAt, closesAt, nonce: block.timestamp };
     const value = await read('publishedPlan', [plan]);
     publishedRecord = value;
-    tx = write(resolver, resolverAbi, 'setText', [toHex(packetToBytes(name)), 'oath.plan', value]);
+    tx = planPublisher ? write(planPublisher,publisherAbi,'publish',[value]) :
+      write(resolver, resolverAbi, 'setText', [toHex(packetToBytes(name)), 'oath.plan', value]);
   } else {
     const record = await client.getEnsText({ name, key: 'oath.plan', universalResolverAddress });
     if (expectedRecord && record !== expectedRecord) throw new Error('ENS plan changed after the agent published it.');
