@@ -20,6 +20,7 @@ const publicAssets = new Map([
   ['/', ['index.html','text/html']], ['/style.css',['style.css','text/css']],
   ['/replay.js',['replay.js','text/javascript']], ['/replay.json',['replay.json','application/json']],
   ['/judge-live.js',['judge-live.js','text/javascript']],
+  ['/drill.js',['drill.js','text/javascript']], ['/drill.json',['drill.json','application/json']],
 ]);
 
 async function freePort() {

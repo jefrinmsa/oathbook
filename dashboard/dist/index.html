@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./replay.js"></script>
 <script type="module" src="./judge-live.js"></script>
-<header><a class="brand" href="./">Oathbook<span>.</span></a><nav aria-label="Jump to"><a href="#replay">Trade</a><a href="#comparison">Comparison</a><a href="#reference">Live reads</a></nav><span class="network">Ethereum Sepolia</span></header>
+<script type="module" src="./drill.js"></script>
+<header><a class="brand" href="./">Oathbook<span>.</span></a><nav aria-label="Jump to"><a href="#replay">Trade</a><a href="#comparison">Comparison</a><a href="#drills">Cheater drills</a><a href="#reference">Live reads</a></nav><span class="network">Ethereum Sepolia</span></header>
 <main>
   <section id="replay" data-enter>
     <div class="eyebrow">TRADE REPLAY</div>
@@ -86,6 +87,12 @@
       <thead><tr><th scope="col">Scenario</th><th scope="col">Fee</th><th scope="col">WETH out</th><th scope="col">LP net</th></tr></thead>
       <tbody id="results"></tbody></table>
     </div>
+  </section>
+  <section id="drills">
+    <div class="eyebrow">V2 DRILL · SEPOLIA FORK</div>
+    <h2>Honest flow pays less.<br>Cheaters pay more.</h2>
+    <p>One run of the full protocol against the official Sepolia PoolManager and the live ENSv2 resolver: an honest agent earns a cheaper tier, four scripted cheaters fail for different reasons, and the score is written back to ENS.</p>
+    <div class="terminal" id="drill-body" role="status">Loading drill evidence…</div>
   </section>
   <section id="reference">
     <div class="eyebrow">CURRENT SEPOLIA READS</div>

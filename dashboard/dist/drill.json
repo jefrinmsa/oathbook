@@ -1,0 +1,2117 @@
+{
+  "title": "Oathbook v2 drill on a Sepolia fork",
+  "disclosure": "Fork transactions against the official Sepolia PoolManager and the live ENSv2 resolver. Hashes exist only on the local fork, not on Etherscan. The reference price is a labelled scripted feed. One ENS identity plays each scripted role in turn.",
+  "forkBlock": "12271748",
+  "generatedAt": "2026-12-04T20:31:06.060Z",
+  "ens": {
+    "name": "oathbook-agents.eth",
+    "resolver": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+    "agent": "0x598Cf78919B91D8A9A67E67206AC430769190EE9"
+  },
+  "contracts": {
+    "book": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+    "hook": "0x02d55c51b80D9463177fdf49E42E6b53952740c0",
+    "score": "0xa900a8cfd46edfb31c25062ca76b15401faac146",
+    "feed": "0x5d0fff7374800f33df828368340765392f2d61c3",
+    "router": "0x632e82a8183bc284a8faba2a1a89835f9cd8aa77",
+    "poolManager": "0xE03A1074c86CFeDd5C142C4F04F1a1536e203543",
+    "usd": "0x6ca8fe189f365400b288c86a24d4a71447ff5e8b",
+    "weth": "0x16c3188cd5cb52d8b433bbeacd295312da294532",
+    "lp": "0x63173d133b1f866edc37db8122f2f504d43aba8f",
+    "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8"
+  },
+  "summary": {
+    "laneTable": [
+      {
+        "lane": "Oath",
+        "swaps": 5,
+        "averageGas": 259152,
+        "feeBps": [
+          30,
+          15
+        ]
+      },
+      {
+        "lane": "Normal",
+        "swaps": 3,
+        "averageGas": 213739,
+        "feeBps": [
+          30
+        ]
+      },
+      {
+        "lane": "Front-run",
+        "swaps": 2,
+        "averageGas": 220154,
+        "feeBps": [
+          60
+        ]
+      },
+      {
+        "lane": "Promise-breaker",
+        "swaps": 1,
+        "averageGas": 155800,
+        "feeBps": [
+          100
+        ]
+      }
+    ],
+    "outcomes": [
+      {
+        "scenario": "Honest trade 1 (T0)",
+        "outcome": "Kept",
+        "bond": "1",
+        "hash": "0xe805a35170198f739aa359137120ff9d5b5f1d168cf2dd7e8a80ce7dcbd72c92"
+      },
+      {
+        "scenario": "Honest trade 2 (T0)",
+        "outcome": "Kept",
+        "bond": "1",
+        "hash": "0xb5bcf8c8045df7ad5ddd081687fe62613531ce6cc6b2c333ba664c49a331d62d"
+      },
+      {
+        "scenario": "Honest trade 3 (T0)",
+        "outcome": "Kept",
+        "bond": "1",
+        "hash": "0xc0ef4066d6342af2c53ec1100c53dfb99f872e33559de5f216feb7c81a1ca789"
+      },
+      {
+        "scenario": "Honest trade 4 (T1) and market",
+        "outcome": "Kept",
+        "bond": "1",
+        "hash": "0x6697aa1408cf3818adc8df9d7d28388274ef8544ba8830d66a9f39b37bc28499"
+      },
+      {
+        "scenario": "Cheater 2: pool pusher",
+        "outcome": "Forfeited",
+        "bond": "1",
+        "hash": "0x3949847d204b843251dc98975a98d0aef8555291f322a365e10a51e402f56fc7"
+      },
+      {
+        "scenario": "Cheater 3: informed agent",
+        "outcome": "Kept",
+        "bond": "1",
+        "hash": "0xeff1e457739ac723b7aac8de0224917e4e35c91974dc7faf8904024e9817144b"
+      }
+    ],
+    "tiers": [
+      {
+        "after": "Honest trade 1",
+        "tier": 0,
+        "rollingMarkoutBps": -49
+      },
+      {
+        "after": "Honest trade 2",
+        "tier": 0,
+        "rollingMarkoutBps": -49
+      },
+      {
+        "after": "Honest trade 3",
+        "tier": 1,
+        "rollingMarkoutBps": -49
+      },
+      {
+        "after": "Honest trade 4",
+        "tier": 1,
+        "rollingMarkoutBps": -49
+      },
+      {
+        "after": "Pool pusher",
+        "tier": 1,
+        "rollingMarkoutBps": -49
+      },
+      {
+        "after": "Informed agent",
+        "tier": 0,
+        "rollingMarkoutBps": 125
+      }
+    ],
+    "ensSnapshots": [
+      {
+        "after": "Three kept trades",
+        "records": {
+          "oath.score": "3",
+          "oath.tier": "T1",
+          "oath.markout": "-49"
+        }
+      },
+      {
+        "after": "Informed agent",
+        "records": {
+          "oath.score": "3",
+          "oath.tier": "T0",
+          "oath.markout": "125"
+        }
+      }
+    ],
+    "agentRecord": {
+      "kept": 5,
+      "excused": 0,
+      "forfeited": 1,
+      "score": 3,
+      "keptValueUsd": "12"
+    },
+    "payouts": {
+      "queuedUsd": "1.0028",
+      "donatedUsd": "1.0028"
+    },
+    "finalPlanRecordMatches": true
+  },
+  "steps": [
+    {
+      "scenario": "Setup",
+      "label": "Connect reference feed",
+      "actor": "Owner",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "configureSettlement",
+      "hash": "0x77488e27bfc0e21c93fa0acb0b382d981cf9754de8351a892922bbf530778568",
+      "status": "success",
+      "gasUsed": "71776",
+      "block": "12271758",
+      "timestamp": 1796434559,
+      "events": []
+    },
+    {
+      "scenario": "Setup",
+      "label": "Connect OathScore",
+      "actor": "Owner",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "configureScore",
+      "hash": "0x6c509393704bfc8b4bba70cc9c0f30037bbe784dc914e50c2c8c4a9baf1a519d",
+      "status": "success",
+      "gasUsed": "48971",
+      "block": "12271759",
+      "timestamp": 1796434559,
+      "events": []
+    },
+    {
+      "scenario": "Setup",
+      "label": "Deploy OathHook (CREATE2)",
+      "actor": "Owner",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0xf367331770c5f567e8b9f759195cc8f99a37a580",
+      "call": "deploy",
+      "hash": "0xf71f63b4750a90f1479c79b62c86f967643703b51265e5e4887580b4a87645c4",
+      "status": "success",
+      "gasUsed": "1748786",
+      "block": "12271760",
+      "timestamp": 1796434564,
+      "events": []
+    },
+    {
+      "scenario": "Setup",
+      "label": "Connect hook",
+      "actor": "Owner",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "configureHook",
+      "hash": "0x34ade5b437c4f663bfdf0493e50df6918a3911d63a9c1febf2a2a76657edc7df",
+      "status": "success",
+      "gasUsed": "46821",
+      "block": "12271761",
+      "timestamp": 1796434564,
+      "events": []
+    },
+    {
+      "scenario": "Setup",
+      "label": "Initialize dynamic-fee pool",
+      "actor": "Owner",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0xE03A1074c86CFeDd5C142C4F04F1a1536e203543",
+      "call": "initialize",
+      "hash": "0xcfe0f2bd153ef6535841bb6e9106bf6a366cf4982595e3c24c3bbcc87ac92933",
+      "status": "success",
+      "gasUsed": "51658",
+      "block": "12271762",
+      "timestamp": 1796434564,
+      "events": []
+    },
+    {
+      "scenario": "Setup",
+      "label": "Register pool and bond side",
+      "actor": "Owner",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "configurePool",
+      "hash": "0x598dd4428f7981aa6e1216a4c56d3be5f6251673f1498500f10f93ce61959abb",
+      "status": "success",
+      "gasUsed": "44602",
+      "block": "12271763",
+      "timestamp": 1796434564,
+      "events": []
+    },
+    {
+      "scenario": "Setup",
+      "label": "Seed pool liquidity",
+      "actor": "Owner",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5a4157dbeeba099b0577bc53f3ee82049198c034",
+      "call": "modifyLiquidity",
+      "hash": "0x270a5450e58fdf2804872ac2e78f20d44f1fb3fe31b8beda79183e2cc1bc89dd",
+      "status": "success",
+      "gasUsed": "303913",
+      "block": "12271776",
+      "timestamp": 1796434576,
+      "events": []
+    },
+    {
+      "scenario": "Setup",
+      "label": "Seed reactive LP",
+      "actor": "Owner",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x63173d133b1f866edc37db8122f2f504d43aba8f",
+      "call": "seed",
+      "hash": "0xc3afc741833561a6d2eb07db7db0caae0bad241d87ed5416d896faccaa216218",
+      "status": "success",
+      "gasUsed": "169816",
+      "block": "12271780",
+      "timestamp": 1796434578,
+      "events": []
+    },
+    {
+      "scenario": "Setup",
+      "label": "ENS: grant OathScore the oath.score record only",
+      "actor": "Owner",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+      "call": "grantSetterRoles",
+      "hash": "0x136a8d7967fe30149a26c618f406126420ab314d9146cbfdaa69cc434d81bd62",
+      "status": "success",
+      "gasUsed": "68424",
+      "block": "12271781",
+      "timestamp": 1796434578,
+      "events": []
+    },
+    {
+      "scenario": "Setup",
+      "label": "ENS: grant OathScore the oath.tier record only",
+      "actor": "Owner",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+      "call": "grantSetterRoles",
+      "hash": "0x3d9631080fa6623b0346fe36f7e60c04e4d71e0e7ebd8776dbceb37b9e731cba",
+      "status": "success",
+      "gasUsed": "68412",
+      "block": "12271782",
+      "timestamp": 1796434578,
+      "events": []
+    },
+    {
+      "scenario": "Setup",
+      "label": "ENS: grant OathScore the oath.markout record only",
+      "actor": "Owner",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+      "call": "grantSetterRoles",
+      "hash": "0xeb180cfc09360138ffcb1e1783fa8b5292f48c4f5e7bc95818c414c850d0829c",
+      "status": "success",
+      "gasUsed": "68448",
+      "block": "12271783",
+      "timestamp": 1796434579,
+      "events": []
+    },
+    {
+      "scenario": "Honest trade 1 (T0)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x7f71912fb11c4dcb99c32452764dfa2a542208c0e51fb77b9d8ce10039e977a1",
+      "status": "success",
+      "gasUsed": "70151",
+      "block": "12271785",
+      "timestamp": 1796434580,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796434580",
+            "rate": "1000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 1 (T0)",
+      "label": "Publish plan in ENS (oath.plan)",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+      "call": "setText",
+      "hash": "0xceafa14808aab940b8ee1b90eca0535404c06345f5cc79d16dbd9b109145e021",
+      "status": "success",
+      "gasUsed": "131053",
+      "block": "12271787",
+      "timestamp": 1796434580,
+      "events": []
+    },
+    {
+      "scenario": "Honest trade 1 (T0)",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "commit",
+      "hash": "0x127f8ab16d9769bd6cf6ad0f8d5f8243fea74df5530f2ffe6bdb933d93f6104f",
+      "status": "success",
+      "gasUsed": "550652",
+      "block": "12271789",
+      "timestamp": 1796434581,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "args": {
+            "id": "0x42978a312c50bc53ec8bbdebd9e9ad02af3676c5419d80953b90f08b0521c0c3",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "args": {
+            "id": "0x42978a312c50bc53ec8bbdebd9e9ad02af3676c5419d80953b90f08b0521c0c3",
+            "referenceRate": "1000000000000000000",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 1 (T0)",
+      "label": "LP reads ENS, checks the bond, prepares",
+      "actor": "Reactive LP",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x63173d133b1f866edc37db8122f2f504d43aba8f",
+      "call": "react",
+      "hash": "0xc10c9cb62214e7a86d85f96be64891b3de8f7495743c73e64f5782dee14c46b0",
+      "status": "success",
+      "gasUsed": "552812",
+      "block": "12271790",
+      "timestamp": 1796434586,
+      "events": [
+        {
+          "name": "Prepared",
+          "args": {
+            "commitment": "0x42978a312c50bc53ec8bbdebd9e9ad02af3676c5419d80953b90f08b0521c0c3",
+            "lower": -60,
+            "upper": 120,
+            "liquidity": "2000000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 1 (T0)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x0637c03648f9913f1a66c64a076550953e8b75cb0508571264075dbb35c8b784",
+      "status": "success",
+      "gasUsed": "53051",
+      "block": "12271793",
+      "timestamp": 1796438242,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796438241",
+            "rate": "1000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 1 (T0)",
+      "label": "Committed swap (Oath lane)",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x632e82a8183bc284a8faba2a1a89835f9cd8aa77",
+      "call": "swapCommitted",
+      "hash": "0x1e520df367ba551d2b2a789943471c0a9f21c18339de6e1e08560ea1737e948f",
+      "status": "success",
+      "gasUsed": "316781",
+      "block": "12271795",
+      "timestamp": 1796438246,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "lane": 1,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "args": {
+            "id": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "sender": "0x632E82a8183BC284A8FAbA2a1A89835f9cD8AA77",
+            "amount0": "1992675534994407050",
+            "amount1": "-2000000000000000000",
+            "sqrtPriceX96": "79280822832948818623264459214",
+            "liquidity": "3000000000000000000000",
+            "tick": 13,
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Filled",
+          "args": {
+            "id": "0x42978a312c50bc53ec8bbdebd9e9ad02af3676c5419d80953b90f08b0521c0c3",
+            "input": "2000000000000000000",
+            "output": "1992675534994407050"
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "400000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 1 (T0)",
+      "label": "Settle",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "settle",
+      "hash": "0xe805a35170198f739aa359137120ff9d5b5f1d168cf2dd7e8a80ce7dcbd72c92",
+      "status": "success",
+      "gasUsed": "308678",
+      "block": "12271797",
+      "timestamp": 1796440040,
+      "events": [
+        {
+          "name": "Refunded",
+          "args": {
+            "id": "0x42978a312c50bc53ec8bbdebd9e9ad02af3676c5419d80953b90f08b0521c0c3",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "Settled",
+          "args": {
+            "id": "0x42978a312c50bc53ec8bbdebd9e9ad02af3676c5419d80953b90f08b0521c0c3",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "outcome": 1,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "id": "0x42978a312c50bc53ec8bbdebd9e9ad02af3676c5419d80953b90f08b0521c0c3",
+            "outcome": 1,
+            "keptValue": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 1 (T0)",
+      "label": "Reference price at tObs (fixed markout time)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x030a2d880202ee5d8b133d9050419332b30103b2166922b92cd3839dea3efb5c",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271798",
+      "timestamp": 1796440640,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796440640",
+            "rate": "998682282336229252"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 1 (T0)",
+      "label": "Record markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0xa900a8cfd46edfb31c25062ca76b15401faac146",
+      "call": "recordMarkout",
+      "hash": "0x720823b5ecb3b0348542a1422465e7b0e4cc1c9ee0341d3b6a39c54deae2d899",
+      "status": "success",
+      "gasUsed": "109781",
+      "block": "12271800",
+      "timestamp": 1796440645,
+      "events": [
+        {
+          "name": "MarkoutRecorded",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "id": "0x42978a312c50bc53ec8bbdebd9e9ad02af3676c5419d80953b90f08b0521c0c3",
+            "markoutBps": "-49",
+            "rollingBps": "-49"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 2 (T0)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x34ca2061e5a8b05e93ff57a97e973880958b2fb02a45ed23618988ee19e36683",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271802",
+      "timestamp": 1796440646,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796440646",
+            "rate": "1001329775115111111"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 2 (T0)",
+      "label": "Publish plan in ENS (oath.plan)",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+      "call": "setText",
+      "hash": "0x235448c17c24c8d4f637f74f7bbaad784424872bf5db169cec75f3182c7adab7",
+      "status": "success",
+      "gasUsed": "119853",
+      "block": "12271804",
+      "timestamp": 1796440647,
+      "events": []
+    },
+    {
+      "scenario": "Honest trade 2 (T0)",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "commit",
+      "hash": "0xd70b185b69b5395c9f346098594630bcbd460cec69ce23588e8633eb98133544",
+      "status": "success",
+      "gasUsed": "501758",
+      "block": "12271806",
+      "timestamp": 1796440651,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "args": {
+            "id": "0x6a6bd04aa4a1543d9a135aa14761d7ff4cb8e0e6e5ba34e6cb667e76bf3c8919",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "args": {
+            "id": "0x6a6bd04aa4a1543d9a135aa14761d7ff4cb8e0e6e5ba34e6cb667e76bf3c8919",
+            "referenceRate": "998671990838424591",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 2 (T0)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x41f6411c8ece43397a1be880defa20beff673409731c0c122f8647e31b5b9bd3",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271809",
+      "timestamp": 1796444307,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796444307",
+            "rate": "1001329775115111111"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 2 (T0)",
+      "label": "Committed swap (Oath lane)",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x632e82a8183bc284a8faba2a1a89835f9cd8aa77",
+      "call": "swapCommitted",
+      "hash": "0xfbb73d5d74fedcd95b13c57dc048ac3b335cd2bb15c92e53abddfe05a8d563ea",
+      "status": "success",
+      "gasUsed": "251418",
+      "block": "12271811",
+      "timestamp": 1796444308,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "lane": 1,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "args": {
+            "id": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "sender": "0x632E82a8183BC284A8FAbA2a1A89835f9cD8AA77",
+            "amount0": "1990030121619400993",
+            "amount1": "-2000000000000000000",
+            "sqrtPriceX96": "79333483151633299652984968092",
+            "liquidity": "3000000000000000000000",
+            "tick": 26,
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Filled",
+          "args": {
+            "id": "0x6a6bd04aa4a1543d9a135aa14761d7ff4cb8e0e6e5ba34e6cb667e76bf3c8919",
+            "input": "2000000000000000000",
+            "output": "1990030121619400993"
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "400000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 2 (T0)",
+      "label": "Settle",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "settle",
+      "hash": "0xb5bcf8c8045df7ad5ddd081687fe62613531ce6cc6b2c333ba664c49a331d62d",
+      "status": "success",
+      "gasUsed": "240473",
+      "block": "12271813",
+      "timestamp": 1796446106,
+      "events": [
+        {
+          "name": "Refunded",
+          "args": {
+            "id": "0x6a6bd04aa4a1543d9a135aa14761d7ff4cb8e0e6e5ba34e6cb667e76bf3c8919",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "Settled",
+          "args": {
+            "id": "0x6a6bd04aa4a1543d9a135aa14761d7ff4cb8e0e6e5ba34e6cb667e76bf3c8919",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "outcome": 1,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "id": "0x6a6bd04aa4a1543d9a135aa14761d7ff4cb8e0e6e5ba34e6cb667e76bf3c8919",
+            "outcome": 1,
+            "keptValue": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 2 (T0)",
+      "label": "Reference price at tObs (fixed markout time)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0xc5b0f13bcb5be3e4c4c9ad5d410e133fc7b2f52810e12bdd097da58aec56bbc7",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271814",
+      "timestamp": 1796446706,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796446706",
+            "rate": "1000009863983548213"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 2 (T0)",
+      "label": "Record markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0xa900a8cfd46edfb31c25062ca76b15401faac146",
+      "call": "recordMarkout",
+      "hash": "0x68007fb648989ae37a31c2a0f0a1600875ac2afbe944d5f947aa4bb72421677c",
+      "status": "success",
+      "gasUsed": "96409",
+      "block": "12271816",
+      "timestamp": 1796446712,
+      "events": [
+        {
+          "name": "MarkoutRecorded",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "id": "0x6a6bd04aa4a1543d9a135aa14761d7ff4cb8e0e6e5ba34e6cb667e76bf3c8919",
+            "markoutBps": "-49",
+            "rollingBps": "-49"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 3 (T0)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x4f59d00fcff093803439ea238020884caa49871ac9127be6cd72f75b2907b245",
+      "status": "success",
+      "gasUsed": "53063",
+      "block": "12271818",
+      "timestamp": 1796446713,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796446713",
+            "rate": "1002660433793777777"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 3 (T0)",
+      "label": "Publish plan in ENS (oath.plan)",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+      "call": "setText",
+      "hash": "0xdf6228bbbef6a7f43e3c007f210ebd550fc6b30dc96a1fa9833a724b326208eb",
+      "status": "success",
+      "gasUsed": "119853",
+      "block": "12271820",
+      "timestamp": 1796446713,
+      "events": []
+    },
+    {
+      "scenario": "Honest trade 3 (T0)",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "commit",
+      "hash": "0x8be4d48110119f0ebef15304ef1f781678851a7f959a6701a36d1359d1cb53cb",
+      "status": "success",
+      "gasUsed": "504622",
+      "block": "12271822",
+      "timestamp": 1796446717,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "args": {
+            "id": "0x0aefaa4449374bb5a4d17b297ea0ee637fc6f0d00c06d602d0c7672ca640cc49",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "args": {
+            "id": "0x0aefaa4449374bb5a4d17b297ea0ee637fc6f0d00c06d602d0c7672ca640cc49",
+            "referenceRate": "997346625333851598",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 3 (T0)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x4511cbe3a52d94aadcfe966cc606b4734c115498c59e3fe0441d918d10655448",
+      "status": "success",
+      "gasUsed": "53063",
+      "block": "12271825",
+      "timestamp": 1796450374,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796450374",
+            "rate": "1002660433793777777"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 3 (T0)",
+      "label": "Committed swap (Oath lane)",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x632e82a8183bc284a8faba2a1a89835f9cd8aa77",
+      "call": "swapCommitted",
+      "hash": "0x2e092d1432cb7f50f324ce1640dc13af024ca2ef83c8ade6aeb56a1e14e72d9d",
+      "status": "success",
+      "gasUsed": "254250",
+      "block": "12271827",
+      "timestamp": 1796450374,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "lane": 1,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "args": {
+            "id": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "sender": "0x632E82a8183BC284A8FAbA2a1A89835f9cD8AA77",
+            "amount0": "1987389972701337555",
+            "amount1": "-2000000000000000000",
+            "sqrtPriceX96": "79386143470317780682705476970",
+            "liquidity": "3000000000000000000000",
+            "tick": 39,
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Filled",
+          "args": {
+            "id": "0x0aefaa4449374bb5a4d17b297ea0ee637fc6f0d00c06d602d0c7672ca640cc49",
+            "input": "2000000000000000000",
+            "output": "1987389972701337555"
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "400000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 3 (T0)",
+      "label": "Settle",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "settle",
+      "hash": "0xc0ef4066d6342af2c53ec1100c53dfb99f872e33559de5f216feb7c81a1ca789",
+      "status": "success",
+      "gasUsed": "265546",
+      "block": "12271829",
+      "timestamp": 1796452174,
+      "events": [
+        {
+          "name": "Refunded",
+          "args": {
+            "id": "0x0aefaa4449374bb5a4d17b297ea0ee637fc6f0d00c06d602d0c7672ca640cc49",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "Settled",
+          "args": {
+            "id": "0x0aefaa4449374bb5a4d17b297ea0ee637fc6f0d00c06d602d0c7672ca640cc49",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "outcome": 1,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "id": "0x0aefaa4449374bb5a4d17b297ea0ee637fc6f0d00c06d602d0c7672ca640cc49",
+            "outcome": 1,
+            "keptValue": "2000000000000000000"
+          }
+        },
+        {
+          "name": "TierChanged",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fromTier": 0,
+            "toTier": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 3 (T0)",
+      "label": "Reference price at tObs (fixed markout time)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0xff22dea311cfb21cff8ee5b74ccac97c8f07365ab432fc43684e63c166d32472",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271830",
+      "timestamp": 1796452773,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796452773",
+            "rate": "1001338327444023614"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 3 (T0)",
+      "label": "Record markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0xa900a8cfd46edfb31c25062ca76b15401faac146",
+      "call": "recordMarkout",
+      "hash": "0x426b1feb657bc560fbc95822307802a753d4b873c688f8507e36f2b7d0c7cd84",
+      "status": "success",
+      "gasUsed": "102394",
+      "block": "12271832",
+      "timestamp": 1796452773,
+      "events": [
+        {
+          "name": "MarkoutRecorded",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "id": "0x0aefaa4449374bb5a4d17b297ea0ee637fc6f0d00c06d602d0c7672ca640cc49",
+            "markoutBps": "-49",
+            "rollingBps": "-49"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "ENS score sync",
+      "label": "syncToENS: write oath.score, oath.tier, oath.markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0xa900a8cfd46edfb31c25062ca76b15401faac146",
+      "call": "syncToENS",
+      "hash": "0x545445d02e7c8dd09155c259f4f92b5842c446bc799299926db17d5392dd3140",
+      "status": "success",
+      "gasUsed": "176514",
+      "block": "12271833",
+      "timestamp": 1796452774,
+      "events": [
+        {
+          "name": "SyncedToENS",
+          "args": {
+            "node": "0x07b10f5546ca0197b794a077d4cfeb6af9a04eca452509180a6e7403771fd407",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "score": "3",
+            "tier": 1,
+            "rollingBps": "-49"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 1: tight-limit ghost",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x59bf3aee0a52ad0c7e385bc899f42a19d2c0b01091ed61be8f6ab69f8a7ed0a5",
+      "status": "success",
+      "gasUsed": "53063",
+      "block": "12271835",
+      "timestamp": 1796452775,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796452775",
+            "rate": "1003991976035999999"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 1: tight-limit ghost",
+      "label": "Publish plan in ENS (oath.plan)",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+      "call": "setText",
+      "hash": "0x000491f55f6fe930edef0abab7360f55d0f8a4cf4af03a1ea35e351ed6e9016d",
+      "status": "success",
+      "gasUsed": "119853",
+      "block": "12271837",
+      "timestamp": 1796452776,
+      "events": []
+    },
+    {
+      "scenario": "Cheater 1: tight-limit ghost",
+      "label": "Check in with a 0.2% limit",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "commit",
+      "hash": "0x0673a5847b94c0164d272ee062def6c7ebda176d22e5603dce129656de28e4ae",
+      "status": "reverted",
+      "gasUsed": "312268",
+      "block": "12271839",
+      "timestamp": 1796452780,
+      "events": [],
+      "revert": "LimitTooClose"
+    },
+    {
+      "scenario": "Honest trade 4 (T1) and market",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0xe4dab1ed65fcd9df0a4752c65fcaa80ae599fd45c380c99166082467d98ca3d7",
+      "status": "success",
+      "gasUsed": "53063",
+      "block": "12271841",
+      "timestamp": 1796452781,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796452781",
+            "rate": "1003991976035999999"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 4 (T1) and market",
+      "label": "Publish plan in ENS (oath.plan)",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+      "call": "setText",
+      "hash": "0x99ee090b258e9d1e7544ecaed7cce3a59d720c886ba44212f7f99a01d2519219",
+      "status": "success",
+      "gasUsed": "119853",
+      "block": "12271843",
+      "timestamp": 1796452782,
+      "events": []
+    },
+    {
+      "scenario": "Honest trade 4 (T1) and market",
+      "label": "Check in: 1 USD bond, 0.0008 USD fee",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "commit",
+      "hash": "0xc7e793e1502d942a0046ab23dd0ef4a7ba1a2b97ec577163d937b6ff616d2fbe",
+      "status": "success",
+      "gasUsed": "509744",
+      "block": "12271845",
+      "timestamp": 1796452782,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "800000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "args": {
+            "id": "0xdba18bafb63ec2fa9b4004e5d51b66b4bf6671968052c5dabbb22c6fb759f167",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "args": {
+            "id": "0xdba18bafb63ec2fa9b4004e5d51b66b4bf6671968052c5dabbb22c6fb759f167",
+            "referenceRate": "996023896473992478",
+            "fee": "800000000000000",
+            "value": "4000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 4 (T1) and market",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0xe2d32ef1c797a8fbcb4a66b45ca67188dfcdddd7b85223f5e5611a32e4dd7147",
+      "status": "success",
+      "gasUsed": "53063",
+      "block": "12271848",
+      "timestamp": 1796456444,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796456443",
+            "rate": "1003991976035999999"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 4: split copycat",
+      "actor": "Copycat",
+      "label": "Copy slice 1 of 2 (0.6 USD, same block)",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0xc9d4327def5e0046d0d9a3fb39f5d111de2d856b",
+      "call": "swap",
+      "hash": "0xee93fd383311134be231ededecadbcc6a6e656bd37812d0f1dd2fa6ed7ddee77",
+      "status": "success",
+      "gasUsed": "237246",
+      "block": "12271850",
+      "timestamp": 1796456444,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "lane": 0,
+            "trader": "0x0000000000000000000000000000000000000000",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "args": {
+            "id": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "sender": "0xC9d4327dEF5e0046d0d9A3fb39F5d111dE2d856b",
+            "amount0": "595702948085184516",
+            "amount1": "-600000000000000000",
+            "sqrtPriceX96": "79401941565923124991621629633",
+            "liquidity": "3000000000000000000000",
+            "tick": 43,
+            "fee": 3000
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "800000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 4: split copycat",
+      "actor": "Copycat",
+      "label": "Copy slice 2 of 2 (0.6 USD, same block)",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0xc9d4327def5e0046d0d9a3fb39f5d111de2d856b",
+      "call": "swap",
+      "hash": "0x9400b69426a9bcb19e79254fb46f04e76a00c787924644d4be7d83bf76f294ba",
+      "status": "success",
+      "gasUsed": "167636",
+      "block": "12271850",
+      "timestamp": 1796456444,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "lane": 3,
+            "trader": "0x0000000000000000000000000000000000000000",
+            "fee": 6000
+          }
+        },
+        {
+          "name": "Swap",
+          "args": {
+            "id": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "sender": "0xC9d4327dEF5e0046d0d9A3fb39F5d111dE2d856b",
+            "amount0": "593674531029683605",
+            "amount1": "-600000000000000000",
+            "sqrtPriceX96": "79417692124630960741935226170",
+            "liquidity": "3000000000000000000000",
+            "tick": 47,
+            "fee": 6000
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Arbitrage toward the reference",
+      "label": "Outside price moves 2%",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x626c6b22c3c9f51b5075428148e60d86dd7660368ea7d57bda84c93b0eddd4d3",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271852",
+      "timestamp": 1796456445,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796456445",
+            "rate": "1024885925073256798"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Arbitrage toward the reference",
+      "label": "Same-direction swap toward the reference (75% of remaining size)",
+      "actor": "Arbitrageur",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0xc9d4327def5e0046d0d9a3fb39f5d111de2d856b",
+      "call": "swap",
+      "hash": "0xd9b31619e8507dd0e89a5701f079f79156e4db17601eba7e636260894e3642eb",
+      "status": "success",
+      "gasUsed": "164093",
+      "block": "12271854",
+      "timestamp": 1796456446,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "lane": 0,
+            "trader": "0x0000000000000000000000000000000000000000",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "args": {
+            "id": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "sender": "0xC9d4327dEF5e0046d0d9A3fb39F5d111dE2d856b",
+            "amount0": "2973783259089190192",
+            "amount1": "-3000000000000000000",
+            "sqrtPriceX96": "79496682602657682286515989488",
+            "liquidity": "3000000000000000000000",
+            "tick": 67,
+            "fee": 3000
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Promise-breaker",
+      "label": "Agent swaps against its own plan",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x632e82a8183bc284a8faba2a1a89835f9cd8aa77",
+      "call": "swapWithAnnouncement",
+      "hash": "0x728077ecfbc5430f736541500f3714f8f5476620f0500bc2a41d86b7ef200878",
+      "status": "success",
+      "gasUsed": "155800",
+      "block": "12271855",
+      "timestamp": 1796456450,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "lane": 2,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 10000
+          }
+        },
+        {
+          "name": "Swap",
+          "args": {
+            "id": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "sender": "0x632E82a8183BC284A8FAbA2a1A89835f9cD8AA77",
+            "amount0": "-500000000000000000",
+            "amount1": "498278499306245444",
+            "sqrtPriceX96": "79483523372684215965159854508",
+            "liquidity": "3000000000000000000000",
+            "tick": 64,
+            "fee": 10000
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 4 (T1) and market",
+      "label": "Committed swap (Oath lane)",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x632e82a8183bc284a8faba2a1a89835f9cd8aa77",
+      "call": "swapCommitted",
+      "hash": "0x5e3bf2843972adbf602c8626d7ec7dcadaff0c308194938b6de43ecb5a857890",
+      "status": "success",
+      "gasUsed": "211768",
+      "block": "12271856",
+      "timestamp": 1796456450,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "lane": 1,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 1500
+          }
+        },
+        {
+          "name": "Swap",
+          "args": {
+            "id": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "sender": "0x632E82a8183BC284A8FAbA2a1A89835f9cD8AA77",
+            "amount0": "3963118480706962696",
+            "amount1": "-4000000000000000000",
+            "sqrtPriceX96": "79589002466378206553276059353",
+            "liquidity": "3000000000000000000000",
+            "tick": 90,
+            "fee": 1500
+          }
+        },
+        {
+          "name": "Filled",
+          "args": {
+            "id": "0xdba18bafb63ec2fa9b4004e5d51b66b4bf6671968052c5dabbb22c6fb759f167",
+            "input": "4000000000000000000",
+            "output": "3963118480706962696"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 4 (T1) and market",
+      "label": "Settle",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "settle",
+      "hash": "0x6697aa1408cf3818adc8df9d7d28388274ef8544ba8830d66a9f39b37bc28499",
+      "status": "success",
+      "gasUsed": "246458",
+      "block": "12271858",
+      "timestamp": 1796458242,
+      "events": [
+        {
+          "name": "Refunded",
+          "args": {
+            "id": "0xdba18bafb63ec2fa9b4004e5d51b66b4bf6671968052c5dabbb22c6fb759f167",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "Settled",
+          "args": {
+            "id": "0xdba18bafb63ec2fa9b4004e5d51b66b4bf6671968052c5dabbb22c6fb759f167",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "outcome": 1,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "id": "0xdba18bafb63ec2fa9b4004e5d51b66b4bf6671968052c5dabbb22c6fb759f167",
+            "outcome": 1,
+            "keptValue": "4000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 4 (T1) and market",
+      "label": "Reference price at tObs (fixed markout time)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x699fe83d94fcb00a4e5e4517c0a9627cb90af218045dcb52d857b092b73c61c4",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271859",
+      "timestamp": 1796458842,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796458842",
+            "rate": "1004284762583623371"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Honest trade 4 (T1) and market",
+      "label": "Record markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0xa900a8cfd46edfb31c25062ca76b15401faac146",
+      "call": "recordMarkout",
+      "hash": "0xfe791ea7eaa4396946585f35935bad81bf83d3aab7ba9a91df6194a0b3f18e8f",
+      "status": "success",
+      "gasUsed": "106123",
+      "block": "12271861",
+      "timestamp": 1796458843,
+      "events": [
+        {
+          "name": "MarkoutRecorded",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "id": "0xdba18bafb63ec2fa9b4004e5d51b66b4bf6671968052c5dabbb22c6fb759f167",
+            "markoutBps": "-49",
+            "rollingBps": "-49"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 2: pool pusher",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x33eed264836c0c51d720f6c19850aa4e2b5ad0385940caf515c4bb311a5ab229",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271863",
+      "timestamp": 1796458844,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796458844",
+            "rate": "1009129623928732649"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 2: pool pusher",
+      "label": "Publish plan in ENS (oath.plan)",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+      "call": "setText",
+      "hash": "0xee2c742a3afc812a209c599e0e2232544ffba2b373b5fce6b058ad1481dd9c5b",
+      "status": "success",
+      "gasUsed": "122653",
+      "block": "12271865",
+      "timestamp": 1796458844,
+      "events": []
+    },
+    {
+      "scenario": "Cheater 2: pool pusher",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "commit",
+      "hash": "0xa5ae5ff34f9c20f3317afb57dfd44c8000d5ff18a9db427e7b80de0df409b32b",
+      "status": "success",
+      "gasUsed": "512608",
+      "block": "12271867",
+      "timestamp": 1796458845,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "args": {
+            "id": "0x7d2730bb3c217463a8ba252be8d1678b3c71af3b6525e060665130c07a894cc9",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "args": {
+            "id": "0x7d2730bb3c217463a8ba252be8d1678b3c71af3b6525e060665130c07a894cc9",
+            "referenceRate": "990952972034267218",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 2: pool pusher",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x191b27f67d8c601b653b5df74e2390b2d2157f557f6169104c44b5003aec49cf",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271870",
+      "timestamp": 1796462505,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796462505",
+            "rate": "1009129623928732649"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 2: pool pusher",
+      "label": "Accomplice pushes the pool 15% past the limit",
+      "actor": "Accomplice",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0xc9d4327def5e0046d0d9a3fb39f5d111de2d856b",
+      "call": "swap",
+      "hash": "0xdc51f9eb6947a7d3d9f13a410c81ac88fa45b863423d9b797c0b0c719298037b",
+      "status": "success",
+      "gasUsed": "272671",
+      "block": "12271872",
+      "timestamp": 1796462506,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "lane": 3,
+            "trader": "0x0000000000000000000000000000000000000000",
+            "fee": 6000
+          }
+        },
+        {
+          "name": "Swap",
+          "args": {
+            "id": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "sender": "0xC9d4327dEF5e0046d0d9A3fb39F5d111dE2d856b",
+            "amount0": "27915111551930328267",
+            "amount1": "-28999130194019449750",
+            "sqrtPriceX96": "86326393711807897838869102524",
+            "liquidity": "0",
+            "tick": 1716,
+            "fee": 6000
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 2: pool pusher",
+      "label": "Agent records the pushed pool price",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "observe",
+      "hash": "0x5e4b9a24367fa0b1b373fbda4dc4bef9a9fde345042196305d980cf7b794b1ad",
+      "status": "success",
+      "gasUsed": "85268",
+      "block": "12271873",
+      "timestamp": 1796462506,
+      "events": [
+        {
+          "name": "PoolObserved",
+          "args": {
+            "id": "0x7d2730bb3c217463a8ba252be8d1678b3c71af3b6525e060665130c07a894cc9",
+            "rate": "842310026229127136"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 2: pool pusher",
+      "label": "Reference price at window close (unchanged)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x0e3796bef976982fe40dbc39810157fcb0098d6960279e408a6226ea8117f1f5",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271874",
+      "timestamp": 1796464304,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796464304",
+            "rate": "1009129623928732649"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 2: pool pusher",
+      "label": "Settle: bond forfeited",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "settle",
+      "hash": "0x3949847d204b843251dc98975a98d0aef8555291f322a365e10a51e402f56fc7",
+      "status": "success",
+      "gasUsed": "161153",
+      "block": "12271876",
+      "timestamp": 1796464304,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "1000000000000000000"
+          }
+        },
+        {
+          "name": "Settled",
+          "args": {
+            "id": "0x7d2730bb3c217463a8ba252be8d1678b3c71af3b6525e060665130c07a894cc9",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "outcome": 3,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "id": "0x7d2730bb3c217463a8ba252be8d1678b3c71af3b6525e060665130c07a894cc9",
+            "outcome": 3,
+            "keptValue": "0"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 2: pool pusher",
+      "label": "Arbitrage restores the pool; the forfeited bond is donated to in-range LPs",
+      "actor": "Arbitrageur",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0xc9d4327def5e0046d0d9a3fb39f5d111de2d856b",
+      "call": "swap",
+      "hash": "0xad66caaeb431fe1f85090a91b188698845fc84f8f73524a7b53a188c7d127aff",
+      "status": "success",
+      "gasUsed": "239878",
+      "block": "12271877",
+      "timestamp": 1796464304,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "lane": 0,
+            "trader": "0x0000000000000000000000000000000000000000",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "args": {
+            "id": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "sender": "0xC9d4327dEF5e0046d0d9A3fb39F5d111dE2d856b",
+            "amount0": "-27999108878566027431",
+            "amount1": "28825135412855334139",
+            "sqrtPriceX96": "79589002466378206524505105357",
+            "liquidity": "3000000000000000000000",
+            "tick": 90,
+            "fee": 3000
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "1000400000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 3: informed agent",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x033eb0c2a3a514906daa16a8b64fcd5bac294118764f7e58f4101ffac1688515",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271879",
+      "timestamp": 1796464305,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796464305",
+            "rate": "1009129623928732648"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 3: informed agent",
+      "label": "Publish plan in ENS (oath.plan)",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+      "call": "setText",
+      "hash": "0x060b4aa5a433ba3c0a0a40271f63b8b76ee6b49e12efcd471e8f820565262d43",
+      "status": "success",
+      "gasUsed": "117053",
+      "block": "12271881",
+      "timestamp": 1796464305,
+      "events": []
+    },
+    {
+      "scenario": "Cheater 3: informed agent",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "commit",
+      "hash": "0xe2f98360dadf4f597a83f6f1725a509253d7ebd586d59d37d8156580c664a98c",
+      "status": "success",
+      "gasUsed": "512608",
+      "block": "12271883",
+      "timestamp": 1796464310,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "args": {
+            "id": "0x2726495cb8833a2f4f795404624dff4189e8340fdc54839917ff3604db4649c0",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "args": {
+            "id": "0x2726495cb8833a2f4f795404624dff4189e8340fdc54839917ff3604db4649c0",
+            "referenceRate": "990952972034267219",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 3: informed agent",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0x4955420a4c6350faf048c02394043948096bbccf72db4f2a50f9b0f9ebbad67e",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271886",
+      "timestamp": 1796467966,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796467966",
+            "rate": "1009129623928732648"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 3: informed agent",
+      "label": "Committed swap (Oath lane)",
+      "actor": "Agent",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x632e82a8183bc284a8faba2a1a89835f9cd8aa77",
+      "call": "swapCommitted",
+      "hash": "0xa68a06d086bb179d87d4b77b8e6e8a7863e6701b2853740a5586e4236290cc9c",
+      "status": "success",
+      "gasUsed": "261543",
+      "block": "12271888",
+      "timestamp": 1796467966,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "lane": 1,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 1500
+          }
+        },
+        {
+          "name": "Swap",
+          "args": {
+            "id": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "sender": "0x632E82a8183BC284A8FAbA2a1A89835f9cD8AA77",
+            "amount0": "1977622616150709719",
+            "amount1": "-2000000000000000000",
+            "sqrtPriceX96": "79641742013225201818563207779",
+            "liquidity": "3000000000000000000000",
+            "tick": 104,
+            "fee": 1500
+          }
+        },
+        {
+          "name": "Filled",
+          "args": {
+            "id": "0x2726495cb8833a2f4f795404624dff4189e8340fdc54839917ff3604db4649c0",
+            "input": "2000000000000000000",
+            "output": "1977622616150709719"
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "amount": "400000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 3: informed agent",
+      "label": "Settle",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0x91cc90b47632405985c90be3ad938e76c5d2c167",
+      "call": "settle",
+      "hash": "0xeff1e457739ac723b7aac8de0224917e4e35c91974dc7faf8904024e9817144b",
+      "status": "success",
+      "gasUsed": "249322",
+      "block": "12271890",
+      "timestamp": 1796469765,
+      "events": [
+        {
+          "name": "Refunded",
+          "args": {
+            "id": "0x2726495cb8833a2f4f795404624dff4189e8340fdc54839917ff3604db4649c0",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "Settled",
+          "args": {
+            "id": "0x2726495cb8833a2f4f795404624dff4189e8340fdc54839917ff3604db4649c0",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "outcome": 1,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "id": "0x2726495cb8833a2f4f795404624dff4189e8340fdc54839917ff3604db4649c0",
+            "outcome": 1,
+            "keptValue": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 3: informed agent",
+      "label": "Reference price at tObs (fixed markout time)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x5d0fff7374800f33df828368340765392f2d61c3",
+      "call": "publish",
+      "hash": "0xe1b98e1140069f5d20f057aabaca63b1964a67f3f24db897149f0aff4700104e",
+      "status": "success",
+      "gasUsed": "53075",
+      "block": "12271891",
+      "timestamp": 1796470365,
+      "events": [
+        {
+          "name": "QuotePublished",
+          "args": {
+            "poolId": "0xf64acb10bce88b80f25f4fc7bb869fbcb5db41256a762525b4fe17d286144fd8",
+            "zeroForOne": true,
+            "observedAt": "1796470365",
+            "rate": "1123683661419491055"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "Cheater 3: informed agent",
+      "label": "Record markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0xa900a8cfd46edfb31c25062ca76b15401faac146",
+      "call": "recordMarkout",
+      "hash": "0xd9c3f79d366b7f10ccd4eb6b1d5d0d468edd8fa279b3c0fd6f8fc6ba186e0e76",
+      "status": "success",
+      "gasUsed": "111356",
+      "block": "12271893",
+      "timestamp": 1796470365,
+      "events": [
+        {
+          "name": "MarkoutRecorded",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "id": "0x2726495cb8833a2f4f795404624dff4189e8340fdc54839917ff3604db4649c0",
+            "markoutBps": "1000",
+            "rollingBps": "125"
+          }
+        },
+        {
+          "name": "ToxicFlow",
+          "args": {
+            "node": "0x07b10f5546ca0197b794a077d4cfeb6af9a04eca452509180a6e7403771fd407",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "rollingBps": "125"
+          }
+        },
+        {
+          "name": "TierChanged",
+          "args": {
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fromTier": 1,
+            "toTier": 0
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "ENS score sync",
+      "label": "syncToENS: write oath.score, oath.tier, oath.markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000A4b17E02",
+      "to": "0xa900a8cfd46edfb31c25062ca76b15401faac146",
+      "call": "syncToENS",
+      "hash": "0xfd5397988ee045969275d4238beb8c846568cc420dafe5ebcd53785f55787193",
+      "status": "success",
+      "gasUsed": "125133",
+      "block": "12271894",
+      "timestamp": 1796470365,
+      "events": [
+        {
+          "name": "SyncedToENS",
+          "args": {
+            "node": "0x07b10f5546ca0197b794a077d4cfeb6af9a04eca452509180a6e7403771fd407",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "score": "3",
+            "tier": 0,
+            "rollingBps": "125"
+          }
+        }
+      ]
+    }
+  ]
+}

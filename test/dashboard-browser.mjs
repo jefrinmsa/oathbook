@@ -28,6 +28,14 @@ try {
     assert.equal(await page.locator('#timeline li').count(),5);
     assert.equal(await page.getByRole('link',{name:'View Committed swap receipt'}).getAttribute('href'),
       'https://sepolia.etherscan.io/tx/0xa160ad6e4bef52aea6725f309b565ed1a2b5f5bf22b8c60d11c57b03ad74cbeb');
+    // v2 fork drill: lanes, outcomes and the ENS tier read back.
+    await page.locator('#drill-body').getByText('T1 → T0',{exact:true}).waitFor();
+    for (const lane of ['Oath','Normal','Front-run','Promise-breaker']) {
+      await page.locator('#drill-body table').first().getByRole('cell',{name:lane,exact:true}).waitFor();
+    }
+    await page.locator('#drill-body').getByRole('cell',{name:'Forfeited',exact:true}).waitFor();
+    await page.locator('#drill-body').getByText(/All \d+ fork transactions/).click();
+    await page.locator('#drill-body li').filter({hasText:'reverted: LimitTooClose'}).waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
     if(width===390) {
       await page.locator('#price').getByText(/\$|Live price unavailable/).waitFor().catch(async()=>{
