@@ -27,3 +27,14 @@ The script checks Universal Resolver results against the resolver calls used by 
 Live Sepolia ENS verification and a Sepolia fee-override transaction remain outstanding. Record the name, resolver address, and transaction links here when verified. Do not mark Prototype 1 complete or begin Prototype 2 until the agreed gate is satisfied.
 
 References: [ENS permissioned resolver](https://docs.ens.domains/ensv2/permissioned-resolver/), [ENS deployments](https://docs.ens.domains/learn/deployments/), [Uniswap v4 dynamic fees](https://developers.uniswap.org/docs/protocols/v4/concepts/dynamic-fees).
+
+## Verify the Sepolia swap receipt
+
+For the dynamic-fee pool with tick spacing 60, set the public deployment addresses in `OATH_BOOK`, `OATH_HOOK`, `OATH_ROUTER`, `OATH_TOKEN0`, and `OATH_TOKEN1` (currencies in pool order). Set `OATH_SWAP_TX` to the committed swap transaction hash and run `npm run verify:swap`. It verifies Sepolia chain ID, deployment wiring, the official PoolManager fee event, and the corresponding OathBook fill amounts. The official PoolManager address is listed in the [Uniswap v4 deployments](https://developers.uniswap.org/docs/protocols/v4/deployments).
+
+## Prepare the hook and pool
+
+1. Deploy the book with the test bond token, bond amount, notice period, dedicated ENS resolver, and agent namehash. Deploy the router with the official Sepolia PoolManager and deploy the hook factory.
+2. Set `OATH_FACTORY`, `OATH_BOOK`, `OATH_ROUTER`, `OATH_TOKEN0`, and `OATH_TOKEN1`; run `npm run prepare:hook` against the artifacts used for deployment. Keep the printed salt, expected hook address, pool key, and pool ID.
+3. Call `factory.deploy(salt, manager, book, router)`. Confirm the deployed address matches the output, then have the book owner call `configureHook`. Initialize the dynamic-fee pool with the printed key and add liquidity before attempting a swap.
+4. Use the pool ID in the plan and publish the exact string returned by `book.publishedPlan(plan)` to the agent's `oath.plan` record. Approve and post the bond before the trade window. During the window approve the input token to the router and call `swapCommitted`. After it closes call `settle` and check the refund balance.

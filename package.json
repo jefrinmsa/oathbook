@@ -5,7 +5,9 @@
   "scripts": {
     "build": "node scripts/forge.mjs build",
     "test": "node scripts/forge.mjs test",
-    "verify:ens": "node scripts/verify-ens.mjs"
+    "verify:ens": "node scripts/verify-ens.mjs",
+    "verify:swap": "node scripts/verify-swap.mjs",
+    "prepare:hook": "node scripts/prepare-hook.mjs"
   },
   "devDependencies": {
     "@foundry-rs/forge": "1.7.1",
