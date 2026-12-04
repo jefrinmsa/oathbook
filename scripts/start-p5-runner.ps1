@@ -1,26 +1,34 @@
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('lp', 'agent')]
+    [ValidateSet('lp', 'agent', 'settlement')]
     [string]$Role,
-    [string]$CommitmentHash
+    [string]$CommitmentHash,
+    [switch]$LiveJudge
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+if ($LiveJudge -and $Role -eq 'agent') { throw 'The live judge uses MetaMask. Start only the LP watcher here.' }
 if ($Role -eq 'lp') {
     $signerVariable = 'OATHBOOK_LP_PRIVATE_KEY'
     $wallet = 'LP wallet ending in 04AC'
-    $arguments = @('run', 'lp:sepolia', '--', 'lp-p5.local.json', '--broadcast')
+    $policy = if ($LiveJudge) { 'scripts/lp-live-judge-policy.json' } else { 'lp-p5.local.json' }
+    $arguments = @('run', 'lp:sepolia', '--', $policy, '--broadcast')
+} elseif ($Role -eq 'settlement') {
+    $signerVariable = 'OATHBOOK_SETTLEMENT_PRIVATE_KEY'
+    $wallet = 'funded Sepolia settlement signer'
+    $policy = 'scripts/run-judge-settlement.mjs'
+    $arguments = @($policy, '--broadcast')
 } else {
     $signerVariable = 'OATHBOOK_AGENT_PRIVATE_KEY'
     $wallet = 'treasury wallet ending in 0EE9'
-    $arguments = @('run', 'agent:sepolia', '--', 'agent-p5.local.json', '10', '9', '--broadcast')
+    $policy = 'agent-p5.local.json'
+    $arguments = @('run', 'agent:sepolia', '--', $policy, '10', '9', '--broadcast')
     if ($CommitmentHash) { $arguments += $CommitmentHash }
 }
 
 Push-Location -LiteralPath $root
 try {
-    $policy = if ($Role -eq 'lp') { 'lp-p5.local.json' } else { 'agent-p5.local.json' }
     if (-not (Test-Path -LiteralPath $policy -PathType Leaf)) { throw "Missing $policy." }
     $secret = Read-Host "Paste the Sepolia private key for the $wallet" -AsSecureString
     try {
@@ -29,10 +37,12 @@ try {
         if ($key -notmatch '^0x[0-9a-fA-F]{64}$') { throw 'Expected a 32-byte private key.' }
         [Environment]::SetEnvironmentVariable($signerVariable, $key, 'Process')
         $key = $null
-        & npm.cmd @arguments
+        if ($LiveJudge) { $env:OATHBOOK_LP_CONTINUOUS = 'true' }
+        if ($Role -eq 'settlement') { & node @arguments } else { & npm.cmd @arguments }
         if ($LASTEXITCODE -ne 0) { throw "$Role runner exited with code $LASTEXITCODE." }
     } finally {
         [Environment]::SetEnvironmentVariable($signerVariable, $null, 'Process')
+        if ($LiveJudge) { Remove-Item Env:OATHBOOK_LP_CONTINUOUS -ErrorAction SilentlyContinue }
         $secret.Dispose()
     }
 } finally {

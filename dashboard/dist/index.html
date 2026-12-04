@@ -8,12 +8,47 @@
 <title>Oathbook | Trade replay</title>
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./replay.js"></script>
+<script type="module" src="./judge-live.js"></script>
 <header><a class="brand" href="./">Oathbook<span>.</span></a><nav aria-label="Jump to"><a href="#replay">Trade</a><a href="#comparison">Comparison</a><a href="#reference">Live reads</a></nav><span class="network">Ethereum Sepolia</span></header>
 <main>
   <section id="replay" data-enter>
     <div class="eyebrow">TRADE REPLAY</div>
     <h1>Watch a trade unfold.</h1>
     <p id="trade-summary" role="status">Loading verified transaction evidence…</p>
+    <details id="live-panel">
+      <summary>Trade with MetaMask on public Sepolia</summary>
+      <button type="button" id="live-connect">Connect MetaMask</button>
+      <p id="live-status" role="status"></p>
+      <div class="trade-layout" id="live-workspace" hidden>
+        <form class="trade-plan" id="live-terms">
+          <h2>Live Trade Plan</h2>
+          <p id="live-identity"></p>
+          <label>Live spend (test USD)<input name="input" inputmode="decimal" value="10" required></label>
+          <label>Live minimum (test WETH)<input name="minimum" inputmode="decimal" value="9" required></label>
+          <label>Opens at (your local time)<input type="datetime-local" name="opensAt" required></label>
+          <label>Closes at (your local time)<input type="datetime-local" name="closesAt" required></label>
+          <p id="live-notice">The opening time must leave enough advance notice to post the bond.</p>
+          <button type="button" id="live-suggest">Use suggested times</button>
+          <p id="live-balance"></p>
+          <p>Bond <strong id="live-bond"></strong></p>
+          <button id="live-publish">Publish plan</button>
+          <button type="button" id="live-edit" hidden>Edit and republish</button>
+          <button type="button" id="live-post" disabled>Post bond</button>
+          <p id="live-timing"></p>
+          <p id="live-action-status" role="status"></p>
+          <button type="button" id="live-approve-swap" hidden>Approve swap input</button>
+          <button type="button" id="live-swap" hidden>Execute committed swap</button>
+          <button type="button" id="live-settle" hidden>Settle bond</button>
+          <button type="button" id="live-new" hidden>Start another trade</button>
+        </form>
+        <div>
+          <div class="live-graph" aria-label="Live commitment flow"><strong>Judge wallet</strong><span>→</span><strong id="live-ens-node">ENS</strong><span>→</span><strong id="live-vault-node">Bond vault</strong></div>
+          <p id="live-lp-status" role="status"></p>
+          <p id="live-commitment" hidden></p>
+          <ol id="live-receipts" aria-label="Verified public Sepolia receipts"></ol>
+        </div>
+      </div>
+    </details>
     <form id="fork-form">
       <label>Spend (test USD)<input name="input" inputmode="decimal" value="10" required></label>
       <label>Minimum (test WETH)<input name="minimum" inputmode="decimal" value="9" required></label>

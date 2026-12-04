@@ -15,7 +15,11 @@
 <button id="export-state" type="button" hidden>Download deployment state</button>
 <pre id="status" role="status">Ready.</pre>
 <script>
-  const prototype5 = new URLSearchParams(location.search).get('profile') === 'p5';
+  const profile = new URLSearchParams(location.search).get('profile');
+  const onboardJudge = profile === 'onboard-judge';
+  const fastJudge = profile === 'fast-judge';
+  const liveJudge = profile === 'live-judge' || fastJudge;
+  const prototype5 = profile === 'p5' || liveJudge;
   let steps = [
     ['usd', 'Deploy test USD'], ['weth', 'Deploy test WETH'], ['book', 'Deploy the bond book'],
     ['router', 'Deploy the swap router'], ['factory', 'Deploy the hook factory'], ['hook', 'Deploy the hook'],
@@ -33,8 +37,48 @@
     document.querySelector('main p, h1 + p').textContent =
       'Prototype 5 setup. Use the owner account through settlement configuration. The dedicated LP wallet deploys and seeds its position, and the owner funds it with test tokens.';
   }
-  const storage = prototype5 ? 'oathbook-sepolia-setup-p5-v1' : 'oathbook-sepolia-setup-v1';
-  const state = JSON.parse(localStorage.getItem(storage) || '{}');
+  if (liveJudge) {
+    if (fastJudge) {
+      steps = steps.map(([key,label]) => key==='book' ? ['fastJudgeBook','Deploy the two-minute notice bond book'] : [key,label]);
+      steps.push(['registerFastJudge','Register the existing judge ENS identity']);
+    } else {
+      steps.push(['fundJudge','Fund Oathbook Judge with 12 test USD']);
+    }
+    document.querySelector('h1 + p').textContent =
+      fastJudge ? 'Fast judge setup. Deploy a separate Sepolia pool with a two-minute notice. The judge keeps the existing ENS identity and test tokens.' :
+      'Live judge setup. This creates an upgraded bond book and pool with the existing test tokens. Follow the wallet requested for each step.';
+  }
+  if (onboardJudge) {
+    steps = [
+      ['setJudgeAddress','Set the judge ENS address'],
+      ['judgePublisher','Deploy the judge’s restricted plan publisher'],
+      ['grantJudgePublisher','Grant the publisher the oath.plan role'],
+      ['registerJudge','Register the judge in the bond book'],
+      ['judgePublish','Publish a verification plan as Oathbook Judge'],
+      ['judgeApproveBond','Approve 1 test USD for bond verification'],
+      ['verifyJudgeBond','Simulate posting the bond'],
+    ];
+    document.querySelector('h1 + p').textContent =
+      'Use the ENS owner wallet through registration. Then switch to Oathbook Judge to verify publication and bond eligibility on Sepolia.';
+  }
+  const storage = fastJudge ? 'oathbook-sepolia-fast-judge-v1' :
+    onboardJudge ? 'oathbook-sepolia-judge-onboarding-v1' :
+    liveJudge ? 'oathbook-sepolia-live-judge-v1' :
+    prototype5 ? 'oathbook-sepolia-setup-p5-v1' : 'oathbook-sepolia-setup-v1';
+  const defaults = liveJudge ? {
+    usd:'0x21e7ab57c431bb307240a1c98ad00c1b2e3f2748',
+    weth:'0x4bd32f03171c7f8abcb3465ee1cc63f696694f56',
+    router:'0x5b1b14a756854764ba408b6a74db4cccd1c1f232',
+    feed:'0x92d4649170aef9f2b33ad3b8e516ccb9450b6458',
+    lpOwner:'0xF866D95611ec7C40b7A3948920b3B9ea234A04AC',
+  } : {};
+  const state = {...defaults,...JSON.parse(localStorage.getItem(storage) || '{}')};
+  // Older live-judge setup builds attempted to reuse the Prototype 5 factory.
+  if (liveJudge && !state.hook && !state.pending &&
+      state.factory?.toLowerCase() === '0xe8c2713ba0217cc54e8f4587edc762e406a32e9e') {
+    delete state.factory;
+    localStorage.setItem(storage, JSON.stringify(state));
+  }
   const lpOwner = document.querySelector('#lp-owner');
   lpOwner.value = state.lpOwner || '';
   lpOwner.disabled = !!state.lp || !!state.pending;
@@ -46,21 +90,23 @@
     const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'oathbook-p5-deployment.json';
+    link.download = fastJudge ? 'oathbook-fast-judge-deployment.json' :
+      liveJudge ? 'oathbook-live-judge-deployment.json' : 'oathbook-p5-deployment.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   function render() {
     list.replaceChildren(...steps.map(([key, label]) => {
       const item = document.createElement('li');
-      item.textContent = label + (state[key] ? ' â€” confirmed' : '');
+      item.textContent = label + (defaults[key] ? ' (reused)' : state[key] ? ' (confirmed)' : '');
       return item;
     }));
     const upcoming = steps.find(([key]) => !state[key]);
     document.querySelector('#lp-config').hidden = !prototype5 || !state.configureSettlement;
     exportButton.hidden = !prototype5 || !!upcoming;
     button.disabled = !upcoming;
-    button.textContent = upcoming ? upcoming[1] : (prototype5 ? 'Public stack ready for runners' : 'Prototype trade complete');
+    button.textContent = upcoming ? upcoming[1] :
+      (onboardJudge ? 'Judge onboarding verified' : prototype5 ? 'Public stack ready for runners' : 'Prototype trade complete');
   }
   async function send() {
     const [stage] = steps.find(([key]) => !state[key]);
@@ -74,13 +120,20 @@
         if (separateWallets.includes(address.toLowerCase())) throw new Error('Use a separate LP wallet. The owner and treasury agent already have their own accounts.');
         state.lpOwner = address;
       }
-      const options = new URLSearchParams({ ...state, stage });
+      const options = new URLSearchParams({ ...state, stage,
+        ...(fastJudge && state.fastJudgeBook ? {book:state.fastJudgeBook} : {}) });
       let pending = state.pending;
       if (!pending) {
         status.textContent = 'Preparing and estimating gas...';
         const response = await fetch('/prepare?' + options);
         const tx = await response.json();
         if (!response.ok) throw new Error(tx.error);
+        if (stage === 'verifyJudgeBond' && tx.verified) {
+          state[stage] = true;
+          localStorage.setItem(storage, JSON.stringify(state));
+          status.textContent = 'The bond book accepts the judge’s published plan. No bond transaction was sent.';
+          return;
+        }
         const [account] = await ethereum.request({ method: 'eth_requestAccounts' });
         if (account?.toLowerCase() !== tx.from.toLowerCase()) throw new Error('Select the expected wallet: ' + tx.from);
         if (await ethereum.request({ method: 'eth_chainId' }) !== '0xaa36a7') {
