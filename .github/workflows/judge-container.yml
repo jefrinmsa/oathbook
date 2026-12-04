@@ -32,9 +32,19 @@ jobs:
         run: |
           set -euo pipefail
           docker run -d --name oathbook-judge -p 127.0.0.1:4186:4186 oathbook-judge
-          trap 'docker logs oathbook-judge; docker stop oathbook-judge' EXIT
+          cleanup() {
+            result=$?
+            docker logs oathbook-judge > service.log 2>&1 || true
+            cat service.log
+            if [ "$result" -ne 0 ]; then
+              echo "::error::$(tail -15 service.log | tr '\n' ' ')"
+            fi
+            docker stop oathbook-judge || true
+            exit "$result"
+          }
+          trap cleanup EXIT
           base=http://127.0.0.1:4186
-          curl -fsS --retry 10 --retry-connrefused "$base/" | grep -q 'Run demo trade'
+          curl -fsS --retry 10 --retry-connrefused "$base/" | grep 'Run demo trade' > /dev/null
           result=$(curl -fsS "$base/api/runs" -H 'Content-Type: application/json' -d '{"input":"8","minimum":"7.2"}')
           id=$(jq -er '.id' <<< "$result")
           for attempt in {1..95}; do
@@ -43,7 +53,7 @@ jobs:
               complete)
                 jq -e '.replay.input == "8" and .replay.minimum == "7.2" and (.replay.output|tonumber) >= 7.2 and .replay.bond == "1" and (.replay.timeline | map(.step)) == ["publish","commit","lp","swap","settle"] and .replay.timeline[2].timestamp < .replay.opensAt' <<< "$state"
                 exit 0 ;;
-              failed) jq '{status,error,events}' <<< "$state"; exit 1 ;;
+              failed) echo "::error::$(jq -c '{status,error,events}' <<< "$state")"; exit 1 ;;
             esac
             sleep 2
           done
