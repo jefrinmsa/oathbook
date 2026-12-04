@@ -17,3 +17,6 @@
 - v2.2 (4 Dec, third review): fixed-time markout (tObs, first oracle round at or after it); break-even rule S* (T0 never saves); ENS is the only home of the plan (mirror fallback removed); novelty narrowed against Amino Hooks; leakBps measured; disclose pre-kickoff docs. Separate team.
 
 - 4 Dec: documentation restructured. README.md (start here) plus docs/01-09 from basic to advanced, docs/reports, docs/reference, docs/planning; glossary and day-1 checklist added.
+## Prototype 1 local checkpoint
+
+Foundry integration tests pass for an ENS-shaped plan record, bonded swap on a real local Uniswap v4 pool, fee override, and one-time refund. Sepolia verification is outstanding. See [the checkpoint runbook](docs/prototype-1.md).
