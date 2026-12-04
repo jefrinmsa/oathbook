@@ -60,6 +60,7 @@ async function main() {
         const id = await readBook('planId', [plan]);
         const [[bond], prepared] = await Promise.all([readBook('commitments', [id]), readLp('prepared', [id])]);
         if (bond > 0n && !prepared) {
+          console.log("LP verified the posted bond for commitment", id);
           const args = [plan, amount];
           const gas = await client.estimateContractGas({ address: lp, abi: lpAbi, functionName: 'react', args, account: owner });
           const limit = gas + gas / 5n;
@@ -75,7 +76,7 @@ async function main() {
           const receipt = await client.waitForTransactionReceipt({ hash });
           if (receipt.status !== 'success') throw new Error(`LP reaction reverted: ${hash}`);
           console.log('LP prepared for commitment', id, hash);
-          return;
+          if (process.env.OATHBOOK_LP_CONTINUOUS !== 'true') return;
         }
       }
     }

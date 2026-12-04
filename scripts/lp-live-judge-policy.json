@@ -1,0 +1,9 @@
+{
+  "name": "judge.oathbook-agents.eth",
+  "lp": "0xa02e02d3266c9c44fd25f225077bac2b673da22b",
+  "book": "0x84a819d5c07644e02b2ab1d916f02732690add9a",
+  "poolId": "0xfd8dd10f6eccaa2e1f9adf50b7fbcb28d209e2a4d2175241b3316107cab338ed",
+  "liquidity": "2000",
+  "maxGas": "1600000",
+  "maxFeeGwei": "2"
+}

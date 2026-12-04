@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { createPublicClient, decodeAbiParameters, http, parseAbiParameters, parseUnits } from 'viem';
 import { sepolia } from 'viem/chains';
+import { judgeLive } from './judge-live.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const arch = process.arch === 'x64' ? 'amd64' : process.arch;
@@ -18,6 +19,7 @@ const runs = new Map();
 const publicAssets = new Map([
   ['/', ['index.html','text/html']], ['/style.css',['style.css','text/css']],
   ['/replay.js',['replay.js','text/javascript']], ['/replay.json',['replay.json','application/json']],
+  ['/judge-live.js',['judge-live.js','text/javascript']],
 ]);
 
 async function freePort() {
@@ -107,7 +109,15 @@ const server = createServer(async (request,response) => {
     response.end(JSON.stringify(data));
   };
   try {
-    const path = new URL(request.url,'http://localhost').pathname;
+    const url = new URL(request.url,'http://localhost');
+    const path = url.pathname;
+    if (request.method==='GET' && path==='/api/live-judge') {
+      try {
+        return json(200,await judgeLive(url.searchParams));
+      } catch (error) {
+        return json(400,{error:error.shortMessage || error.message});
+      }
+    }
     if (request.method === 'GET' && publicAssets.has(path)) {
       const [file,type] = publicAssets.get(path);
       const content = await readFile(new URL(`../dashboard/dist/${file}`,import.meta.url));
