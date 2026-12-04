@@ -50,6 +50,11 @@ contract OathBook {
         uint256 unverifiable;
     }
 
+    struct TraderName {
+        bytes32 node;
+        bytes dnsName;
+    }
+
     error ReferencePending(uint256 deadline);
     error InvalidPlan();
     error AlreadyCommitted();
@@ -67,6 +72,7 @@ contract OathBook {
     mapping(bytes32 => Commitment) public commitments;
     mapping(bytes32 => Outcome) public outcomes;
     mapping(address => History) public history;
+    mapping(address => TraderName) private traderNames;
     ScriptedReferenceFeed public referenceFeed;
     address public forfeitureRecipient;
     uint64 public referenceGracePeriod;
@@ -77,6 +83,7 @@ contract OathBook {
     event SettlementConfigured(address indexed feed, address indexed recipient, uint64 gracePeriod);
     event Settled(bytes32 indexed id, address indexed trader, Outcome outcome, uint128 bond);
     event Refunded(bytes32 indexed id, address indexed trader, uint128 bond);
+    event TraderRegistered(address indexed trader, bytes32 indexed node, bytes dnsName);
 
     constructor(
         IERC20 token,
@@ -136,25 +143,39 @@ contract OathBook {
         return string(result);
     }
 
+    function registerTrader(address trader, bytes32 node, bytes calldata dnsName) external {
+        if (msg.sender != owner) revert Unauthorized();
+        if (trader == address(0) || node == 0 || dnsName.length == 0 || traderNames[trader].node != 0) {
+            revert InvalidPlan();
+        }
+        if (abi.decode(resolver.resolve(dnsName, abi.encodeCall(IPlanRecords.addr, (node))), (address)) != trader) {
+            revert InvalidPlan();
+        }
+        traderNames[trader] = TraderName(node, dnsName);
+        emit TraderRegistered(trader, node, dnsName);
+    }
+
+    function traderName(address trader) public view returns (bytes32 node, bytes memory dnsName) {
+        TraderName storage entry = traderNames[trader];
+        if (entry.node == 0) return (agentNode, agentDnsName);
+        return (entry.node, entry.dnsName);
+    }
+
+    function matchesAnnouncement(Plan calldata plan) public view returns (bool) {
+        (bytes32 node, bytes memory dnsName) = traderName(plan.trader);
+        return abi.decode(resolver.resolve(dnsName, abi.encodeCall(IPlanRecords.addr, (node))), (address))
+            == plan.trader
+            && keccak256(bytes(abi.decode(
+                resolver.resolve(dnsName, abi.encodeCall(IPlanRecords.text, (node, "oath.plan"))), (string)
+            ))) == keccak256(bytes(publishedPlan(plan)));
+    }
+
     function commit(Plan calldata plan) external returns (bytes32 id) {
         if (
             msg.sender != plan.trader || plan.input == 0 || plan.minOutput == 0 || plan.poolId == bytes32(0)
                 || plan.opensAt < block.timestamp + minimumNotice || plan.closesAt <= plan.opensAt
         ) revert InvalidPlan();
-        if (
-            abi.decode(resolver.resolve(agentDnsName, abi.encodeCall(IPlanRecords.addr, (agentNode))), (address))
-                    != msg.sender
-                || keccak256(
-                        bytes(
-                            abi.decode(
-                                resolver.resolve(
-                                    agentDnsName, abi.encodeCall(IPlanRecords.text, (agentNode, "oath.plan"))
-                                ),
-                                (string)
-                            )
-                        )
-                    ) != keccak256(bytes(publishedPlan(plan)))
-        ) revert InvalidPlan();
+        if (!matchesAnnouncement(plan)) revert InvalidPlan();
         id = planId(plan);
         if (commitments[id].bond != 0) revert AlreadyCommitted();
         hasCommitment = true;

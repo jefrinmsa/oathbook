@@ -11,7 +11,7 @@ import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {ModifyLiquidityParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {OathBook, IPlanRecords} from "./OathBook.sol";
+import {OathBook} from "./OathBook.sol";
 
 /// @notice Owner-funded demo LP using two fixed ranges around the observed tick.
 contract ReactiveLiquidity is IUnlockCallback {
@@ -55,22 +55,10 @@ contract ReactiveLiquidity is IUnlockCallback {
     function react(OathBook.Plan calldata plan, uint128 amount) external onlyOwner {
         bytes32 id = book.planId(plan);
         (uint128 bond,,) = book.commitments(id);
-        bytes memory dnsName = book.agentDnsName();
-        bytes32 node = book.agentNode();
         if (
             amount == 0 || liquidity == 0 || prepared[id] || bond == 0 || block.timestamp >= plan.opensAt
                 || plan.poolId != PoolId.unwrap(PoolIdLibrary.toId(poolKey))
-                || abi.decode(book.resolver().resolve(dnsName, abi.encodeCall(IPlanRecords.addr, (node))), (address))
-                    != plan.trader
-                || keccak256(
-                        bytes(
-                            abi.decode(
-                                book.resolver()
-                                    .resolve(dnsName, abi.encodeCall(IPlanRecords.text, (node, "oath.plan"))),
-                                (string)
-                            )
-                        )
-                    ) != keccak256(bytes(book.publishedPlan(plan)))
+                || !book.matchesAnnouncement(plan)
         ) revert InvalidAnnouncement();
         (, int24 tick,,) = StateLibrary.getSlot0(manager, PoolIdLibrary.toId(poolKey));
         // Use floor division so negative ticks map to the correct range.
