@@ -79,9 +79,12 @@ export async function sendTx(ctx, wallet, contract, functionName, args, { gas, e
     if (!expectRevert) throw Error(`${functionName} would revert: ${reason}`);
   }
   if (expectRevert && reason !== expectRevert) throw Error(`${functionName}: expected ${expectRevert}, simulation gave ${reason ?? 'success'}`);
+  // Headroom over the estimate: the hook's guarded payout makes tight estimates fragile.
+  const limit = expectRevert ? 1_500_000n : gas ?? (await ctx.client.estimateContractGas({
+    ...contract, functionName, args, value, account: wallet.account.address,
+  })) * 13n / 10n + 50_000n;
   return serial(wallet, async () => {
-    const hash = await wallet.writeContract({ ...contract, functionName, args, value,
-      gas: expectRevert ? 1_500_000n : gas });
+    const hash = await wallet.writeContract({ ...contract, functionName, args, value, gas: limit });
     const receipt = await confirm(ctx, hash);
     if (receipt.status !== (expectRevert ? 'reverted' : 'success')) throw Error(`${functionName} ${receipt.status}: ${hash}`);
     return receipt;

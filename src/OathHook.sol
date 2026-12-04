@@ -51,6 +51,7 @@ contract OathHook is IUnlockCallback {
     uint64 public constant RECENT_PERIOD = 1 days;
     uint256 public constant DRIP_MIN = 1e12;
     uint256 public constant DRIP_CAP = 100 ether;
+    uint256 public constant DRIP_GAS = 120_000;
     /// @dev Transient slot: 1 when the current swap is a matching Oath-lane slice.
     uint256 private constant MATCHED_SLOT = uint256(keccak256("oathbook.hook.matched")) - 1;
 
@@ -141,8 +142,9 @@ contract OathHook is IUnlockCallback {
         }
         _setMatched(false);
         _observe(PoolId.unwrap(PoolIdLibrary.toId(key)));
-        // A pending payout must never make a swap revert, including with no liquidity in range.
-        try this.drip(key) {} catch {}
+        // A pending payout must never make a swap revert, including with no liquidity in range. With too
+        // little gas left it waits for a later swap or poke instead of starving this one.
+        if (gasleft() > DRIP_GAS) try this.drip(key) {} catch {}
         return (IHooks.afterSwap.selector, 0);
     }
 

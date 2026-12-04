@@ -15,7 +15,10 @@
     "rehearse:p5": "node scripts/rehearse-prototype-5.mjs",
     "test:dashboard": "node test/dashboard-browser.mjs",
     "drill:v2": "node scripts/drill-v2.mjs",
-    "drill:live": "node --env-file=.env scripts/drill-v2.mjs --live deployments/sepolia-v2.json"
+    "drill:live": "node --env-file=.env scripts/drill-v2.mjs --live deployments/sepolia-v2.json",
+    "deploy:v3": "node --env-file=.env scripts/deploy-v3.mjs --live",
+    "drill:v3": "node --env-file=.env scripts/drill-v3.mjs --live deployments/sepolia-v3.json",
+    "test:js": "node --test test/trade-window.test.mjs test/treasury-agent.test.mjs test/planner.test.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "1.17.0",
