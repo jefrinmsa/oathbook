@@ -6,18 +6,16 @@ import {OathBook} from "../src/OathBook.sol";
 import {ScriptedReferenceFeed} from "../src/ScriptedReferenceFeed.sol";
 import {ScopedResolverFixture, TestToken} from "./PrototypeOne.t.sol";
 
-/// @dev Stands in for the hook's pool observations.
+/// @dev Stands in for the hook's time-weighted window average.
 contract PoolPriceFixture {
-    mapping(bytes32 => uint256) private sums;
-    mapping(bytes32 => uint32) private counts;
+    mapping(bytes32 => uint256) private averages;
 
     function record(bytes32 id, uint256 rate) external {
-        sums[id] += rate;
-        counts[id] += 1;
+        averages[id] = rate;
     }
 
-    function observations(bytes32 id) external view returns (uint256, uint32) {
-        return (sums[id], counts[id]);
+    function windowAverage(bytes32 id, bool) external view returns (uint256, bool) {
+        return (averages[id], averages[id] != 0);
     }
 }
 

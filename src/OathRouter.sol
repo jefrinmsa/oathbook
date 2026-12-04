@@ -52,6 +52,26 @@ contract OathRouter is IUnlockCallback {
         return _swap(key, plan, zeroForOne, amountIn, priceLimit, false);
     }
 
+    /// @notice Swaps an exact-input slice signed with EIP-712 by the agent or one of its ENSIP-28 consented
+    ///         accounts. The caller pays and receives; the hook checks the signature, the slice nonce and the
+    ///         deadline, so any wallet the agent's ENS name lists can execute its plan.
+    function swapWithSlice(
+        PoolKey calldata key,
+        OathBook.Plan calldata plan,
+        bool zeroForOne,
+        uint128 amountIn,
+        uint160 priceLimit,
+        uint256 sliceNonce,
+        uint256 deadline,
+        bytes calldata signature
+    ) external returns (BalanceDelta) {
+        if (amountIn == 0) revert InvalidAmount();
+        SwapParams memory params = SwapParams(zeroForOne, -int256(uint256(amountIn)), priceLimit);
+        bytes memory hookData =
+            bytes.concat(abi.encode(plan, false), abi.encode(sliceNonce, deadline, signature));
+        return abi.decode(manager.unlock(abi.encode(msg.sender, key, params, hookData)), (BalanceDelta));
+    }
+
     function _swapCommitted(PoolKey calldata key, OathBook.Plan calldata plan, uint160 priceLimit, bool ordinaryFee)
         private
         returns (BalanceDelta)

@@ -47,9 +47,9 @@ contract BondTokenFixture is ERC20 {
 }
 
 contract MultiTraderTest is Test {
-    /// @dev This test acts as the hook; it records no pool observations.
-    function observations(bytes32) external pure returns (uint256, uint32) {
-        return (0, 0);
+    /// @dev This test acts as the hook; it records no window averages.
+    function windowAverage(bytes32, bool) external pure returns (uint256, bool) {
+        return (0, false);
     }
 
     function testPublisherTakesOnlyTheJudgePlanAndUsesItsFixedNameAndKey() public {

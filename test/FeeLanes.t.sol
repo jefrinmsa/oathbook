@@ -102,19 +102,34 @@ contract FeeLanesTest is OathbookCase {
         assertEq(book.bondToken().balanceOf(address(book)), 0);
     }
 
-    function testObservationsOnlyInsideTheWindow() public {
+    /// The window's pool price is a time-weighted average between the first checkpoints at or after
+    /// the window's open and close.
+    function testWindowAverageIsTimeWeighted() public {
         OathHook hook = OathHook(book.hook());
         _commit();
+        bytes32 id = book.planId(plan);
         vm.expectRevert(OathHook.InvalidSwap.selector);
-        hook.observe(plan);
+        hook.checkpoint(plan);
         vm.warp(plan.opensAt);
-        hook.observe(plan);
-        (uint256 rateSum, uint32 count) = hook.observations(book.planId(plan));
-        assertEq(count, 1);
-        assertEq(rateSum, _poolRate());
+        hook.checkpoint(plan);
+        (, bool recorded) = hook.windowAverage(id, true);
+        assertFalse(recorded, "window still open");
+        uint256 before = _poolRate();
+        // A quarter of the way through, someone pushes the pool down and leaves it there.
+        vm.warp(plan.opensAt + (plan.closesAt - plan.opensAt) / 4);
+        _publicSwap(copycat, true, 10 ether);
+        uint256 pushed = _poolRate();
         vm.warp(plan.closesAt);
-        vm.expectRevert(OathHook.InvalidSwap.selector);
-        hook.observe(plan);
+        hook.checkpoint(plan);
+        (uint256 average, bool done) = hook.windowAverage(id, true);
+        assertTrue(done);
+        uint256 expected = (before + 3 * pushed) / 4;
+        assertApproxEqRel(average, expected, 0.001e18);
+        // Later checkpoints do not move a closed window.
+        vm.warp(plan.closesAt + 1 hours);
+        hook.checkpoint(plan);
+        (uint256 again,) = hook.windowAverage(id, true);
+        assertEq(again, average);
     }
 
     function testOnlyTheHookMayDrip() public {

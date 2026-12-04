@@ -33,15 +33,19 @@ library OathBookLogic {
         return _encode(plan);
     }
 
-    /// @notice Owner-checked in the book: links a trader wallet to an ENS name that resolves to it.
+    /// @notice Owner- or fleet-checked in the book: links a trader wallet to an ENS name that resolves to it.
+    ///         Only the fleet may relink a wallet (for example to a respawned subname).
     function registerTrader(
         mapping(address => OathBook.TraderName) storage names,
         IPlanResolver resolver,
         address trader,
         bytes32 node,
-        bytes calldata dnsName
+        bytes calldata dnsName,
+        bool overwrite
     ) external {
-        if (trader == address(0) || node == 0 || dnsName.length == 0 || names[trader].node != 0) revert InvalidPlan();
+        if (trader == address(0) || node == 0 || dnsName.length == 0 || (names[trader].node != 0 && !overwrite)) {
+            revert InvalidPlan();
+        }
         if (resolvedAddress(resolver, node, dnsName) != trader) revert InvalidPlan();
         names[trader] = OathBook.TraderName(node, dnsName);
         emit TraderRegistered(trader, node, dnsName);
@@ -124,15 +128,15 @@ library OathBookLogic {
     }
 
     /// @notice Settlement outcome. Filling at least 80% keeps the promise. Otherwise an excuse
-    ///         needs both the outside reference at window close and the average observed pool rate to be
+    ///         needs both the outside reference at window close and the time-weighted pool rate to be
     ///         past the limit; missing reference data refunds without credit.
     function outcome(
         ScriptedReferenceFeed feed,
         OathBook.Plan calldata plan,
         uint64 gracePeriod,
         uint128 filledInput,
-        uint256 poolRateSum,
-        uint32 poolObservations
+        uint256 poolAverage,
+        bool poolRecorded
     ) external view returns (OathBook.Outcome) {
         if (uint256(filledInput) * 10_000 >= uint256(plan.input) * MIN_FILL_BPS) return OathBook.Outcome.Filled;
         if (address(feed) == address(0)) revert NotEligible();
@@ -145,9 +149,9 @@ library OathBookLogic {
         uint256 scale = feed.SCALE();
         // A quote exactly at the promised minimum is executable and gives no excuse.
         bool referencePast = uint256(plan.input) * rate < uint256(plan.minOutput) * scale;
-        // Pushing the pool alone never excuses: the outside reference must be past the limit too.
-        bool poolPast = poolObservations != 0
-            && Math.mulDiv(poolRateSum / poolObservations, plan.input, scale) < plan.minOutput;
+        // Pushing the pool alone never excuses: the outside reference must be past the limit too, and the
+        // pool's time-weighted average over the window must be past it as well.
+        bool poolPast = poolRecorded && Math.mulDiv(poolAverage, plan.input, scale) < plan.minOutput;
         return referencePast && poolPast ? OathBook.Outcome.Excused : OathBook.Outcome.Forfeited;
     }
 

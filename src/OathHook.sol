@@ -2,31 +2,27 @@
 pragma solidity ^0.8.26;
 
 import {OathBook} from "./OathBook.sol";
-import {OathScore} from "./OathScore.sol";
-import {ScriptedReferenceFeed} from "./ScriptedReferenceFeed.sol";
-import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {OathHookLogic} from "./OathHookLogic.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
+import {IUnlockCallback} from "@uniswap/v4-core/src/interfaces/callback/IUnlockCallback.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
-import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from "@uniswap/v4-core/src/types/BeforeSwapDelta.sol";
 import {LPFeeLibrary} from "@uniswap/v4-core/src/libraries/LPFeeLibrary.sol";
-import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 
 /// @notice Dynamic-fee hook with four lanes. Only the designated router can present a bonded plan.
-/// - Oath: a committed slice that matches the plan pays the trader's tier fee.
-/// - Promise-breaker: a committed trader swapping against its own plan pays 1%.
+/// - Oath: a committed slice that matches the plan pays the agent's tier fee. The tier comes from OathScore,
+///   or, on ENS-priced pools, straight from the agent's `oath.tier` ENS record.
+/// - Promise-breaker: the agent (or a consented account) swapping against its own plan pays 1%.
 /// - Front-run: during an announced window, a large same-direction swap that is not moving the pool
 ///   toward the outside reference price pays 0.6%. Same-block swaps are added together.
 /// - Normal: everything else, including any swap toward the reference, and every swap when it is stale.
-contract OathHook {
-    using SafeERC20 for IERC20;
-
+/// Slices are authenticated by the router caller being the agent, or by an EIP-712 slice signature from the
+/// agent or an ENSIP-28 consented account.
+contract OathHook is IUnlockCallback {
     enum Lane {
         Normal,
         Oath,
@@ -34,14 +30,14 @@ contract OathHook {
         FrontRun
     }
 
-    struct Observation {
-        uint256 rateSum;
-        uint32 count;
+    struct Snapshot {
+        uint256 cumulative;
+        uint64 time;
     }
 
-    struct BlockFlow {
-        uint64 blockNumber;
-        uint128 volume;
+    struct Window {
+        Snapshot open;
+        Snapshot close;
     }
 
     error InvalidSwap();
@@ -52,30 +48,43 @@ contract OathHook {
     uint24 public constant COMMITTED_FEE = 1500;
     uint24 public constant FRONT_RUN_FEE = 6000;
     uint24 public constant PROMISE_BREAKER_FEE = 10_000;
-    uint256 public constant TAU_BPS = 30;
-    uint256 public constant FRONT_RUN_SHARE_BPS = 2500;
     uint64 public constant RECENT_PERIOD = 1 days;
     uint256 public constant DRIP_MIN = 1e12;
     uint256 public constant DRIP_CAP = 100 ether;
+    /// @dev Transient slot: 1 when the current swap is a matching Oath-lane slice.
+    uint256 private constant MATCHED_SLOT = uint256(keccak256("oathbook.hook.matched")) - 1;
 
     IPoolManager public immutable manager;
     OathBook public immutable book;
     address public immutable router;
 
-    mapping(bytes32 => mapping(bool => BlockFlow)) public blockFlows;
+    mapping(bytes32 => mapping(bool => OathHookLogic.BlockFlow)) public blockFlows;
     mapping(bytes32 => uint64) public lastDripBlock;
     uint256 public totalDonated;
-    /// @notice Pool-rate observations per commitment, recorded during its window.
-    mapping(bytes32 => Observation) public observations;
+    mapping(bytes32 => OathHookLogic.Accumulator) public accumulators;
+    mapping(bytes32 => Window) public windows;
+    mapping(bytes32 => OathHookLogic.Reading[5]) private readings;
+    mapping(bytes32 => mapping(uint256 => bool)) public usedSliceNonces;
+    /// @notice Pools whose Oath-lane fee is read from the agent's ENS `oath.tier` record.
+    mapping(bytes32 => bool) public ensPriced;
 
     event LaneCharged(bytes32 indexed poolId, Lane indexed lane, uint24 fee, address indexed trader);
     event PayoutDonated(bytes32 indexed poolId, uint256 amount);
-    event PoolObserved(bytes32 indexed id, uint256 rate);
+    event WindowCheckpoint(bytes32 indexed id, bool closing, uint256 cumulative, uint64 time);
+    event SliceAccepted(bytes32 indexed id, address indexed signer, uint256 sliceNonce);
+    event EnsPricingEnabled(bytes32 indexed poolId);
 
     constructor(IPoolManager poolManager, OathBook oathBook, address trustedRouter) {
         manager = poolManager;
         book = oathBook;
         router = trustedRouter;
+    }
+
+    /// @notice The book owner marks a pool as ENS-priced: its tier fee comes from ENS, not OathScore.
+    function configureEnsPricing(bytes32 poolId) external {
+        if (msg.sender != book.owner()) revert Unauthorized();
+        ensPriced[poolId] = true;
+        emit EnsPricingEnabled(poolId);
     }
 
     function beforeSwap(address sender, PoolKey calldata key, SwapParams calldata params, bytes calldata data)
@@ -87,22 +96,28 @@ contract OathHook {
         Lane lane;
         uint24 fee;
         address trader;
+        _setMatched(false);
         if (data.length != 0) {
             if (sender != router) revert InvalidSwap();
-            (OathBook.Plan memory plan, bool ordinaryFee) = abi.decode(data, (OathBook.Plan, bool));
-            if (plan.poolId != poolId || book.bondOf(book.planId(plan)) == 0) revert InvalidSwap();
+            (OathBook.Plan memory plan, bool ordinaryFee) = abi.decode(data[:288], (OathBook.Plan, bool));
+            bytes32 id = book.planId(plan);
+            if (plan.poolId != poolId || book.bondOf(id) == 0) revert InvalidSwap();
+            if (data.length > 288) _acceptSlice(id, plan, params, data[288:]);
             trader = plan.trader;
             if (_matches(plan, params)) {
                 lane = Lane.Oath;
-                fee = ordinaryFee ? ORDINARY_FEE : _oathFee(plan.trader);
+                fee = ordinaryFee ? ORDINARY_FEE : _oathFee(plan.trader, poolId);
+                _setMatched(true);
             } else if (block.timestamp < uint256(plan.closesAt) + RECENT_PERIOD) {
                 lane = Lane.PromiseBreaker;
                 fee = PROMISE_BREAKER_FEE;
             } else {
                 revert InvalidSwap();
             }
+        } else if (OathHookLogic.isFrontRun(book, blockFlows[poolId][params.zeroForOne], poolId, params, _poolPrice(poolId))) {
+            (lane, fee) = (Lane.FrontRun, FRONT_RUN_FEE);
         } else {
-            (lane, fee) = _publicLane(poolId, params);
+            (lane, fee) = (Lane.Normal, ORDINARY_FEE);
         }
         emit LaneCharged(poolId, lane, fee, trader);
         return (IHooks.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, fee | LPFeeLibrary.OVERRIDE_FEE_FLAG);
@@ -116,60 +131,88 @@ contract OathHook {
         bytes calldata data
     ) external returns (bytes4, int128) {
         if (msg.sender != address(manager)) revert InvalidSwap();
-        if (data.length != 0) {
+        if (data.length != 0 && _matched()) {
             if (sender != router) revert InvalidSwap();
-            (OathBook.Plan memory plan,) = abi.decode(data, (OathBook.Plan, bool));
-            if (_matches(plan, params)) {
-                int128 paid = params.zeroForOne ? delta.amount0() : delta.amount1();
-                int128 received = params.zeroForOne ? delta.amount1() : delta.amount0();
-                if (paid >= 0 || received <= 0) revert InvalidSwap();
-                book.recordFill(plan, uint128(uint256(-int256(paid))), uint128(received));
-            }
+            (OathBook.Plan memory plan,) = abi.decode(data[:288], (OathBook.Plan, bool));
+            int128 paid = params.zeroForOne ? delta.amount0() : delta.amount1();
+            int128 received = params.zeroForOne ? delta.amount1() : delta.amount0();
+            if (paid >= 0 || received <= 0) revert InvalidSwap();
+            book.recordFill(plan, uint128(uint256(-int256(paid))), uint128(received));
         }
+        _setMatched(false);
+        _observe(PoolId.unwrap(PoolIdLibrary.toId(key)));
         // A pending payout must never make a swap revert, including with no liquidity in range.
         try this.drip(key) {} catch {}
         return (IHooks.afterSwap.selector, 0);
     }
 
+    // ---------------------------------------------------------------- keepers
+
+    /// @notice Updates the price average and liquidity readings, and pays out queued forfeits and fees,
+    ///         without a swap. Anyone may call it.
+    function poke(PoolKey calldata key) external {
+        _observe(PoolId.unwrap(PoolIdLibrary.toId(key)));
+        manager.unlock(abi.encode(key));
+    }
+
+    function unlockCallback(bytes calldata data) external returns (bytes memory) {
+        if (msg.sender != address(manager)) revert Unauthorized();
+        try this.drip(abi.decode(data, (PoolKey))) {} catch {}
+        return "";
+    }
+
     /// @notice Donates queued forfeits and check-in fees to in-range LPs, at most once per block.
-    /// @dev Only callable by this hook from inside a swap, while the PoolManager is unlocked.
+    /// @dev Only callable by this hook while the PoolManager is unlocked (inside a swap or a poke).
     function drip(PoolKey calldata key) external {
         if (msg.sender != address(this)) revert Unauthorized();
         bytes32 poolId = PoolId.unwrap(PoolIdLibrary.toId(key));
         if (lastDripBlock[poolId] == block.number) return;
-        uint256 pending = book.pendingPayout(poolId);
-        if (pending < DRIP_MIN || StateLibrary.getLiquidity(manager, PoolIdLibrary.toId(key)) == 0) return;
+        uint256 amount = OathHookLogic.donatePending(manager, book, key, poolId, DRIP_MIN, DRIP_CAP);
+        if (amount == 0) return;
         lastDripBlock[poolId] = uint64(block.number);
-        uint256 amount = book.releasePayout(poolId, pending < DRIP_CAP ? pending : DRIP_CAP);
-        bool bondIsCurrency0 = book.bondSide(poolId) == 1;
-        Currency currency = bondIsCurrency0 ? key.currency0 : key.currency1;
-        if (Currency.unwrap(currency) != address(book.bondToken())) revert InvalidSwap();
-        manager.donate(key, bondIsCurrency0 ? amount : 0, bondIsCurrency0 ? 0 : amount, "");
-        manager.sync(currency);
-        IERC20(Currency.unwrap(currency)).safeTransfer(address(manager), amount);
-        manager.settle();
         totalDonated += amount;
         emit PayoutDonated(poolId, amount);
     }
 
-    /// @notice Anyone may record the pool's current rate during a bonded plan's window. An excuse needs
-    ///         the average of these observations to be past the limit, as well as the outside reference.
-    function observe(OathBook.Plan calldata plan) external {
+    /// @notice Records the pool's running price average at the start and end of a bonded window. The first
+    ///         call at or after `opensAt` opens it and the first at or after `closesAt` closes it. Anyone may call.
+    function checkpoint(OathBook.Plan calldata plan) external {
         bytes32 id = book.planId(plan);
-        if (book.bondOf(id) == 0 || block.timestamp < plan.opensAt || block.timestamp >= plan.closesAt) {
-            revert InvalidSwap();
+        if (book.bondOf(id) == 0 || block.timestamp < plan.opensAt) revert InvalidSwap();
+        _observe(plan.poolId);
+        uint256 cumulative = accumulators[plan.poolId].cumulative;
+        Window storage window = windows[id];
+        if (window.open.time == 0) {
+            window.open = Snapshot(cumulative, uint64(block.timestamp));
+            emit WindowCheckpoint(id, false, cumulative, uint64(block.timestamp));
         }
-        uint256 rate = poolRate(plan.poolId, plan.zeroForOne);
-        Observation storage entry = observations[id];
-        entry.rateSum += rate;
-        entry.count += 1;
-        emit PoolObserved(id, rate);
+        if (block.timestamp >= plan.closesAt && window.close.time == 0) {
+            window.close = Snapshot(cumulative, uint64(block.timestamp));
+            emit WindowCheckpoint(id, true, cumulative, uint64(block.timestamp));
+        }
+    }
+
+    // ---------------------------------------------------------------- views
+
+    /// @notice Time-weighted pool rate in the plan's direction over the checkpointed window.
+    function windowAverage(bytes32 id, bool zeroForOne) external view returns (uint256 rate, bool recorded) {
+        Window storage window = windows[id];
+        if (window.open.time == 0 || window.close.time <= window.open.time) return (0, false);
+        uint256 average = (window.close.cumulative - window.open.cumulative) / (window.close.time - window.open.time);
+        // A zero average is real data: the pool gave nothing per token0 for the whole window.
+        if (average == 0) return (zeroForOne ? 0 : type(uint256).max, true);
+        return (zeroForOne ? average : 1e36 / average, true);
+    }
+
+    /// @notice Value, in bond-token units, of the lowest of the pool's last five per-block liquidity readings.
+    function liquidityValue(bytes32 poolId) external view returns (uint256) {
+        return OathHookLogic.liquidityValue(manager, readings[poolId], poolId, book.bondSide(poolId) == 1);
     }
 
     /// @notice Pool rate in the plan's units: output per input, scaled by 1e18, ignoring fees.
     function poolRate(bytes32 poolId, bool zeroForOne) public view returns (uint256) {
         uint256 price = _poolPrice(poolId);
-        return zeroForOne ? price : FullMath.mulDiv(1e18, 1e18, price);
+        return zeroForOne ? price : 1e36 / price;
     }
 
     // ---------------------------------------------------------------- internals
@@ -179,44 +222,45 @@ contract OathHook {
         return book.eligible(plan) && uint256(-params.amountSpecified) <= book.remainingInput(plan);
     }
 
-    function _oathFee(address trader) private view returns (uint24) {
-        OathScore score = OathScore(address(book.score()));
-        return address(score) == address(0) ? COMMITTED_FEE : score.oathFee(trader);
+    function _acceptSlice(bytes32 id, OathBook.Plan memory plan, SwapParams calldata params, bytes calldata slice)
+        private
+    {
+        (uint256 sliceNonce, uint256 deadline, bytes memory signature) = abi.decode(slice, (uint256, uint256, bytes));
+        if (usedSliceNonces[id][sliceNonce] || block.timestamp > deadline) revert InvalidSwap();
+        address signer = OathHookLogic.sliceSigner(
+            id, plan.poolId, params.zeroForOne, params.amountSpecified, sliceNonce, deadline, signature
+        );
+        if (!OathHookLogic.mayTrade(book, plan.trader, signer)) revert InvalidSwap();
+        usedSliceNonces[id][sliceNonce] = true;
+        emit SliceAccepted(id, signer, sliceNonce);
     }
 
-    function _publicLane(bytes32 poolId, SwapParams calldata params) private returns (Lane, uint24) {
-        uint256 remaining = book.openFlow(poolId, params.zeroForOne);
-        if (remaining == 0) return (Lane.Normal, ORDINARY_FEE);
-
-        ScriptedReferenceFeed feed = book.referenceFeed();
-        if (address(feed) == address(0)) return (Lane.Normal, ORDINARY_FEE);
-        (uint128 refRate, uint64 observedAt) = feed.latest(poolId, true);
-        (,,,, uint64 maxAge) = book.rules();
-        // Stale R: the front-run lane switches off.
-        if (refRate == 0 || uint256(observedAt) + maxAge < block.timestamp) return (Lane.Normal, ORDINARY_FEE);
-
-        uint256 price = _poolPrice(poolId);
-        bool towardReference = params.zeroForOne
-            ? price * 10_000 > uint256(refRate) * (10_000 + TAU_BPS)
-            : price * 10_000 < uint256(refRate) * (10_000 - TAU_BPS);
-        if (towardReference) return (Lane.Normal, ORDINARY_FEE);
-
-        uint256 size = params.amountSpecified < 0
-            ? uint256(-params.amountSpecified)
-            : params.zeroForOne
-                ? FullMath.mulDiv(uint256(params.amountSpecified), 1e18, refRate)
-                : FullMath.mulDiv(uint256(params.amountSpecified), refRate, 1e18);
-        BlockFlow storage flow = blockFlows[poolId][params.zeroForOne];
-        uint256 total = (flow.blockNumber == block.number ? flow.volume : 0) + size;
-        flow.blockNumber = uint64(block.number);
-        flow.volume = uint128(total > type(uint128).max ? type(uint128).max : total);
-        if (total * 10_000 > remaining * FRONT_RUN_SHARE_BPS) return (Lane.FrontRun, FRONT_RUN_FEE);
-        return (Lane.Normal, ORDINARY_FEE);
+    function _oathFee(address trader, bytes32 poolId) private view returns (uint24) {
+        if (ensPriced[poolId]) return OathHookLogic.ensTierFee(book, trader);
+        address score = address(book.score());
+        if (score == address(0)) return COMMITTED_FEE;
+        return OathHookLogic.scoreFee(score, trader);
     }
 
-    /// @dev Token1 per token0, scaled by 1e18.
+    function _observe(bytes32 poolId) private {
+        OathHookLogic.observe(manager, accumulators[poolId], readings[poolId], poolId);
+    }
+
     function _poolPrice(bytes32 poolId) private view returns (uint256) {
-        (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(manager, PoolId.wrap(poolId));
-        return FullMath.mulDiv(FullMath.mulDiv(sqrtPriceX96, sqrtPriceX96, 1 << 96), 1e18, 1 << 96);
+        return OathHookLogic.poolPrice(manager, poolId);
+    }
+
+    function _setMatched(bool value) private {
+        uint256 slot = MATCHED_SLOT;
+        assembly {
+            tstore(slot, value)
+        }
+    }
+
+    function _matched() private view returns (bool value) {
+        uint256 slot = MATCHED_SLOT;
+        assembly {
+            value := tload(slot)
+        }
     }
 }

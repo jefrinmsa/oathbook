@@ -16,9 +16,9 @@ interface IPlanRecords {
     function addr(bytes32 node) external view returns (address);
 }
 
-/// @notice Pool observations recorded by the hook during a window; the book uses them to judge excuses.
-interface IPoolObservations {
-    function observations(bytes32 id) external view returns (uint256 rateSum, uint32 count);
+/// @notice Time-weighted pool rate over a commitment's window, recorded by the hook; used to judge excuses.
+interface IWindowAverage {
+    function windowAverage(bytes32 id, bool zeroForOne) external view returns (uint256 rate, bool recorded);
 }
 
 /// @notice Outcome and markout record keeper (OathScore).
@@ -31,7 +31,7 @@ interface IOathScore {
         uint128 filledOutput,
         uint256 keptValue
     ) external;
-    function sizeCap(address trader) external view returns (uint256);
+    function sizeCap(address trader, bytes32 poolId) external view returns (uint256);
 }
 
 /// @notice Bonded trade commitments. The plan lives only in the trader's ENS `oath.plan` record.
@@ -53,10 +53,8 @@ contract OathBook {
         uint128 bond;
         bool filled;
         bool refunded;
-        uint128 fee;
         uint128 filledInput;
         uint128 filledOutput;
-        uint128 referenceRate;
         uint256 value;
     }
 
@@ -121,6 +119,7 @@ contract OathBook {
     bool private hasCommitment;
 
     IOathScore public score;
+    address public registrar;
     /// @dev 1 when the bond token is currency0 of the pool, 2 when it is currency1.
     mapping(bytes32 => uint8) public bondSide;
     mapping(address => mapping(bytes32 => bytes32)) private activePlan;
@@ -202,6 +201,12 @@ contract OathBook {
         score = newScore;
     }
 
+    /// @notice Lets the fleet manager link (and relink) agent wallets to their ENS subnames.
+    function configureRegistrar(address newRegistrar) external {
+        if (msg.sender != owner || registrar != address(0) || newRegistrar.code.length == 0) revert Unauthorized();
+        registrar = newRegistrar;
+    }
+
     /// @notice Registers a pool and which of its currencies is the bond token.
     function configurePool(bytes32 poolId, bool bondIsCurrency0) external {
         if (msg.sender != owner || bondSide[poolId] != 0) revert Unauthorized();
@@ -221,8 +226,8 @@ contract OathBook {
     }
 
     function registerTrader(address trader, bytes32 node, bytes calldata dnsName) external {
-        if (msg.sender != owner) revert Unauthorized();
-        OathBookLogic.registerTrader(traderNames, resolver, trader, node, dnsName);
+        if (msg.sender != owner && msg.sender != registrar) revert Unauthorized();
+        OathBookLogic.registerTrader(traderNames, resolver, trader, node, dnsName, msg.sender == registrar);
     }
 
     function traderName(address trader) public view returns (bytes32 node, bytes memory dnsName) {
@@ -275,14 +280,12 @@ contract OathBook {
         (uint128 refRate, uint256 value, uint256 bond, uint256 fee) = OathBookLogic.checkIn(
             resolver, plan, node, dnsName, referenceFeed, _inputIsBond(plan), bondAmount, true
         );
-        if (address(score) != address(0) && value > score.sizeCap(plan.trader)) revert OverTier();
+        if (address(score) != address(0) && value > score.sizeCap(plan.trader, plan.poolId)) revert OverTier();
         if (bond > type(uint128).max || fee > type(uint128).max) revert InvalidPlan();
 
         hasCommitment = true;
         Commitment storage entry = _commitments[id];
         entry.bond = uint128(bond);
-        entry.fee = uint128(fee);
-        entry.referenceRate = refRate;
         entry.value = value;
         activePlan[plan.trader][plan.poolId] = id;
         OathBookLogic.addFlow(flows[plan.poolId][plan.zeroForOne], plan.opensAt, plan.closesAt, plan.input);
@@ -339,10 +342,10 @@ contract OathBook {
             revert NotEligible();
         }
 
-        (uint256 rateSum, uint32 count) =
-            hook == address(0) ? (uint256(0), uint32(0)) : IPoolObservations(hook).observations(id);
+        (uint256 poolAverage, bool recorded) =
+            hook == address(0) ? (uint256(0), false) : IWindowAverage(hook).windowAverage(id, plan.zeroForOne);
         Outcome outcome = OathBookLogic.outcome(
-            referenceFeed, plan, referenceGracePeriod, entry.filledInput, rateSum, count
+            referenceFeed, plan, referenceGracePeriod, entry.filledInput, poolAverage, recorded
         );
         outcomes[id] = outcome;
         flows[plan.poolId][plan.zeroForOne].remaining -= plan.input - entry.filledInput;
