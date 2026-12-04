@@ -1,0 +1,15 @@
+{
+  "name": "oathbook-agents.eth",
+  "poolManager": "0xE03A1074c86CFeDd5C142C4F04F1a1536e203543",
+  "resolver": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+  "book": "0x23115f5a7b20697595eddd5d2e2ffff2ee34576e",
+  "router": "0x5b1b14a756854764ba408b6a74db4cccd1c1f232",
+  "usd": "0x21e7ab57c431bb307240a1c98ad00c1b2e3f2748",
+  "weth": "0x4bd32f03171c7f8abcb3465ee1cc63f696694f56",
+  "lpContract": "0x039ea9958ec918710848d0a616df441130ec7b7f",
+  "publish": "0x85140513dc0c53e37883535ea8a1816f45d30bb4f37861c803146f1d8ad925a9",
+  "commit": "0x4edbc71b039da6933238564d71193e416b7da7b8310d18aae335d0aed837a576",
+  "lp": "0x2bd972db5cd0d192d3cf8a64286ec9e7a4c21a3a564ef2213a0f99c76ab65901",
+  "swap": "0xa160ad6e4bef52aea6725f309b565ed1a2b5f5bf22b8c60d11c57b03ad74cbeb",
+  "settle": "0x027bc7d700cde5c86ef5ae4518c9eb2f1442969d239184ec3b04f59a6c9a7748"
+}

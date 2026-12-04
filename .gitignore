@@ -8,3 +8,5 @@ out/
 cache/
 broadcast/
 coverage/
+agent-p5.local.json
+lp-p5.local.json

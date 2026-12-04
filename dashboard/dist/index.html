@@ -12,12 +12,17 @@
 <main>
   <section id="replay" data-enter>
     <div class="eyebrow">TRADE REPLAY</div>
-    <h1>A trade made<br>in advance.</h1>
+    <h1>Watch a trade unfold.</h1>
     <p id="trade-summary" role="status">Loading verified transaction evidence…</p>
     <div class="terminal">
       <div class="terminal-head"><span id="name">Agent</span><span id="mode">Loading</span></div>
       <div id="metrics" class="metrics"></div>
-      <ol id="timeline" aria-label="Verified transaction sequence"></ol>
+      <div id="walkthrough" hidden>
+        <div id="actors" aria-label="Trade participants"></div>
+        <div id="scene" aria-live="polite"><p id="step"></p><h2 id="action"></h2><p id="explanation"></p><strong id="movement"></strong></div>
+        <div id="controls"><button id="back">Back</button><button id="play">Play</button><button id="next">Next</button></div>
+      </div>
+      <details><summary>View verified transaction receipts</summary><ol id="timeline" aria-label="Verified transaction sequence"></ol></details>
       <p class="caption" id="lp-status"></p>
     </div>
   </section>

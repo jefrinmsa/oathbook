@@ -12,6 +12,7 @@
 <p id="lp-config" hidden><label>Dedicated LP public address <input id="lp-owner" placeholder="0x..."></label></p>
 <ol id="steps"></ol>
 <button id="next"></button>
+<button id="export-state" type="button" hidden>Download deployment state</button>
 <pre id="status" role="status">Ready.</pre>
 <script>
   const prototype5 = new URLSearchParams(location.search).get('profile') === 'p5';
@@ -29,7 +30,6 @@
     steps.push(['feed','Deploy the scripted reference feed'],['configureSettlement','Configure missed-trade settlement'],
       ['lp','Deploy the reactive LP'],['fundLpUsd','Fund the reactive LP with test USD'],
       ['fundLpWeth','Fund the reactive LP with test WETH'],['seedLp','Seed the LP position']);
-    document.querySelector('#lp-config').hidden = false;
     document.querySelector('main p, h1 + p').textContent =
       'Prototype 5 setup. Use the owner account through settlement configuration. The dedicated LP wallet deploys and seeds its position, and the owner funds it with test tokens.';
   }
@@ -41,6 +41,15 @@
   const button = document.querySelector('#next');
   const list = document.querySelector('#steps');
   const status = document.querySelector('#status');
+  const exportButton = document.querySelector('#export-state');
+  exportButton.onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'oathbook-p5-deployment.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   function render() {
     list.replaceChildren(...steps.map(([key, label]) => {
       const item = document.createElement('li');
@@ -48,6 +57,8 @@
       return item;
     }));
     const upcoming = steps.find(([key]) => !state[key]);
+    document.querySelector('#lp-config').hidden = !prototype5 || !state.configureSettlement;
+    exportButton.hidden = !prototype5 || !!upcoming;
     button.disabled = !upcoming;
     button.textContent = upcoming ? upcoming[1] : (prototype5 ? 'Public stack ready for runners' : 'Prototype trade complete');
   }
@@ -56,7 +67,13 @@
     button.disabled = true;
     try {
       if (!window.ethereum) throw new Error('Open this page in the browser with MetaMask.');
-      if (prototype5 && ['lp','seedLp'].includes(stage)) state.lpOwner = lpOwner.value.trim();
+      if (prototype5 && stage === 'lp' && !state.pending) {
+        const address = lpOwner.value.trim();
+        if (!/^0x[0-9a-f]{40}$/i.test(address)) throw new Error('Enter the dedicated LP wallet’s public address.');
+        const separateWallets = ['0x571d2b2d3568b9d25c629c0c223a15fec31b9756', '0x598cf78919b91d8a9a67e67206ac430769190ee9'];
+        if (separateWallets.includes(address.toLowerCase())) throw new Error('Use a separate LP wallet. The owner and treasury agent already have their own accounts.');
+        state.lpOwner = address;
+      }
       const options = new URLSearchParams({ ...state, stage });
       let pending = state.pending;
       if (!pending) {
@@ -74,6 +91,7 @@
         const hash = await ethereum.request({ method: 'eth_sendTransaction', params: [request] });
         state.pending = pending = { hash, predictedHook, tradeWindow };
         localStorage.setItem(storage, JSON.stringify(state));
+        lpOwner.disabled = true;
       }
       for (let attempts = 0; attempts < 60; attempts++) {
         status.textContent = 'Awaiting confirmation: ' + pending.hash;

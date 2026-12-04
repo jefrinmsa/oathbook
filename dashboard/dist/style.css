@@ -7,3 +7,14 @@ section{padding:clamp(45px,7vw,98px) 0;border-bottom:1px solid var(--line)}secti
 ol{list-style:none;padding:0;margin:6px 0}li{display:grid;grid-template-columns:1fr auto auto;gap:16px;padding:9px 0;border-top:1px solid var(--line);align-items:center}li a{font-size:13px}.caption{margin:.8rem 0 0}.source{overflow-wrap:anywhere}.price{font-size:clamp(30px,6vw,64px);line-height:1.1;margin:20px 0;letter-spacing:-.045em}
 .chart-row{display:grid;grid-template-columns:minmax(118px,1fr) 2fr 73px;gap:10px;align-items:center;margin:14px 0;font-size:13px}.track{height:10px;background:#343c33}.bar{height:100%;width:var(--amount);background:var(--lime)}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;padding:10px 4px;border-top:1px solid var(--line)}th:first-child,td:first-child{text-align:left}.loss{color:#ffc09d}.gain{color:var(--lime)}button{border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 10px;font:inherit;cursor:pointer}button:hover{border-color:var(--lime)}:focus-visible{outline:2px solid var(--lime);outline-offset:4px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [data-enter]{animation:enter .5s ease-out both}@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media(max-width:560px){header,main,footer{width:calc(100% - 34px)}nav{display:none}.timeline-time{grid-column:1;grid-row:2}li{grid-template-columns:1fr auto;gap:2px 8px}.metrics span{font-size:11px}.chart-row{grid-template-columns:1.2fr 1fr 60px}table{font-size:12px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}[data-enter]{animation:none}}
+#actors{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin:1rem 0}
+#actors strong{background:#ddff9c;color:#142013;border-radius:.4rem;padding:.5rem .8rem}
+.transfer{display:inline-block;animation:transfer .55s ease-out}
+@keyframes transfer{from{transform:translateX(-8px);opacity:.3}to{transform:translateX(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.transfer{animation:none}}
+#scene{min-height:12rem;border-block:1px solid #728073;padding:1rem 0}
+#scene h2{font-size:clamp(1.55rem,4vw,2.5rem);margin:.35rem 0}
+#scene p{margin:.35rem 0 .85rem}
+#controls{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
+#controls button{padding:.5rem .9rem}
+summary{cursor:pointer;padding:.75rem 0}

@@ -23,7 +23,7 @@ Oathbook lets a treasury agent publish a future trade plan through ENS, back it 
 
 **ENSv2.** A live Sepolia agent name publishes the plan with scoped edit permissions. The LP discovers the plan by name and verifies its bonded commitment before acting.
 
-**Uniswap v4.** The hook will distinguish an ordinary swap from an eligible committed swap and record the fill for settlement. Contract and exact line links, transaction evidence, and the live demo URL will be added after deployment.
+**Uniswap v4.** The hook [selects the swap fee](src/OathHook.sol#L30) and [records the fill](src/OathHook.sol#L49). The bond book [verifies the ENS plan and locks the bond](src/OathBook.sol#L139) and [settles the commitment](src/OathBook.sol#L181). The reactive LP [verifies the bonded announcement before repositioning](src/ReactiveLiquidity.sol#L55). See the [Prototype 1 Sepolia receipts](docs/prototype-1.md) for a completed bonded swap and refund. The public Prototype 5 demo is pending.
 
 The core uses a labelled team-operated reference feed and test tokens. Comparative results will describe the simulated scenarios and their limits.
 

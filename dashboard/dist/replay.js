@@ -33,7 +33,8 @@ const labels = { publish:'ENS plan published', commit:'Bond posted', lp:'LP prep
 function render(r) {
   $('name').textContent = r.name;
   $('mode').textContent = r.mode;
-  $('trade-summary').textContent = 'The agent announced a swap, posted a bond, and settled after the trading window closed.';
+  $('trade-summary').textContent = 'Play a verified Sepolia trade in under 20 seconds, or step through it at your own pace.';
+  showWalkthrough(r);
   $('lp-status').textContent = r.timeline.some(row=>row.step==='lp') ? 'LP repositioning confirmed before the swap window.' :
     'This trade used manually seeded liquidity. The reactive LP comparison below is simulated.';
   $('metrics').replaceChildren(...[
@@ -48,6 +49,47 @@ function render(r) {
     item.append(node('strong',labels[step]),node('span',ts(timestamp),'timeline-time'),link);
     return item;
   }));
+}
+function showWalkthrough(r) {
+  const stages = {
+    publish: ['Announce the trade', 'The treasury agent publishes the amount, minimum output, and trading window under its ENS name.', 'Treasury agent', 'ENS', r.input+' test USD planned · minimum '+r.minimum+' test WETH'],
+    commit: ['Lock a deposit', 'The agent puts up a deposit to back its promise. Oathbook holds it until settlement.', 'Treasury agent', 'Bond vault', r.bond+' test USD locked'],
+    lp: ['Prepare liquidity', 'The liquidity bot reads the ENS plan, checks the deposit, and moves its liquidity closer to the pool price before the window opens.', 'Liquidity bot', 'Uniswap pool', 'Liquidity repositioned before the trade'],
+    swap: ['Execute the swap', 'The agent trades through the pool during the window. The hook applies the fee for the committed trade.', 'Treasury agent', 'Uniswap pool', r.input+' test USD in · '+Number(r.output).toFixed(4)+' test WETH out · '+r.fee+' bps'],
+    settle: ['Return the deposit', 'After the window closes, Oathbook settles the commitment and refunds the deposit because the swap was completed.', 'Bond vault', 'Treasury agent', r.bond+' test USD returned'],
+  };
+  let index = 0;
+  let clock;
+  const last = r.timeline.length - 1;
+  function stop() {
+    clearInterval(clock);
+    clock = undefined;
+    $('play').textContent = 'Play';
+  }
+  function show() {
+    const [title, explanation, from, to, movement] = stages[r.timeline[index].step];
+    $('step').textContent = 'Step '+(index+1)+' of '+r.timeline.length;
+    $('action').textContent = title;
+    $('explanation').textContent = explanation;
+    $('movement').textContent = movement;
+    $('actors').replaceChildren(node('strong',from),node('span','→','transfer'),node('strong',to));
+    $('back').disabled = index === 0;
+    $('next').disabled = index === last;
+  }
+  $('back').onclick = () => { stop(); index--; show(); };
+  $('next').onclick = () => { stop(); index++; show(); };
+  $('play').onclick = () => {
+    if (clock) return stop();
+    if (index === last) { index = 0; show(); }
+    $('play').textContent = 'Pause';
+    clock = setInterval(() => {
+      index++;
+      show();
+      if (index === last) stop();
+    }, 4500);
+  };
+  $('walkthrough').hidden = false;
+  show();
 }
 async function refresh() {
   $('refresh').disabled=true;

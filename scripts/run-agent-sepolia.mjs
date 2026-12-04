@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { createPublicClient, createWalletClient, decodeAbiParameters, encodeAbiParameters, http, isAddressEqual,
+import { createPublicClient, createWalletClient, decodeAbiParameters, encodeAbiParameters, http, isAddressEqual, parseEventLogs,
   keccak256, parseAbi, parseAbiParameters, parseUnits } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { sepolia } from 'viem/chains';
@@ -7,7 +7,7 @@ import { prepareTrade } from './trade-steps.mjs';
 import { runTreasury } from './treasury-agent.mjs';
 
 async function main() {
-  const [configPath, requestedInput, requestedMinimum, mode] = process.argv.slice(2);
+  const [configPath, requestedInput, requestedMinimum, mode, commitmentHash] = process.argv.slice(2);
   if (!configPath || !requestedInput || !requestedMinimum || !['--broadcast', '--check'].includes(mode)) {
     throw new Error('Usage: npm run agent:sepolia -- <owner-policy.json> <input> <minimum-output> --check|--broadcast');
   }
@@ -57,6 +57,35 @@ async function main() {
     client: publicClient, agent, name, bookArtifact, routerArtifact, ...options,
   });
   const checkComplete = Symbol('check complete');
+  let recovery;
+  if (commitmentHash) {
+    if (!/^0x[0-9a-f]{64}$/i.test(commitmentHash)) throw new Error('Expected the original commitment transaction hash.');
+    const universalResolverAddress = '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe';
+    const [receipt, record, block, latest, pending] = await Promise.all([
+      publicClient.getTransactionReceipt({ hash: commitmentHash }),
+      publicClient.getEnsText({ name, key: 'oath.plan', universalResolverAddress }),
+      publicClient.getBlock(),
+      publicClient.getTransactionCount({ address: agent }),
+      publicClient.getTransactionCount({ address: agent, blockTag: 'pending' }),
+    ]);
+    if (pending !== latest) throw new Error('Wait for the pending treasury transaction before resuming.');
+    if (!record || receipt.status !== 'success') throw new Error('Original commitment or ENS record is unavailable.');
+    const [plan] = decodeAbiParameters(parseAbiParameters('(address trader,bytes32 poolId,bool zeroForOne,uint128 input,uint128 minOutput,uint64 opensAt,uint64 closesAt,uint256 nonce)'), record);
+    const read = (functionName, args) => publicClient.readContract({ address: book, abi: bookArtifact.abi, functionName, args });
+    const id = await read('planId', [plan]);
+    const matchingCommit = parseEventLogs({ abi: bookArtifact.abi, eventName: 'Committed', logs: receipt.logs })
+      .some(log => isAddressEqual(log.address, book) && log.args.id === id && isAddressEqual(log.args.trader, agent));
+    if (!matchingCommit || plan.poolId !== poolId || plan.input !== input || plan.minOutput !== minOutput) {
+      throw new Error('Current ENS plan does not match the original commitment and owner policy.');
+    }
+    const [bond, filled, refunded] = await read('commitments', [id]);
+    if (refunded || !bond) throw new Error('This commitment is already closed or has no active bond.');
+    const iso = timestamp => new Date(Number(timestamp) * 1000).toISOString();
+    recovery = { record, swap: !filled && block.timestamp < plan.closesAt,
+      window: { opensAt: iso(plan.opensAt), closesAt: iso(plan.closesAt) } };
+    console.log('Original commitment verified.', recovery.swap ? 'Next step: swap.' : 'Next step: settlement.');
+    if (mode === '--check') return;
+  }
   let wallet = { account: { address: agent }, sendTransaction() { throw Error('check mode'); } };
   if (mode === '--broadcast' && forkTest) {
     await publicClient.request({ method: 'anvil_impersonateAccount', params: [agent] });
@@ -67,7 +96,7 @@ async function main() {
     wallet = createWalletClient({ account: privateKeyToAccount(key), chain: sepolia, transport });
   }
   try {
-    await runTreasury({ client, wallet, policy, input, minOutput,
+    await runTreasury({ client, wallet, policy, input, minOutput, recovery,
       prepare: async (stage, options) => {
         const tx = await prepare(stage, options);
         if (mode === '--check') {

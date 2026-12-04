@@ -9,10 +9,21 @@ try {
   for (const width of [1440,1024,768,390]) {
     const page=await browser.newPage({viewport:{width,height:900}});
     await page.goto(base);
-    await page.getByText('9.8863 WETH',{exact:true}).waitFor();
-    assert.equal(await page.locator('#timeline li').count(),4);
+    await page.getByText('9.9519 WETH',{exact:true}).waitFor();
+    assert.equal(await page.locator('details').getAttribute('open'),null);
+    await page.getByRole('heading',{name:'Announce the trade'}).waitFor();
+    for (const title of ['Lock a deposit','Prepare liquidity','Execute the swap','Return the deposit']) {
+      await page.getByRole('button',{name:'Next',exact:true}).click();
+      await page.getByRole('heading',{name:title}).waitFor();
+    }
+    assert.equal(await page.getByRole('button',{name:'Next',exact:true}).isDisabled(),true);
+    await page.getByRole('button',{name:'Play',exact:true}).click();
+    await page.getByRole('heading',{name:'Announce the trade'}).waitFor();
+    await page.getByRole('button',{name:'Pause',exact:true}).click();
+    await page.getByText('View verified transaction receipts',{exact:true}).click();
+    assert.equal(await page.locator('#timeline li').count(),5);
     assert.equal(await page.getByRole('link',{name:'View Committed swap receipt'}).getAttribute('href'),
-      'https://sepolia.etherscan.io/tx/0x32f6c117737f8b01d664b1bc671796c6b47d528a7483ffb63fdea6a03c2705bd');
+      'https://sepolia.etherscan.io/tx/0xa160ad6e4bef52aea6725f309b565ed1a2b5f5bf22b8c60d11c57b03ad74cbeb');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
     if(width===390) {
       await page.locator('#price').getByText(/\$|Live price unavailable/).waitFor().catch(async()=>{
@@ -34,7 +45,7 @@ try {
       await page.route('https://ethereum-sepolia-rpc.publicnode.com/',route=>route.abort());
       await page.getByRole('button',{name:'Refresh reads'}).click();
       await page.getByText('Live price unavailable',{exact:true}).waitFor();
-      assert.equal(await page.locator('#timeline li').count(),4);
+      assert.equal(await page.locator('#timeline li').count(),5);
     }
     await page.close();
     console.log(width+'px verified');

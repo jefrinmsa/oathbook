@@ -47,6 +47,7 @@ async function main() {
   }
   const universalResolverAddress = '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe';
   const readBook = (functionName, args) => client.readContract({ address: book, abi: bookAbi, functionName, args });
+  if (wallet) console.log('Watching Sepolia for a bonded announcement for', name);
   for (;;) {
     const [value, trader, block] = await Promise.all([
       client.getEnsText({ name, key: 'oath.plan', universalResolverAddress }),

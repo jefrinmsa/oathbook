@@ -3,7 +3,7 @@ import { isAddressEqual } from 'viem';
 const stages = ['publish', 'approveBond', 'commit', 'approveSwap', 'swap', 'settle'];
 const boundary = { swap: 'opensAt', settle: 'closesAt' };
 
-export async function runTreasury({ client, wallet, policy, input, minOutput, prepare, wait, report = () => {} }) {
+export async function runTreasury({ client, wallet, policy, input, minOutput, prepare, wait, recovery, report = () => {} }) {
   const { agent, poolId, maxInput, maxReserved, minOutputNumerator, minOutputDenominator,
     maxGasPerTransaction, maxFeePerGas, maxTotalGasCost } = policy;
   const cap = maxGasPerTransaction * maxFeePerGas;
@@ -14,16 +14,17 @@ export async function runTreasury({ client, wallet, policy, input, minOutput, pr
   if (!isAddressEqual(wallet.account.address, agent)) throw new Error('Signer does not match the agent policy.');
   const { activePool, bond, available, nativeBalance } = await client.readPolicyState();
   if (activePool !== poolId) throw new Error('Trade pool is outside the owner policy.');
-  if (input + bond > maxReserved || available < input + bond) {
+  if (input + bond > maxReserved || available < (recovery ? (recovery.swap ? input : 0n) : input + bond)) {
     throw new Error('Input plus bond exceeds the owner budget or available balance.');
   }
   const reserve = cap * BigInt(stages.length);
   if (reserve > maxTotalGasCost || nativeBalance < reserve) throw new Error('Gas reserve exceeds the owner budget or available balance.');
 
-  let expectedRecord;
-  let window;
+  let expectedRecord = recovery?.record;
+  let window = recovery?.window;
   const receipts = {};
-  for (const stage of stages) {
+  const remaining = recovery ? (recovery.swap ? ['swap', 'settle'] : ['settle']) : stages;
+  for (const stage of remaining) {
     if (boundary[stage]) await wait(window[boundary[stage]]);
     const step = await prepare(stage, { input, minOutput, expectedRecord });
     if (!isAddressEqual(step.from, agent)) throw new Error('Prepared transaction has an unexpected signer.');
