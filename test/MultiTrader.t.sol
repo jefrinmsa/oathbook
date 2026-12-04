@@ -5,6 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {OathBook, IPlanResolver, IPlanRecords} from "../src/OathBook.sol";
 import {JudgePlanPublisher, IJudgePlanResolver} from "../src/JudgePlanPublisher.sol";
+import {ScriptedReferenceFeed} from "../src/ScriptedReferenceFeed.sol";
 
 contract JudgePublisherResolverFixture is IJudgePlanResolver {
     string public value;
@@ -69,6 +70,11 @@ contract MultiTraderTest is Test {
         BondTokenFixture token = new BondTokenFixture(alice, bob);
         OathBook book = new OathBook(token, 1 ether, 60, records, aliceNode, hex"05616c69636500");
         book.configureHook(address(this));
+        ScriptedReferenceFeed feed = new ScriptedReferenceFeed(address(this));
+        book.configureSettlement(feed, address(this), 15 minutes);
+        book.configurePool(keccak256("pool"), true);
+        feed.publish(keccak256("pool"), true, uint64(block.timestamp), 1 ether);
+        uint256 fee = 5 ether * 2 / 10_000;
         records.setWallet(aliceNode, alice);
         records.setWallet(bobNode, bob);
 
@@ -86,27 +92,28 @@ contract MultiTraderTest is Test {
 
         vm.startPrank(alice);
         records.publish(aliceNode, book.publishedPlan(first));
-        token.approve(address(book), 1 ether);
+        token.approve(address(book), 1 ether + fee);
         bytes32 firstId = book.commit(first);
         vm.stopPrank();
         vm.startPrank(bob);
-        vm.expectRevert(OathBook.InvalidPlan.selector);
+        vm.expectRevert(OathBook.NotAnnounced.selector);
         book.commit(second);
         records.publish(bobNode, book.publishedPlan(second));
-        token.approve(address(book), 1 ether);
+        token.approve(address(book), 1 ether + fee);
         bytes32 secondId = book.commit(second);
         vm.stopPrank();
         assertNotEq(firstId, secondId);
-        assertEq(token.balanceOf(address(book)), 2 ether);
+        assertEq(token.balanceOf(address(book)), 2 ether + 2 * fee);
         vm.warp(first.opensAt);
         book.recordFill(first, 5 ether, 4 ether);
         book.recordFill(second, 5 ether, 4 ether);
         vm.warp(first.closesAt);
         book.settle(first);
-        assertEq(token.balanceOf(alice), 10 ether);
-        assertEq(token.balanceOf(bob), 9 ether);
+        assertEq(token.balanceOf(alice), 10 ether - fee);
+        assertEq(token.balanceOf(bob), 9 ether - fee);
         book.settle(second);
-        assertEq(token.balanceOf(bob), 10 ether);
-        assertEq(token.balanceOf(address(book)), 0);
+        assertEq(token.balanceOf(bob), 10 ether - fee);
+        assertEq(token.balanceOf(address(book)), 2 * fee);
+        assertEq(book.pendingPayout(keccak256("pool")), 2 * fee);
     }
 }

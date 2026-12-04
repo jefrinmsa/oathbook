@@ -54,7 +54,7 @@ contract ReactiveLiquidity is IUnlockCallback {
 
     function react(OathBook.Plan calldata plan, uint128 amount) external onlyOwner {
         bytes32 id = book.planId(plan);
-        (uint128 bond,,) = book.commitments(id);
+        uint128 bond = book.bondOf(id);
         if (
             amount == 0 || liquidity == 0 || prepared[id] || bond == 0 || block.timestamp >= plan.opensAt
                 || plan.poolId != PoolId.unwrap(PoolIdLibrary.toId(poolKey))

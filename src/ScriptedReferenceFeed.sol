@@ -2,6 +2,8 @@
 pragma solidity ^0.8.26;
 
 /// @notice Team-operated test feed. Quotes are immutable once published.
+/// @dev Stands in for an outside price source (production would use Chainlink). Each quote is keyed by the
+///      time it describes, so settlement and markouts read a fixed key that no caller can choose.
 contract ScriptedReferenceFeed {
     struct Quote {
         uint128 outputPerInput;
@@ -14,6 +16,8 @@ contract ScriptedReferenceFeed {
     address public immutable publisher;
     uint256 public constant SCALE = 1e18;
     mapping(bytes32 => mapping(bool => mapping(uint64 => Quote))) public quotes;
+    /// @notice Time of the newest observation per pool and direction.
+    mapping(bytes32 => mapping(bool => uint64)) public latestObservedAt;
 
     event QuotePublished(bytes32 indexed poolId, bool indexed zeroForOne, uint64 indexed observedAt, uint128 rate);
 
@@ -31,6 +35,13 @@ contract ScriptedReferenceFeed {
         }
         quote.outputPerInput = rate;
         quote.publishedAt = uint64(block.timestamp);
+        if (observedAt > latestObservedAt[poolId][zeroForOne]) latestObservedAt[poolId][zeroForOne] = observedAt;
         emit QuotePublished(poolId, zeroForOne, observedAt, rate);
+    }
+
+    /// @notice Newest reference rate R for a pool and direction, with the time it describes.
+    function latest(bytes32 poolId, bool zeroForOne) external view returns (uint128 rate, uint64 observedAt) {
+        observedAt = latestObservedAt[poolId][zeroForOne];
+        rate = quotes[poolId][zeroForOne][observedAt].outputPerInput;
     }
 }
