@@ -80,6 +80,9 @@ contract CheckInRulesTest is OathbookCase {
     function testBondScalesWithSizeAndFeeIsQueuedForLps() public {
         OathBook.Plan memory p = _newPlan(100 ether, 90 ether, 13);
         uint256 before = book.bondToken().balanceOf(trader);
+        (uint256 quotedBond, uint256 quotedFee) = book.checkInCost(p);
+        assertEq(quotedBond, 2 ether);
+        assertEq(quotedFee, 0.02 ether);
         bytes32 id = _commitPlan(p);
         assertEq(book.bondOf(id), 2 ether);
         assertEq(before - book.bondToken().balanceOf(trader), 2 ether + 0.02 ether);

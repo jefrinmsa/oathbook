@@ -10,7 +10,7 @@
     "hook": "0x78542bbe564d20020dfe884dfa9441a011b580c0"
   },
   "maxInput": "10",
-  "maxReserved": "11",
+  "maxReserved": "11.01",
   "minOutputNumerator": "9",
   "minOutputDenominator": "10",
   "maxGasPerTransaction": "800000",

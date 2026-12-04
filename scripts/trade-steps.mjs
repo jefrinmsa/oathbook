@@ -8,6 +8,23 @@ const publisherAbi = parseAbi(['function publish(string plan)']);
 const planType = parseAbiParameters('(address trader,bytes32 poolId,bool zeroForOne,uint128 input,uint128 minOutput,uint64 opensAt,uint64 closesAt,uint256 nonce)');
 const tradeStages = new Set(['publish', 'approveBond', 'commit', 'approveSwap', 'swap', 'settle']);
 
+const depositAbi = parseAbi([
+  'function checkInCost((address trader,bytes32 poolId,bool zeroForOne,uint128 input,uint128 minOutput,uint64 opensAt,uint64 closesAt,uint256 nonce) plan) view returns (uint256 bond,uint256 fee)',
+  'function bondAmount() view returns (uint128)',
+]);
+
+/** Bond plus check-in fee for a v2 book; the fixed bond for a prototype (v1) book without checkInCost. */
+export async function checkInDeposit(client, book, plan) {
+  try {
+    const [bond, fee] = await client.readContract({ address: book, abi: depositAbi, functionName: 'checkInCost', args: [plan] });
+    return bond + fee;
+  } catch (error) {
+    const reason = error.shortMessage || error.message || '';
+    if (/ReferenceStale|UnknownPool/.test(reason)) throw new Error(`Check-in is not possible yet: ${reason}`);
+    return client.readContract({ address: book, abi: depositAbi, functionName: 'bondAmount' });
+  }
+}
+
 export function selectTradeWindow(timestamp, notice, requestedWindow) {
   if (!requestedWindow) {
     const opensAt = timestamp + notice + 15n * 60n;
@@ -70,7 +87,7 @@ export async function prepareTrade(stage, addresses, context) {
         await read('publishedPlan', [plan]) !== record) {
       throw new Error('ENS contains a plan for a different agent or pool.');
     }
-    if (stage === 'approveBond') tx = write(bondToken, erc20, 'approve', [book, bond]);
+    if (stage === 'approveBond') tx = write(bondToken, erc20, 'approve', [book, await checkInDeposit(client, book, plan)]);
     if (stage === 'commit') {
       if (plan.opensAt < block.timestamp + notice) throw new Error('The commitment deadline passed. Republish the plan before committing.');
       tx = write(book, bookArtifact.abi, 'commit', [plan]);

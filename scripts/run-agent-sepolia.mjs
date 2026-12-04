@@ -50,7 +50,14 @@ async function main() {
           !isAddressEqual(configuredManager, '0xE03A1074c86CFeDd5C142C4F04F1a1536e203543')) {
         throw new Error('Deployment does not match the approved bond token, hook, and Sepolia PoolManager.');
       }
-      return { activePool: poolId, bond, available, nativeBalance };
+      // v2 books size the bond (2% of value, prototype minimum) and add a non-refundable check-in fee.
+      let reserved = bond;
+      try {
+        const [, feeBps, bondBps] = await readBook('rules');
+        const scaled = (input * BigInt(bondBps)) / 10_000n;
+        reserved = (scaled > bond ? scaled : bond) + (input * BigInt(feeBps)) / 10_000n;
+      } catch {}
+      return { activePool: poolId, bond: reserved, available, nativeBalance };
     },
   };
   const prepare = (stage, options) => prepareTrade(stage, addresses, {
@@ -78,7 +85,8 @@ async function main() {
     if (!matchingCommit || plan.poolId !== poolId || plan.input !== input || plan.minOutput !== minOutput) {
       throw new Error('Current ENS plan does not match the original commitment and owner policy.');
     }
-    const [bond, filled, refunded] = await read('commitments', [id]);
+    const [bond, filled, refunded] = await publicClient.readContract({ address: book, functionName: 'commitments', args: [id],
+      abi: parseAbi(['function commitments(bytes32) view returns(uint128 bond,bool filled,bool refunded)']) });
     if (refunded || !bond) throw new Error('This commitment is already closed or has no active bond.');
     const iso = timestamp => new Date(Number(timestamp) * 1000).toISOString();
     recovery = { record, swap: !filled && block.timestamp < plan.closesAt,

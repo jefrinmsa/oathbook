@@ -5,7 +5,7 @@ import {
 } from 'viem';
 import { namehash, packetToBytes } from 'viem/ens';
 import { sepolia } from 'viem/chains';
-import { selectTradeWindow } from './trade-steps.mjs';
+import { checkInDeposit, selectTradeWindow } from './trade-steps.mjs';
 
 const name = 'judge.oathbook-agents.eth';
 const trader = '0x7a7054498711e0E821C7DD8382F558Ea25671f81';
@@ -171,13 +171,13 @@ export async function judgeLive(params) {
     data=encodeFunctionData({abi,functionName:'publish',args:[record]});
   } else if (action==='approve') {
     to=usd;
-    data=encodeFunctionData({abi,functionName:'approve',args:[book,bond]});
+    data=encodeFunctionData({abi,functionName:'approve',args:[book,await checkInDeposit(client,book,plan)]});
   } else if (action==='bond') {
     const [current,allowance]=await Promise.all([
       client.getEnsText({name,key:'oath.plan',universalResolverAddress}),read(usd,'allowance',[trader,book]),
     ]);
     if (current!==record) throw Error('Publish these exact terms before posting the bond.');
-    if (allowance<bond) return {approvalRequired:true};
+    if (allowance<await checkInDeposit(client,book,plan)) return {approvalRequired:true};
     to=book;
     data=encodeFunctionData({abi:commitAbi,functionName:'commit',args:[plan]});
   } else if (action==='swapApproval') {

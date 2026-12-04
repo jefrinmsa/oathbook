@@ -265,6 +265,16 @@ contract OathBook {
 
     // ---------------------------------------------------------------- check-in
 
+    /// @notice Bond and non-refundable check-in fee for a plan at the current reference price.
+    function checkInCost(Plan calldata plan) external view returns (uint256 bond, uint256 fee) {
+        if (bondSide[plan.poolId] == 0) revert UnknownPool();
+        Rules memory r = rules;
+        uint128 refRate = _freshReference(plan.poolId, plan.zeroForOne, r.referenceMaxAge);
+        uint256 value = _value(plan.poolId, plan.zeroForOne, plan.input, refRate);
+        bond = Math.max(bondAmount, value * r.bondBps / 10_000);
+        fee = value * r.checkInFeeBps / 10_000;
+    }
+
     /// @notice Checks in a plan already published in ENS, posting the bond and the check-in fee.
     function commit(Plan calldata plan) external returns (bytes32 id) {
         if (

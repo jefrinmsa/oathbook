@@ -21,6 +21,8 @@ const manager = '0xE03A1074c86CFeDd5C142C4F04F1a1536e203543';
 const resolver = await client.getEnsResolver({name,universalResolverAddress:'0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe'});
 await client.request({method:'anvil_impersonateAccount',params:[owner]});
 await client.request({method:'anvil_impersonateAccount',params:[agent]});
+// Fork-only gas top-up so the rehearsal does not depend on the live wallets' Sepolia balances.
+for (const account of [owner,agent]) await client.request({method:'anvil_setBalance',params:[account,'0x56BC75E2D63100000']});
 const ownerWallet = createWalletClient({account:owner,chain:sepolia,transport});
 const agentWallet = createWalletClient({account:agent,chain:sepolia,transport});
 const artifact = async (contract, file = contract) =>
@@ -65,6 +67,10 @@ const key={currency0,currency1,fee:0x800000,tickSpacing:60,hooks:hook};
 const poolId=keccak256(encodeAbiParameters(parseAbiParameters('address,address,uint24,int24,address'),
   [currency0,currency1,key.fee,key.tickSpacing,hook]));
 await tx(ownerWallet,{address:manager,abi:parseAbi(['function initialize((address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) key,uint160 sqrtPriceX96) returns(int24)'])},'initialize',[key,1n<<96n]);
+// v2 book: register the pool and publish the outside reference price (1:1) before check-in.
+await tx(ownerWallet,book,'configurePool',[poolId,BigInt(currency0)===BigInt(usd.address)]);
+const observedAt=(await client.getBlock()).timestamp;
+for (const direction of [true,false]) await tx(ownerWallet,feed,'publish',[poolId,direction,observedAt,10n**18n]);
 const lp=await deploy('ReactiveLiquidity',[manager,book.address,key]);
 for(const token of [usd,weth]) await tx(agentWallet,token,'transfer',[lp.address,50n*10n**18n]);
 await tx(ownerWallet,lp,'seed',[1000n*10n**18n]);
