@@ -36,12 +36,12 @@ contract OathHook {
         uint24 fee = ORDINARY_FEE;
         if (data.length != 0) {
             if (sender != router) revert InvalidSwap();
-            OathBook.Plan memory plan = abi.decode(data, (OathBook.Plan));
+            (OathBook.Plan memory plan, bool ordinaryFee) = abi.decode(data, (OathBook.Plan, bool));
             if (
                 plan.poolId != PoolId.unwrap(PoolIdLibrary.toId(key)) || plan.zeroForOne != params.zeroForOne
                     || params.amountSpecified != -int256(uint256(plan.input)) || !book.eligible(plan)
             ) revert InvalidSwap();
-            fee = COMMITTED_FEE;
+            if (!ordinaryFee) fee = COMMITTED_FEE;
         }
         return (IHooks.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, fee | LPFeeLibrary.OVERRIDE_FEE_FLAG);
     }

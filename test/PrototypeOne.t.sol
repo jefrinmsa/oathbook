@@ -51,22 +51,22 @@ interface ILiveResolver {
 }
 
 contract PrototypeOneTest is Test {
-    address private trader;
+    address internal trader;
     bool private liveEns;
-    uint160 private constant LOWER_LIMIT = 4295128740;
+    uint160 internal constant LOWER_LIMIT = 4295128740;
     bytes32 private constant NODE = keccak256("treasury");
     address private constant SEPOLIA_AGENT = 0x598Cf78919B91D8A9A67E67206AC430769190EE9;
     address private constant SEPOLIA_RESOLVER = 0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7;
     bytes private constant DNS_NAME = hex"0f6f617468626f6f6b2d6167656e74730365746800";
-    PoolManager private manager;
-    OathBook private book;
-    OathRouter private router;
-    PoolSwapTest private ordinary;
+    PoolManager internal manager;
+    OathBook internal book;
+    OathRouter internal router;
+    PoolSwapTest internal ordinary;
     ScopedResolverFixture private resolver;
-    TestToken private input;
-    TestToken private output;
-    PoolKey private key;
-    OathBook.Plan private plan;
+    TestToken internal input;
+    TestToken internal output;
+    PoolKey internal key;
+    OathBook.Plan internal plan;
 
     function setUp() public {
         if (vm.envOr("OATHBOOK_SEPOLIA_FORK", false)) {
@@ -191,14 +191,14 @@ contract PrototypeOneTest is Test {
         router.swapCommitted(key, plan, LOWER_LIMIT);
     }
 
-    function _commit() private {
+    function _commit() internal {
         vm.startPrank(trader);
         _setText("oath.plan", book.publishedPlan(plan));
         book.commit(plan);
         vm.stopPrank();
     }
 
-    function _setText(string memory textKey, string memory value) private {
+    function _setText(string memory textKey, string memory value) internal {
         if (liveEns) {
             ILiveResolver(SEPOLIA_RESOLVER).setText(DNS_NAME, textKey, value);
         } else {
@@ -206,7 +206,7 @@ contract PrototypeOneTest is Test {
         }
     }
 
-    function _swapFee() private returns (uint24 fee) {
+    function _swapFee() internal returns (uint24 fee) {
         Vm.Log[] memory logs = vm.getRecordedLogs();
         bytes32 signature = keccak256("Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)");
         for (uint256 i; i < logs.length; ++i) {

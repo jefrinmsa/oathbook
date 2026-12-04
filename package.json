@@ -9,7 +9,9 @@
     "verify:swap": "node scripts/verify-swap.mjs",
     "prepare:hook": "node scripts/prepare-hook.mjs",
     "wallet:sepolia": "node scripts/sepolia-wallet.mjs",
-    "agent:sepolia": "node scripts/run-agent-sepolia.mjs"
+    "agent:sepolia": "node scripts/run-agent-sepolia.mjs",
+    "lp:sepolia": "node scripts/run-lp-sepolia.mjs",
+    "compare:lp": "node scripts/forge.mjs test --match-test testPairedLiquidityComparison -vv"
   },
   "devDependencies": {
     "@foundry-rs/anvil": "1.7.1",

@@ -27,9 +27,27 @@ contract OathRouter is IUnlockCallback {
         external
         returns (BalanceDelta)
     {
+        return _swapCommitted(key, plan, priceLimit, false);
+    }
+
+    /// @notice Opt out of the discount while recording the committed fill.
+    function swapCommittedAtOrdinaryFee(PoolKey calldata key, OathBook.Plan calldata plan, uint160 priceLimit)
+        external
+        returns (BalanceDelta)
+    {
+        return _swapCommitted(key, plan, priceLimit, true);
+    }
+
+    function _swapCommitted(PoolKey calldata key, OathBook.Plan calldata plan, uint160 priceLimit, bool ordinaryFee)
+        private
+        returns (BalanceDelta)
+    {
         if (msg.sender != plan.trader) revert Unauthorized();
         SwapParams memory params = SwapParams(plan.zeroForOne, -int256(uint256(plan.input)), priceLimit);
-        return abi.decode(manager.unlock(abi.encode(msg.sender, key, params, abi.encode(plan))), (BalanceDelta));
+        return
+            abi.decode(
+                manager.unlock(abi.encode(msg.sender, key, params, abi.encode(plan, ordinaryFee))), (BalanceDelta)
+            );
     }
 
     function unlockCallback(bytes calldata data) external returns (bytes memory) {
