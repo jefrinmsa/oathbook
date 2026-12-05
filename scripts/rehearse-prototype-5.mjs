@@ -49,11 +49,12 @@ const bookLogic = await deploy('OathBookLogic',[]);
 const book = await deploy('OathBook',[usd.address,10n**18n,3600n,resolver,namehash(name),toHex(packetToBytes(name))],
   'OathBook',{OathBookLogic:bookLogic.address});
 const router = await deploy('OathRouter',[manager]);
-const factory = await deploy('OathHookFactory',[]);
+const hookLogic = await deploy('OathHookLogic',[]);
+const factory = await deploy('OathHookFactory',[],'OathHookFactory',{OathHookLogic:hookLogic.address});
 const feed = await deploy('ScriptedReferenceFeed',[owner]);
 await tx(ownerWallet,book,'configureSettlement',[feed.address,owner,900]);
-const {bytecode} = await artifact('OathHook');
-const initHash = keccak256(concatHex([bytecode.object,encodeAbiParameters(parseAbiParameters('address,address,address'),
+const hookCode = linkedBytecode(await artifact('OathHook'),{OathHookLogic:hookLogic.address});
+const initHash = keccak256(concatHex([hookCode,encodeAbiParameters(parseAbiParameters('address,address,address'),
   [manager,book.address,router.address])]));
 let hook;
 for(let i=0;i<200000;i++){
