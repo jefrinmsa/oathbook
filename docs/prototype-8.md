@@ -34,7 +34,7 @@ GitHub never fired this repository's 10-minute cron in the first nine hours live
 |---|---|---|
 | treasury, payroll, dca | Own subname and wallet | Draft a plan (Claude, or the labelled rule-based fallback), publish it in `oath.plan`, bond it, trade it in the window. Treasury rebalances in both directions and sends half of each trade from its ENSIP-28 consented wallet with a signed slice. DCA trades on the ENS-priced pool B |
 | keeper | Own wallet | Checkpoints windows, records Chainlink rounds, settles (guests included, so nobody needs to click Settle), records markouts, syncs scores and the fleet roll-up to ENS, prunes agents with two unexcused breaks, and pokes queued forfeits out to LPs |
-| arbitrage | Own wallet | Every 2 minutes, trades a pool back to the Chainlink price when it drifts more than 0.4% (normal lane). Each swap is capped at 10 oWETH or 15,000 oUSD and stops exactly at the Chainlink price, which follows a move of about 3.5% per tick |
+| arbitrage | Own wallet | Every 2 minutes, trades a pool back to the Chainlink price when it drifts more than 0.4% (normal lane). Each swap is capped at 10 oWETH or 15,000 oUSD and stops exactly at the Chainlink price, which follows a move of about 3.5% per tick. A trending price drains one token (on 5 December Chainlink fell about 7% and the bot ran out of oWETH, leaving the pools 1-2% high), so before trading it restocks from the bot wallets holding the most, never taking a donor below 10 oWETH or 10,000 oUSD. Every transfer is logged |
 | reactive LP | Own wallet, owns `ReactiveLiquidity` | Repositions before each bonded plan's window on pool A, guests' plans included. Guest windows open at least 5 minutes after the announcement so it has time to react |
 
 ## Guests
@@ -72,6 +72,10 @@ On 5 December, three brand-new testnet wallets used the **public** page in headl
 | C: `guest-8690031f.oathbook-agents.eth` | Bonded, never traded | [0x5deeb009…](https://sepolia.etherscan.io/tx/0x5deeb00911a01ddbb2800cc4dd71ddd1b355489e802bf30432259d1ca2a284d0) | Forfeited, by the keeper bot ([0xfcc9ce5e…](https://sepolia.etherscan.io/tx/0xfcc9ce5e2da03bdc63c59bfea7b3d77572eecdb42b97f053bc273b680bdfd9be)) | Donated to pool A LPs ([0xb809482a…](https://sepolia.etherscan.io/tx/0xb809482ac6091de14b9307eb1eb742b593e7881d8e9e20389ca4b292c5217465)) |
 
 The keeper settled the kept plans about 3 minutes after the 18:40 UTC close. It settled the missed plan from the first Chainlink round after the close, published at 19:22 UTC. Chainlink had not passed the limit, so the bond was forfeited. Each public Commitment panel showed the outcome, why, and where the bond went. A neutral refund needs Chainlink to stay silent for two hours after a close, so it cannot be produced on demand on a live feed; the fork rehearsal covers it.
+
+### Unattended watch
+
+From 19:28 to 20:43 UTC on 5 December, [a read-only monitor](../scripts/bots/monitor.mjs) sampled Chainlink and both pools every minute while nobody touched the market ([evidence](../deployments/live-monitor.json)). At the start, both pools sat 1.1% and 1.8% above Chainlink, because the arbitrage bot had run out of oWETH. The restock fix went live at about 19:34, and both pools were at 0 bps by 19:35. Chainlink then updated twice, each time by about 1%: the pools were back within 40 bps after 1.6 minutes and 2 minutes. Over the watch, 87.8% of samples were within 40 bps. The agents announced and bonded 2 new plans on their own.
 
 ## Run it
 

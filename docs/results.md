@@ -1,10 +1,10 @@
 # Results
 
-Generated 2026-12-05T19:26:25.724Z by `npm run results` ([script](../scripts/results.mjs)). Every number is labelled by its source:
+Generated 2026-12-05T20:45:19.301Z by `npm run results` ([script](../scripts/results.mjs)). Every number is labelled by its source:
 
 - **Controlled**: Foundry runs with the same order, price path and liquidity, with and without Oathbook ([test/Results.t.sol](../test/Results.t.sol), [test/LiquidityComparison.t.sol](../test/LiquidityComparison.t.sol)).
 - **Fork drill**: the published drills on a Sepolia fork, with a labelled scripted reference price.
-- **Live**: the always-on Sepolia market priced by Chainlink, read at block 12277750 (2026-12-05T19:26:00.000Z).
+- **Live**: the always-on Sepolia market priced by Chainlink, read at block 12278095 (2026-12-05T20:45:00.000Z).
 
 ## Summary
 
@@ -20,7 +20,7 @@ Generated 2026-12-05T19:26:25.724Z by `npm run results` ([script](../scripts/res
 | Pre-window drift on an unhooked pool (leakBps) | — | 4.986 | Controlled |
 | Kept plans: execution cost vs Chainlink at each fill (bps) | — | mean 194.64 over 7 plans (range 4.26 to 320.93) | Live |
 | Kept plans: cost vs Chainlink at check-in, incl. market moves (bps) | — | mean 221.8 (range 4.26 to 533.2) | Live |
-| Bonded flow: LP fees + donations - markout cost (oUSD) | — | 0.27 + 3.024 - (-2.499) = 5.793 | Live |
+| Bonded flow: LP fees + donations - markout cost (oUSD) | — | 0.3 + 3.028 - (-2.499) = 5.827 | Live |
 
 Reading the front-run rows: the front-run lane charges a same-direction copy 60 bps instead of 30, and buying back toward the reference pays the normal 30. That costs the front-runner the extra fee on every attempt. When an announced trade moves a thin pool by about 2%, front-running still pays, just less. In a pool about 3x deeper it turns from a small profit into a loss. The surcharge is a fee, not a ban.
 
@@ -50,10 +50,10 @@ Announcing improves the fill (the reactive LP prepares and the Oath lane is chea
 | Tier | Fee saving | Controlled, flat outside price (tokens) | Controlled, with measured leak (tokens) | Live gas at 20 gwei, with leak (USD) | Live gas at 0.01 gwei, with leak (USD) |
 |---|---|---|---|---|---|
 | T0 | 0 bps | never | never | never | never |
-| T1 | 15 bps | 86 | 139 | 66,998 | 33.5 |
-| T2 | 25 bps | 48 | 62 | 29,806 | 14.9 |
+| T1 | 15 bps | 86 | 139 | 66,396 | 33.2 |
+| T2 | 25 bps | 48 | 62 | 29,539 | 14.77 |
 
-S* = extra gas cost / (fee saving - 2 bps check-in - leak). Controlled extra gas: 1,115,096 units. Live commit + settle gas: 2,040,466 units; ETH at $1,315.74 (Chainlink). T0 has no discount, so announcing at T0 always costs money.
+S* = extra gas cost / (fee saving - 2 bps check-in - leak). Controlled extra gas: 1,115,096 units. Live commit + settle gas: 2,024,359 units; ETH at $1,314.3 (Chainlink). T0 has no discount, so announcing at T0 always costs money.
 
 ## Gas and fee per lane
 
@@ -67,8 +67,8 @@ S* = extra gas cost / (fee saving - 2 bps check-in - leak). Controlled extra gas
 | Fork drill v3 | Normal | 3 | 30 bps | 241,546 |
 | Fork drill v3 | Front-run | 2 | 60 bps | 225,900 |
 | Fork drill v3 | Promise-breaker | 1 | 100 bps | 184,766 |
-| Live | Normal | 22 | 30 bps | 321,593 |
-| Live | Oath | 8 | 30 bps | 580,200 |
+| Live | Normal | 28 | 30 bps | 305,632 |
+| Live | Oath | 9 | 30 bps | 562,230 |
 
 Gas is per transaction and includes the router and, for agents, the window checkpoint where it happens in the same call.
 
@@ -110,7 +110,7 @@ Settled bonds only. Scenes that never reach settlement (the tight limit rejected
 
 A cost far above the pool fee means the pool had not yet followed a Chainlink move when the plan filled. Before the always-on loop started (5 December, about 17:10 UTC) the bots ran only when started by hand, and until about 18:15 UTC each arbitrage swap was capped at 3 oWETH, so pools lagged Chainlink by a few percent. The two guest fills at 18:31 came 12 seconds after Chainlink published a 1.5% move, before the next arbitrage run: against Chainlink at check-in they cost about the 30 bps fee. Since about 19:00 UTC arbitrage runs every 2 minutes.
 
-Live market since block 12274600: 10 bonded plans (5 by guests): 7 kept, 3 forfeited, 0 excused, 0 neutral refunds, 0 pending. 7 markouts recorded, mean -212.14 bps. Forfeits and check-in fees donated to LPs: 3.024 oUSD.
+Live market since block 12274600: 12 bonded plans (5 by guests): 7 kept, 3 forfeited, 0 excused, 0 neutral refunds, 2 pending. 7 markouts recorded, mean -212.14 bps. Forfeits and check-in fees donated to LPs: 3.028 oUSD.
 
 ## Assumptions
 

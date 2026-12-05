@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T19:26:25.724Z",
+  "generatedAt": "2026-12-05T20:45:19.301Z",
   "reproduce": "npm run results",
   "assumptions": [
     "Controlled runs value tokens at the scripted reference price (1 output per input) and charge 0.0000001 test tokens per gas unit.",
@@ -91,16 +91,16 @@
         "savingBps": 15,
         "controlledFlat": 85.77661538461538,
         "controlledWithLeak": 139.13690141969812,
-        "l1WithLeakUsd": 66997.64011289708,
-        "l2WithLeakUsd": 33.49882005644854
+        "l1WithLeakUsd": 66396.02898040772,
+        "l2WithLeakUsd": 33.19801449020386
       },
       {
         "tier": "T2",
         "savingBps": 25,
         "controlledFlat": 48.4824347826087,
         "controlledWithLeak": 61.900326294882206,
-        "l1WithLeakUsd": 29806.44057514053,
-        "l2WithLeakUsd": 14.903220287570264
+        "l1WithLeakUsd": 29538.791051371183,
+        "l2WithLeakUsd": 14.769395525685592
       }
     ]
   },
@@ -260,18 +260,18 @@
   },
   "live": {
     "asOf": {
-      "block": 12277750,
-      "time": "2026-12-05T19:26:00.000Z"
+      "block": 12278095,
+      "time": "2026-12-05T20:45:00.000Z"
     },
     "since": {
       "block": 12274600
     },
-    "ethUsd": 1315.74,
-    "chainlinkUpdatedAt": "2026-12-05T19:22:24.000Z",
+    "ethUsd": 1314.3,
+    "chainlinkUpdatedAt": "2026-12-05T20:01:24.000Z",
     "plans": {
-      "total": 10,
+      "total": 12,
       "guests": 5,
-      "Pending": 0,
+      "Pending": 2,
       "Kept": 7,
       "Excused": 0,
       "Forfeited": 3,
@@ -341,32 +341,32 @@
     "lanes": [
       {
         "lane": "Normal",
-        "swaps": 22,
-        "averageGas": 321593,
+        "swaps": 28,
+        "averageGas": 305632,
         "feeBps": [
           30
         ],
-        "feesUsd": 245.8327
+        "feesUsd": 323.3295
       },
       {
         "lane": "Oath",
-        "swaps": 8,
-        "averageGas": 580200,
+        "swaps": 9,
+        "averageGas": 562230,
         "feeBps": [
           30
         ],
-        "feesUsd": 0.27
+        "feesUsd": 0.3
       }
     ],
     "lp": {
-      "oathLaneFeesUsd": 0.27,
-      "allFeesUsd": 246.1027,
-      "donatedUsd": 3.024,
+      "oathLaneFeesUsd": 0.3,
+      "allFeesUsd": 323.6295,
+      "donatedUsd": 3.028,
       "bondedMarkoutCostUsd": -2.499,
-      "bondedNetUsd": 5.793
+      "bondedNetUsd": 5.827
     },
     "gas": {
-      "commit": 894464,
+      "commit": 878357,
       "settle": 1146002
     }
   }
