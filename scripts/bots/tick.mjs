@@ -39,8 +39,8 @@ const note = (actor, message, extra = {}) => { report.push({ actor, message, ...
 async function attempt(actor, label, run) {
   try { return await run(); } catch (error) { note(actor, `${label} skipped: ${(error.shortMessage || error.message).split('\n')[0]}`); return undefined; }
 }
-async function send(actor, contract, fn, args) {
-  const receipt = await sendTx(ctx, w[actor], contract, fn, args);
+async function send(actor, contract, fn, args, options) {
+  const receipt = await sendTx(ctx, w[actor], contract, fn, args, options);
   note(actor, `${fn} ${receipt.transactionHash}`, { hash: receipt.transactionHash });
   return receipt;
 }
@@ -54,12 +54,17 @@ const [committedLogs, settledLogs, checkpointLogs] = await Promise.all([
   getLogsChunked(client, { address: d.hook, event: abis.hook.find(x => x.name === 'WindowCheckpoint') }, d.deployBlock, head),
 ]);
 const settled = new Set(settledLogs.map(log => log.args.id));
+// The keeper runs every 2 minutes, so skip plans settled more than 8 hours ago: their markout (due within six
+// hours of close) is done and no agent cadence (at most six hours) depends on them.
+const settledBlock = new Map(settledLogs.map(log => [log.args.id, log.blockNumber]));
+const STALE_BLOCKS = 2400n; // about 8 hours of 12-second blocks
 const opened = new Set(); const closed = new Set();
 for (const log of parseEventLogs({ abi: abis.hook, logs: checkpointLogs })) (log.args.closing ? closed : opened).add(log.args.id);
 const plans = [];
 const commitAbi = abis.book.find(item => item.name === 'commit');
 const selector = toFunctionSelector(commitAbi).slice(2);
 for (const log of committedLogs) {
+  if (settledBlock.has(log.args.id) && settledBlock.get(log.args.id) + STALE_BLOCKS < head) continue;
   const tx = await client.getTransaction({ hash: log.transactionHash });
   // Smart wallets can embed multiple calls. Bind the recovered arguments to
   // the book's emitted ID before letting any bot act on them.
@@ -76,7 +81,7 @@ for (const log of committedLogs) {
   if (!recovered) { note('keeper', `Cannot recover plan for ${log.args.id}`); continue; }
   plans.push({ id: log.args.id, plan: recovered, settled: settled.has(log.args.id) });
 }
-note('tick', `block ${head}, ${plans.length} commitments, ${plans.filter(p => !p.settled).length} open`);
+note('tick', `block ${head}, ${plans.length} recent of ${committedLogs.length} commitments, ${plans.filter(p => !p.settled).length} open`);
 
 async function recordReference(actor, poolId, time) {
   const [, publishedAt] = await read(feed, 'quotes', [poolId, true, time]);
@@ -120,7 +125,15 @@ if (enabled('keeper')) {
     if (active && await read(score, 'recentForfeits', [node]) >= 2n) await attempt('keeper', `prune ${node.slice(0, 10)}`, () => send('keeper', fleet, 'prune', [node]));
   }
   for (const poolId of [d.poolA, d.poolB]) {
-    if (await read(book, 'pendingPayout', [poolId]) > 0n) await attempt('keeper', 'poke', () => send('keeper', hook, 'poke', [keyOf(poolId)]));
+    if (await read(book, 'pendingPayout', [poolId]) === 0n) continue;
+    // The hook pays out inside try/catch, so a gas estimate can succeed while the payout itself runs out of gas
+    // and is skipped. A fixed limit covers the donation; then confirm it happened.
+    await attempt('keeper', 'poke', async () => {
+      const receipt = await send('keeper', hook, 'poke', [keyOf(poolId)], { gas: 800_000n });
+      const donated = parseEventLogs({ abi: abis.hook, logs: receipt.logs, eventName: 'PayoutDonated' })[0];
+      note('keeper', donated ? `donated ${formatEther(donated.args.amount)} oUSD to pool ${poolId.slice(0, 10)} LPs`
+        : `poke paid nothing out on pool ${poolId.slice(0, 10)} (no liquidity in range, or already paid this block)`);
+    });
   }
 }
 

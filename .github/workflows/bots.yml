@@ -2,11 +2,13 @@ name: Oathbook bots
 # Runs the always-on actors (keeper, arbitrage, reactive LP, three agents) against the live Sepolia deployment.
 # Keys live in the OATHBOOK_BOT_WALLETS secret (testnet-only generated wallets).
 #
-# GitHub does not guarantee scheduled runs (this repo's 10-minute schedule never fired), so each run ticks every
-# 10 minutes for about 5h40m and then dispatches the next run itself. The schedule stays as a backup that restarts
-# the chain if it ever stops; the concurrency group keeps at most one run active and one queued. A push that
-# changes the bots or the deployment queues a run with the new code, which takes over when the current run ends.
-# To stop the market, cancel the running workflow: a cancelled run does not dispatch a successor.
+# GitHub does not guarantee scheduled runs (this repo's 10-minute schedule never fired), so each run loops for
+# about 5h40m and then dispatches the next run itself. Every 2 minutes the keeper and the reactive LP run (so a
+# guest's plan gets liquidity before its window and its bond is settled minutes after close); every 10 minutes
+# the full tick also runs arbitrage and the three agents. The schedule stays as a backup that restarts the chain
+# if it stops; the concurrency group keeps one run active. A push that changes the bots or the deployment replaces
+# the running loop with the new code. To stop the market, cancel the running workflow: a cancelled run does not
+# dispatch a successor.
 on:
   push:
     branches: [main]
@@ -18,15 +20,15 @@ on:
     - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
     inputs:
-      ticks:
-        description: Ticks in this run (10 minutes apart)
-        default: '34'
+      minutes:
+        description: Minutes this run loops before dispatching the next run
+        default: '330'
 permissions:
   contents: read
   actions: write
 concurrency:
   group: oathbook-bots
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
   tick:
     runs-on: ubuntu-latest
@@ -52,28 +54,34 @@ jobs:
       - name: Install
         if: steps.ready.outputs.run == 'true'
         run: npm ci --ignore-scripts
-      - name: Tick every 10 minutes
+      - name: Keeper and LP every 2 minutes, full tick every 10
         if: steps.ready.outputs.run == 'true'
         env:
           OATHBOOK_BOT_WALLETS: ${{ secrets.OATHBOOK_BOT_WALLETS }}
           SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          TICKS: ${{ github.event_name == 'workflow_dispatch' && inputs.ticks || '34' }}
+          MINUTES: ${{ github.event_name == 'workflow_dispatch' && inputs.minutes || '330' }}
         run: |
-          failed=0
-          for i in $(seq 1 "$TICKS"); do
+          deadline=$(( $(date +%s) + MINUTES * 60 ))
+          last_full=0; runs=0; failed=0
+          while [ "$(date +%s)" -lt "$deadline" ]; do
             started=$(date +%s)
-            echo "::group::Tick $i of $TICKS ($(date -u +%H:%M) UTC)"
-            if ! timeout 9m node scripts/bots/tick.mjs --live deployments/sepolia-live.json; then
+            if [ $(( started - last_full )) -ge 590 ]; then kind=full; roles=""; limit=9m; last_full=$started
+            else kind=fast; roles="keeper lp"; limit=110s; fi
+            runs=$((runs + 1))
+            echo "::group::$kind tick $runs ($(date -u +%H:%M) UTC)"
+            # shellcheck disable=SC2086
+            if ! timeout "$limit" node scripts/bots/tick.mjs --live deployments/sepolia-live.json $roles; then
               failed=$((failed + 1))
-              echo "::warning::Tick $i failed; the next tick retries from chain state."
+              echo "::warning::$kind tick $runs failed; the next tick retries from chain state."
             fi
             echo "::endgroup::"
-            wait=$(( 600 - ($(date +%s) - started) ))
-            if [ "$i" -lt "$TICKS" ] && [ "$wait" -gt 0 ]; then sleep "$wait"; fi
+            wait=$(( 120 - ($(date +%s) - started) ))
+            if [ $(( $(date +%s) + wait )) -ge "$deadline" ]; then break; fi
+            if [ "$wait" -gt 0 ]; then sleep "$wait"; fi
           done
-          echo "$failed of $TICKS ticks failed."
-          [ "$failed" -lt "$TICKS" ]
+          echo "$failed of $runs ticks failed."
+          [ "$failed" -lt "$runs" ]
       - name: Start the next run
         if: steps.ready.outputs.run == 'true' && (success() || failure())
         env:
