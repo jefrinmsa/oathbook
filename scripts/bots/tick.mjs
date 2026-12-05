@@ -154,8 +154,12 @@ if (enabled('arb')) {
       const zeroForOne = pool > reference; // token0 is too expensive: sell it
       const input = zeroForOne ? d.keyA.currency0 : d.keyA.currency1;
       await approveOnce('arb', input, d.swapRouter);
-      // Exact input, capped; the price limit stops the swap at the Chainlink price.
-      const amount = getAddress(input) === getAddress(d.weth) ? 3n * E : 4_000n * E;
+      // Exact input, capped by size and by the bot's balance; the price limit stops the swap at the Chainlink price,
+      // so a large cap never overshoots. About 2.7 oWETH moves these pools 1%, so the cap follows a ~3.5% move per tick.
+      const cap = getAddress(input) === getAddress(d.weth) ? 10n * E : 15_000n * E;
+      const balance = await read(token(input), 'balanceOf', [w.arb.account.address]);
+      const amount = balance < cap ? balance : cap;
+      if (amount === 0n) return note('arb', `no ${getAddress(input) === getAddress(d.weth) ? 'oWETH' : 'oUSD'} left to trade`);
       await send('arb', swapRouter, 'swap', [keyOf(poolId), { zeroForOne, amountSpecified: -amount, sqrtPriceLimitX96: sqrtFor(reference) },
         { takeClaims: false, settleUsingBurn: false }, '0x']);
       note('arb', `moved pool ${poolId.slice(0, 10)} from ${driftBps} bps toward Chainlink`);
