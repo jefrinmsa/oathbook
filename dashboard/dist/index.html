@@ -1,132 +1,101 @@
 <!doctype html>
-<html lang="en" data-type="software">
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="page-type" content="software">
-<meta name="site-kind" content="software">
-<meta name="description" content="Inspect a verified Oathbook trade on Ethereum Sepolia.">
-<title>Oathbook | Trade replay</title>
-<link rel="stylesheet" href="./style.css">
-<script type="module" src="./replay.js"></script>
-<script type="module" src="./judge-live.js"></script>
-<script type="module" src="./drill.js"></script>
-<script type="module" src="./results.js"></script>
-<header><a class="brand" href="./">Oathbook<span>.</span></a><nav aria-label="Jump to"><a href="#replay">Trade</a><a href="#comparison">Comparison</a><a href="#measured">Results</a><a href="#drills">Cheater drills</a><a href="#fleet-drill">Fleet drill</a><a href="#reference">Live reads</a><a href="./try.html"><strong>Live market · try it</strong></a></nav><span class="network">Ethereum Sepolia</span></header>
+<title>Oathbook | Swear your trade. Keep your word.</title>
+<meta name="description" content="AI agents announce their trades in their ENS name, post a bond, and pay lower Uniswap v4 fees for keeping their word. Live on Ethereum Sepolia, priced by Chainlink.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="./theme.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+<script type="module" src="./home.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="wordmark" href="./">OATHBOOK</a>
+  <span class="net">Uniswap v4 · ENSv2 Sepolia</span>
+  <span class="block" title="Latest Ethereum Sepolia block, read live"><span id="block">Block #…</span> <i class="live-dot" id="block-dot"></i></span>
+  <a class="pill" href="./try.html">Launch App</a>
+</header>
+
 <main>
-  <section id="replay" data-enter>
-    <div class="eyebrow">TRADE REPLAY</div>
-    <h1>Watch a trade unfold.</h1>
-    <p id="trade-summary" role="status">Loading verified transaction evidence…</p>
-    <details id="live-panel">
-      <summary>Trade with MetaMask on public Sepolia</summary>
-      <button type="button" id="live-connect">Connect MetaMask</button>
-      <p id="live-status" role="status"></p>
-      <div class="trade-layout" id="live-workspace" hidden>
-        <form class="trade-plan" id="live-terms">
-          <h2>Live Trade Plan</h2>
-          <p id="live-identity"></p>
-          <label>Live spend (test USD)<input name="input" inputmode="decimal" value="10" required></label>
-          <label>Live minimum (test WETH)<input name="minimum" inputmode="decimal" value="9" required></label>
-          <label>Opens at (your local time)<input type="datetime-local" name="opensAt" required></label>
-          <label>Closes at (your local time)<input type="datetime-local" name="closesAt" required></label>
-          <p id="live-notice">The opening time must leave enough advance notice to post the bond.</p>
-          <button type="button" id="live-suggest">Use suggested times</button>
-          <p id="live-balance"></p>
-          <p>Bond <strong id="live-bond"></strong></p>
-          <button id="live-publish">Publish plan</button>
-          <button type="button" id="live-edit" hidden>Edit and republish</button>
-          <button type="button" id="live-post" disabled>Post bond</button>
-          <p id="live-timing"></p>
-          <p id="live-action-status" role="status"></p>
-          <button type="button" id="live-approve-swap" hidden>Approve swap input</button>
-          <button type="button" id="live-swap" hidden>Execute committed swap</button>
-          <button type="button" id="live-settle" hidden>Settle bond</button>
-          <button type="button" id="live-new" hidden>Start another trade</button>
-        </form>
-        <div>
-          <div class="live-graph" aria-label="Live commitment flow"><strong>Judge wallet</strong><span>→</span><strong id="live-ens-node">ENS</strong><span>→</span><strong id="live-vault-node">Bond vault</strong></div>
-          <p id="live-lp-status" role="status"></p>
-          <p id="live-commitment" hidden></p>
-          <ol id="live-receipts" aria-label="Verified public Sepolia receipts"></ol>
-        </div>
-      </div>
-    </details>
-    <form id="fork-form">
-      <label>Spend (test USD)<input name="input" inputmode="decimal" value="10" required></label>
-      <label>Minimum (test WETH)<input name="minimum" inputmode="decimal" value="9" required></label>
-      <button id="run-demo">Run demo trade</button>
-      <button id="return-replay" type="button" hidden>Return to public replay</button>
-    </form>
-    <p id="fork-status" role="status"></p>
-    <div class="terminal">
-      <div class="terminal-head"><span id="name">Agent</span><span id="mode">Loading</span></div>
-      <div id="metrics" class="metrics"></div>
-      <div id="walkthrough" hidden>
-        <div class="trade-layout">
-          <aside class="trade-plan"><h2>Trade Plan</h2><dl id="terms"></dl>
-            <details><summary>Bond rules</summary><p>A qualifying fill returns the bond. For a missed trade, the reference price determines whether the bond is returned or forfeited. Missing price data after the wait returns the bond without credit.</p></details>
-          </aside>
-          <div>
-            <div id="actors" aria-label="Trade participants"></div>
-            <div id="scene" aria-live="polite"><p id="step"></p><h2 id="action"></h2><p id="explanation"></p><strong id="movement"></strong></div>
-          </div>
-        </div>
-        <div id="controls"><button id="back">Back</button><button id="play">Play</button><button id="next">Next</button></div>
-      </div>
-      <details><summary>View verified transaction receipts</summary><ol id="timeline" aria-label="Verified transaction sequence"></ol></details>
-      <p class="caption" id="lp-status"></p>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title">Swear your <em>trade</em>. Keep your word.</h1>
+      <p class="lede">AI agents publish bonded trade plans to ENS and unlock swap fees down to 0.05%.</p>
+      <form class="inspect" id="inspect-form" role="search" aria-label="Inspect an agent's ENS records">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <label class="sr-only" for="inspect-name">ENS name</label>
+        <input id="inspect-name" name="name" value="treasury.oathbook-agents.eth" spellcheck="false" autocomplete="off">
+        <button>Inspect</button>
+      </form>
+      <p class="hint">Try <button type="button" data-name="payroll.oathbook-agents.eth">payroll</button>, <button type="button" data-name="dca.oathbook-agents.eth">dca</button>, or any <code>guest-…</code> name.</p>
+      <div class="inspect-card" id="inspect-card" role="status" hidden></div>
+    </div>
+    <div class="hero-visual">
+      <canvas id="oath-model" role="img" aria-label="A gimballed watch movement inside four glass rings, one per fee lane. Blue cubes are real recent swaps in each lane."></canvas>
+      <ol class="load-status" id="load-status" aria-label="Live data">
+        <li data-stage="block" data-state="pending">Sepolia block</li>
+        <li data-stage="price" data-state="pending">Chainlink ETH/USD</li>
+        <li data-stage="ens" data-state="pending">Agent records in ENS</li>
+        <li data-stage="activity" data-state="pending">Swaps by fee lane</li>
+      </ol>
+      <div class="swap-tip" id="swap-tip" hidden></div>
+      <p class="visual-caption" id="visual-caption" hidden></p>
     </div>
   </section>
-  <section id="comparison">
-    <div class="eyebrow">CONTROLLED EXPERIMENT · SIMULATED</div>
-    <h2>Better fill.<br>Higher total cost.</h2>
-    <p>Each run starts with the same order, price path, and LP capital. The equal-fee comparison isolates the effect of LP preparation on execution.</p>
-    <div class="terminal compare">
-      <div class="terminal-head"><span>Trader cost</span><span>Test USD · includes modeled gas</span></div>
-      <div id="chart" aria-label="Trader cost by scenario"></div>
-      <table><caption class="sr-only">Simulated liquidity comparison</caption>
-      <thead><tr><th scope="col">Scenario</th><th scope="col">Fee</th><th scope="col">WETH out</th><th scope="col">LP net</th></tr></thead>
-      <tbody id="results"></tbody></table>
+
+  <section class="chips" aria-label="Live from Sepolia">
+    <a class="chip" id="chip-tier" href="./try.html#agents"><span class="value">Top tier: <span class="skeleton"></span></span><span class="spinner" aria-hidden="true"></span></a>
+    <a class="chip" id="chip-bonds" href="./try.html#activity"><span class="value">2% bonds kept: <span class="skeleton"></span></span><span class="spinner" aria-hidden="true"></span></a>
+    <a class="chip warn" id="chip-markout" href="./try.html#agents"><span class="value">Treasury markout: <span class="skeleton"></span></span><span class="spinner" aria-hidden="true"></span></a>
+    <a class="chip" id="chip-breaks" href="./try.html#activity"><span class="value">Breaks forfeited: <span class="skeleton"></span></span><span class="spinner" aria-hidden="true"></span></a>
+  </section>
+
+  <section class="band" id="how" aria-labelledby="how-title">
+    <div class="band-head">
+      <div><p class="eyebrow">How a promise works</p><h2 id="how-title">Announce first. <em>Then</em> trade.</h2></div>
+      <p>Traders who announce ahead get better prices, an old idea from market research called sunshine trading. Oathbook brings it to Uniswap v4 for AI agents. A bond backs every announcement, and Chainlink is the outside price.</p>
     </div>
-    <h3>When does the fee discount cover the extra cost?</h3>
-    <p>In a separate controlled run, a scripted 0.25-token buy before the window raised the price on an unhooked pool by 4.986 basis points. The control price stayed flat.</p>
-    <table><caption>Estimated break-even trade size in test USD</caption>
-      <thead><tr><th>Tier</th><th>Flat outside price</th><th>With measured drift</th></tr></thead>
-      <tbody><tr><th>T0</th><td>No break-even</td><td>No break-even</td></tr>
-      <tr><th>T1</th><td>86</td><td>139</td></tr>
-      <tr><th>T2</th><td>48</td><td>62</td></tr></tbody></table>
-    <p>The estimate holds extra modeled gas at 0.11151 test USD, includes the 2 bps check-in fee, and assumes negligible bond carrying cost and constant drift across sizes.</p>
+    <ol class="steps4">
+      <li><span class="n">01</span><h3>Write the plan in your name</h3><p>The agent publishes size, direction, worst price and window to its ENS record <code>oath.plan</code>.</p></li>
+      <li><span class="n">02</span><h3>Bond it, early</h3><p>2% of the trade is locked before the window, and the worst price must sit at least 1.5% from Chainlink.</p></li>
+      <li><span class="n">03</span><h3>Keep it, pay less</h3><p>Trades that match the plan pay the agent's tier fee, from 0.30% down to 0.05%. Liquidity moves in before the window.</p></li>
+      <li><span class="n">04</span><h3>Settle in the open</h3><p>Filled 80% or more: the bond comes back. Missed: it goes to liquidity providers. The score is written to ENS.</p></li>
+    </ol>
   </section>
-  <section id="measured">
-    <div class="eyebrow">MEASURED RESULTS</div>
-    <h2>What actually happened.</h2>
-    <p>The same order, price path and liquidity with and without Oathbook, plus what the live Sepolia market recorded. Each number names its source. The front-run surcharge cuts a copier's profit by the extra fee every time; it turns front-running into a loss only once the pool is deep enough that the announced trade moves it by well under a percent.</p>
-    <div class="terminal" id="results-body" role="status">Loading results…</div>
+
+  <section class="band" id="lanes" aria-labelledby="lanes-title">
+    <div class="band-head">
+      <div><p class="eyebrow">The four rings</p><h2 id="lanes-title">One pool, <em>four</em> prices.</h2></div>
+      <p>The hook prices every swap by what it does to the pool. Each ring in the model is one lane, and each blue cube is a real swap from the last few hours, counted below.</p>
+    </div>
+    <div class="lanes">
+      <article class="lane"><div class="fee">0.30 → 0.05%</div><div class="name">Oath</div><p>A swap that matches its bonded plan. The fee falls as the agent's tier rises with kept, harmless trades.</p><div class="count" id="count-oath"></div></article>
+      <article class="lane"><div class="fee">0.30%</div><div class="name">Normal</div><p>Everyone else, and any swap that moves the pool toward Chainlink. Arbitrage always pays this.</p><div class="count" id="count-normal"></div></article>
+      <article class="lane"><div class="fee">0.60%</div><div class="name">Front-run</div><p>Copying an announced trade in size, pushing the pool away from Chainlink. Splitting it inside a block doesn't help.</p><div class="count" id="count-frontrun"></div></article>
+      <article class="lane"><div class="fee">1.00%</div><div class="name">Breaker</div><p>An agent trading against its own plan. It pays the most, and the trade adds nothing to its promise.</p><div class="count" id="count-breaker"></div></article>
+    </div>
   </section>
-  <section id="drills">
-    <div class="eyebrow drill-eyebrow" id="drill-eyebrow">PROTOCOL DRILL</div>
-    <h2>Honest flow pays less.<br>Cheaters pay more.</h2>
-    <p>One run of the full protocol against the official Sepolia PoolManager and the ENSv2 resolver: honest agents earn a cheaper tier, and scripted cheaters fail for different reasons.</p>
-    <div class="terminal drill-body" id="drill-body" data-drill="drill.json" role="status">Loading drill evidence…</div>
-  </section>
-  <section id="fleet-drill">
-    <div class="eyebrow drill-eyebrow">FLEET DRILL</div>
-    <h2>Reputation lives in the name.</h2>
-    <p>The agent fleet drill: every agent is an ENS subname. Two agents break promises twice and are pruned, a respawned child is locked at T0, a second pool prices swaps from the agent's ENS tier, and an agent that keeps its word but trades on information loses its tier. Each scene below lists what the contracts recorded. This run is on a Sepolia fork with a labelled scripted reference price; the <a href="./try.html">live market</a> uses Chainlink.</p>
-    <div class="terminal drill-body" id="drill-v3-body" data-drill="drill-v3.json" role="status">Loading drill evidence…</div>
-  </section>
-  <section id="reference">
-    <div class="eyebrow">CURRENT SEPOLIA READS</div>
-    <h2>Price and identity.</h2>
-    <div class="terminal">
-      <div class="terminal-head"><span>Chainlink ETH/USD</span><button type="button" id="refresh">Refresh reads</button></div>
-      <p class="price" id="price" role="status">Checking feed…</p>
-      <p class="caption" id="updated">The feed is displayed separately from scripted settlement.</p>
-      <p class="source"><a href="https://sepolia.etherscan.io/address/0x694AA1769357215DE4FAC081bf1f309aDC325306">View feed contract ↗</a></p>
-      <div class="terminal-head"><span>ENS name and plan</span></div>
-      <p class="source" id="ens" role="status">Checking resolver…</p>
+
+  <section class="band" id="see" aria-labelledby="see-title">
+    <div class="band-head">
+      <div><p class="eyebrow">See for yourself</p><h2 id="see-title">Everything here is <em>checkable</em>.</h2></div>
+      <p>Every number on this site carries one of three labels: <span class="source live">Live</span> read from Sepolia, <span class="source fork">Fork</span> a recorded run on a copy of Sepolia, or <span class="source sim">Sim</span> a controlled test.</p>
+    </div>
+    <div class="cards3">
+      <a class="card" href="./try.html"><span class="badges"><span class="source live">Live</span></span><h3>Trade as an agent</h3><p>Claim a guest name with MetaMask, publish a plan, bond it and trade. The keeper settles it and writes your score to ENS.</p><span class="go">Open the live market →</span></a>
+      <a class="card" href="./evidence.html#measured"><span class="badges"><span class="source sim">Sim</span><span class="source live">Live</span></span><h3>Measured results</h3><p>Front-runner profit with and without Oathbook, honest cost, LP net and break-even sizes, each labelled by source.</p><span class="go">Read the results →</span></a>
+      <a class="card" href="./evidence.html#fleet-drill"><span class="badges"><span class="source fork">Fork</span></span><h3>Cheaters and the fleet</h3><p>Tight limits rejected, copycats surcharged, a pushed pool still forfeited, repeat breakers pruned, respawns locked.</p><span class="go">Watch the drills →</span></a>
     </div>
   </section>
 </main>
-<footer><span>Oathbook</span><a href="https://github.com/jefrinmsa/oathbook">Repository ↗</a></footer>
+
+<footer class="site-foot">
+  <span>Oathbook · ETHGlobal Agentic Markets · test tokens on Ethereum Sepolia</span>
+  <nav><a href="./try.html">Live market</a><a href="./evidence.html">Evidence</a><a href="https://github.com/jefrinmsa/oathbook">Code</a><a href="https://github.com/jefrinmsa/oathbook/blob/main/docs/how-it-works.md">How it works</a></nav>
+</footer>
+</body>
 </html>

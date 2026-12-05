@@ -17,7 +17,10 @@ const upstream = process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.pu
 const limit = Number(process.env.OATHBOOK_RUN_TIMEOUT_MS || 180000);
 const runs = new Map();
 const publicAssets = new Map([
-  ['/', ['index.html','text/html']], ['/style.css',['style.css','text/css']],
+  // The container runs the fork demo behind /api, so its home is the evidence page with the demo trade button.
+  ['/', ['evidence.html','text/html']], ['/evidence.html', ['evidence.html','text/html']], ['/style.css',['style.css','text/css']],
+  ['/results.js',['results.js','text/javascript']], ['/results.json',['results.json','application/json']],
+  ['/drill-v3.json',['drill-v3.json','application/json']],
   ['/replay.js',['replay.js','text/javascript']], ['/replay.json',['replay.json','application/json']],
   ['/judge-live.js',['judge-live.js','text/javascript']],
   ['/drill.js',['drill.js','text/javascript']], ['/drill.json',['drill.json','application/json']],

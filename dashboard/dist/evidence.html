@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="description" content="Inspect a verified Oathbook trade on Ethereum Sepolia.">
+<title>Oathbook | Trade replay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./theme.css">
+<script>
+  // Fork demos need the judge container's /api (served on localhost); the public static site has none.
+  addEventListener('DOMContentLoaded', () => {
+    if (/^(127.0.0.1|localhost)$/.test(location.hostname)) return;
+    for (const el of document.querySelectorAll('[data-needs-api]')) el.hidden = true;
+    const note = document.getElementById('static-note'); if (note) note.hidden = false;
+  });
+</script>
+<script type="module" src="./replay.js"></script>
+<script type="module" src="./judge-live.js"></script>
+<script type="module" src="./drill.js"></script>
+<script type="module" src="./results.js"></script>
+<header class="topbar"><a class="wordmark" href="./">OATHBOOK</a><nav class="topnav" aria-label="Jump to"><a href="#replay">Trade</a><a href="#comparison">Comparison</a><a href="#measured">Results</a><a href="#drills">Cheater drills</a><a href="#fleet-drill">Fleet drill</a><a href="#reference">Live reads</a></nav><a class="pill" href="./try.html">Launch App</a></header>
+<main>
+  <section id="replay" data-enter>
+    <div class="eyebrow">TRADE REPLAY</div>
+    <h1>Watch a trade unfold.</h1>
+    <p id="trade-summary" role="status">Loading verified transaction evidence…</p>
+    <details data-needs-api id="live-panel">
+      <summary>Trade with MetaMask on public Sepolia</summary>
+      <button type="button" id="live-connect">Connect MetaMask</button>
+      <p id="live-status" role="status"></p>
+      <div class="trade-layout" id="live-workspace" hidden>
+        <form class="trade-plan" id="live-terms">
+          <h2>Live Trade Plan</h2>
+          <p id="live-identity"></p>
+          <label>Live spend (test USD)<input name="input" inputmode="decimal" value="10" required></label>
+          <label>Live minimum (test WETH)<input name="minimum" inputmode="decimal" value="9" required></label>
+          <label>Opens at (your local time)<input type="datetime-local" name="opensAt" required></label>
+          <label>Closes at (your local time)<input type="datetime-local" name="closesAt" required></label>
+          <p id="live-notice">The opening time must leave enough advance notice to post the bond.</p>
+          <button type="button" id="live-suggest">Use suggested times</button>
+          <p id="live-balance"></p>
+          <p>Bond <strong id="live-bond"></strong></p>
+          <button id="live-publish">Publish plan</button>
+          <button type="button" id="live-edit" hidden>Edit and republish</button>
+          <button type="button" id="live-post" disabled>Post bond</button>
+          <p id="live-timing"></p>
+          <p id="live-action-status" role="status"></p>
+          <button type="button" id="live-approve-swap" hidden>Approve swap input</button>
+          <button type="button" id="live-swap" hidden>Execute committed swap</button>
+          <button type="button" id="live-settle" hidden>Settle bond</button>
+          <button type="button" id="live-new" hidden>Start another trade</button>
+        </form>
+        <div>
+          <div class="live-graph" aria-label="Live commitment flow"><strong>Judge wallet</strong><span>→</span><strong id="live-ens-node">ENS</strong><span>→</span><strong id="live-vault-node">Bond vault</strong></div>
+          <p id="live-lp-status" role="status"></p>
+          <p id="live-commitment" hidden></p>
+          <ol id="live-receipts" aria-label="Verified public Sepolia receipts"></ol>
+        </div>
+      </div>
+    </details>
+    <p class="static-note" id="static-note" hidden>The demo-trade buttons run on the local judge container, which has a server. On this public site, <a href="./try.html">trade live on Sepolia</a> instead.</p>
+    <form id="fork-form" data-needs-api>
+      <label>Spend (test USD)<input name="input" inputmode="decimal" value="10" required></label>
+      <label>Minimum (test WETH)<input name="minimum" inputmode="decimal" value="9" required></label>
+      <button id="run-demo">Run demo trade</button>
+      <button id="return-replay" type="button" hidden>Return to public replay</button>
+    </form>
+    <p id="fork-status" role="status"></p>
+    <div class="terminal">
+      <div class="terminal-head"><span id="name">Agent</span><span id="mode">Loading</span></div>
+      <div id="metrics" class="metrics"></div>
+      <div id="walkthrough" hidden>
+        <div class="trade-layout">
+          <aside class="trade-plan"><h2>Trade Plan</h2><dl id="terms"></dl>
+            <details><summary>Bond rules</summary><p>A qualifying fill returns the bond. For a missed trade, the reference price determines whether the bond is returned or forfeited. Missing price data after the wait returns the bond without credit.</p></details>
+          </aside>
+          <div>
+            <div id="actors" aria-label="Trade participants"></div>
+            <div id="scene" aria-live="polite"><p id="step"></p><h2 id="action"></h2><p id="explanation"></p><strong id="movement"></strong></div>
+          </div>
+        </div>
+        <div id="controls"><button id="back">Back</button><button id="play">Play</button><button id="next">Next</button></div>
+      </div>
+      <details><summary>View verified transaction receipts</summary><ol id="timeline" aria-label="Verified transaction sequence"></ol></details>
+      <p class="caption" id="lp-status"></p>
+    </div>
+  </section>
+  <section id="comparison">
+    <div class="eyebrow">CONTROLLED EXPERIMENT · SIMULATED</div>
+    <h2>Better fill.<br>Higher total cost.</h2>
+    <p>Each run starts with the same order, price path, and LP capital. The equal-fee comparison isolates the effect of LP preparation on execution.</p>
+    <div class="terminal compare">
+      <div class="terminal-head"><span>Trader cost</span><span>Test USD · includes modeled gas</span></div>
+      <div id="chart" aria-label="Trader cost by scenario"></div>
+      <table><caption class="sr-only">Simulated liquidity comparison</caption>
+      <thead><tr><th scope="col">Scenario</th><th scope="col">Fee</th><th scope="col">WETH out</th><th scope="col">LP net</th></tr></thead>
+      <tbody id="results"></tbody></table>
+    </div>
+    <h3>When does the fee discount cover the extra cost?</h3>
+    <p>In a separate controlled run, a scripted 0.25-token buy before the window raised the price on an unhooked pool by 4.986 basis points. The control price stayed flat.</p>
+    <table><caption>Estimated break-even trade size in test USD</caption>
+      <thead><tr><th>Tier</th><th>Flat outside price</th><th>With measured drift</th></tr></thead>
+      <tbody><tr><th>T0</th><td>No break-even</td><td>No break-even</td></tr>
+      <tr><th>T1</th><td>86</td><td>139</td></tr>
+      <tr><th>T2</th><td>48</td><td>62</td></tr></tbody></table>
+    <p>The estimate holds extra modeled gas at 0.11151 test USD, includes the 2 bps check-in fee, and assumes negligible bond carrying cost and constant drift across sizes.</p>
+  </section>
+  <section id="measured">
+    <div class="eyebrow">MEASURED RESULTS</div>
+    <h2>What actually happened.</h2>
+    <p>The same order, price path and liquidity with and without Oathbook, plus what the live Sepolia market recorded. Each number names its source. The front-run surcharge cuts a copier's profit by the extra fee every time; it turns front-running into a loss only once the pool is deep enough that the announced trade moves it by well under a percent.</p>
+    <div class="terminal" id="results-body" role="status">Loading results…</div>
+  </section>
+  <section id="drills">
+    <div class="eyebrow drill-eyebrow" id="drill-eyebrow">PROTOCOL DRILL</div>
+    <h2>Honest flow pays less.<br>Cheaters pay more.</h2>
+    <p>One run of the full protocol against the official Sepolia PoolManager and the ENSv2 resolver: honest agents earn a cheaper tier, and scripted cheaters fail for different reasons.</p>
+    <div class="terminal drill-body" id="drill-body" data-drill="drill.json" role="status">Loading drill evidence…</div>
+  </section>
+  <section id="fleet-drill">
+    <div class="eyebrow drill-eyebrow">FLEET DRILL</div>
+    <h2>Reputation lives in the name.</h2>
+    <p>The agent fleet drill: every agent is an ENS subname. Two agents break promises twice and are pruned, a respawned child is locked at T0, a second pool prices swaps from the agent's ENS tier, and an agent that keeps its word but trades on information loses its tier. Each scene below lists what the contracts recorded. This run is on a Sepolia fork with a labelled scripted reference price; the <a href="./try.html">live market</a> uses Chainlink.</p>
+    <div class="terminal drill-body" id="drill-v3-body" data-drill="drill-v3.json" role="status">Loading drill evidence…</div>
+  </section>
+  <section id="reference">
+    <div class="eyebrow">CURRENT SEPOLIA READS</div>
+    <h2>Price and identity.</h2>
+    <div class="terminal">
+      <div class="terminal-head"><span>Chainlink ETH/USD</span><button type="button" id="refresh">Refresh reads</button></div>
+      <p class="price" id="price" role="status">Checking feed…</p>
+      <p class="caption" id="updated">The feed is displayed separately from scripted settlement.</p>
+      <p class="source"><a href="https://sepolia.etherscan.io/address/0x694AA1769357215DE4FAC081bf1f309aDC325306">View feed contract ↗</a></p>
+      <div class="terminal-head"><span>ENS name and plan</span></div>
+      <p class="source" id="ens" role="status">Checking resolver…</p>
+    </div>
+  </section>
+</main>
+<footer><span>Oathbook</span><a href="https://github.com/jefrinmsa/oathbook">Repository ↗</a></footer>
+</html>

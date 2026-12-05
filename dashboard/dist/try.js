@@ -95,6 +95,8 @@ const now = async () => BigInt((await rpc('eth_getBlockByNumber', ['latest', fal
 const balanceOf = async (token, who) => big(words(await call(token, SEL.balanceOf + word(who)))[0]);
 const usdPerWeth = rate1Per0 => (cfg.wethIs0 ? rate1Per0 : (rate1Per0 === 0n ? 0n : E * E / rate1Per0));
 const nameOf = address => {
+  // Swaps through the public router carry no trader: arbitrage and visitors' ordinary swaps.
+  if (/^0x0{40}$/i.test(address)) return 'public swap';
   const agent = Object.values(cfg.agents).find(a => a.wallet.toLowerCase() === address.toLowerCase());
   if (agent) return agent.name.split('.')[0];
   return address.toLowerCase() === me?.toLowerCase() ? `you (${mine?.name.split('.')[0] ?? 'guest'})` : `guest ${short(address)}`;
@@ -655,7 +657,7 @@ fetch(`./${CONFIG}`).then(response => {
 }).catch(error => {
   for (const id of ['market-updated', 'agents-table', 'status', 'activity-list']) $(id).textContent = error.message;
   const replay = document.createElement('a');
-  replay.href = './#replay';
+  replay.href = './evidence.html#replay';
   replay.textContent = 'View the recorded Sepolia trade';
   $('status').append(' ', replay);
 });

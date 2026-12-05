@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { encodeAbiParameters, parseAbiParameters } from 'viem';
 
 const executablePath = process.env.OATHBOOK_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const base = process.env.OATHBOOK_DASHBOARD_URL || 'http://127.0.0.1:4185/';
+const base = process.env.OATHBOOK_DASHBOARD_URL || 'http://127.0.0.1:4185/evidence.html';
 const measured = JSON.parse(readFileSync(new URL('../dashboard/dist/results.json', import.meta.url), 'utf8'));
 const browser = await chromium.launch({executablePath,headless:true});
 try {

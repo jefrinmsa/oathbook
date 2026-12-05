@@ -28,7 +28,9 @@
     "revoke:roles:rehearse": "node scripts/revoke-legacy-roles.mjs --fork",
     "revoke:roles": "node --env-file=.env scripts/revoke-legacy-roles.mjs --live",
     "scenes:rehearse": "node scripts/bots/live-scenes.mjs --fork",
-    "scenes:live": "node scripts/bots/live-scenes.mjs --live"
+    "scenes:live": "node scripts/bots/live-scenes.mjs --live",
+    "test:home": "node test/home-browser.mjs",
+    "vendor:three": "node scripts/vendor-three.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "1.17.0",
@@ -37,6 +39,7 @@
     "@openzeppelin/contracts": "5.4.0",
     "@uniswap/v4-core": "1.0.2",
     "playwright-core": "1.65.2",
+    "three": "^0.187.0",
     "viem": "2.58.8"
   }
 }
