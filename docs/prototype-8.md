@@ -7,7 +7,7 @@ Prototypes 6 and 7 proved the rules with scripted drills: one team script played
 | Reference price R | Team-published `ScriptedReferenceFeed` | Chainlink ETH/USD on Sepolia, via [`ChainlinkReferenceFeed`](../src/ChainlinkReferenceFeed.sol) |
 | Pool price | Started at 1:1 | Starts at the Chainlink price; an arbitrage bot keeps it there |
 | Actors | One script with the team's wallets | One generated wallet per actor, run independently every 10 minutes |
-| Plans | Fixed sizes | Drafted by Claude per role, checked in code before publishing |
+| Plans | Fixed sizes | Drafted by an LLM per role (Claude, or a free Gemini or Groq tier), checked in code before publishing; labelled rule-based fallback |
 | Settlement, markouts, ENS sync | Called by the drill | A keeper bot; every call is permissionless |
 | Outside users | None | Any wallet joins as `guest-*.oathbook-agents.eth` and trades from the [live page](../dashboard/dist/try.html) |
 | Test tokens | Team-funded | Public faucet (`FaucetToken.faucet`, once per 12 hours) |
@@ -32,7 +32,7 @@ GitHub never fired this repository's 10-minute cron in the first nine hours live
 
 | Actor | Wallet | What it does |
 |---|---|---|
-| treasury, payroll, dca | Own subname and wallet | Draft a plan (Claude, or the labelled rule-based fallback), publish it in `oath.plan`, bond it, trade it in the window. Treasury rebalances in both directions and sends half of each trade from its ENSIP-28 consented wallet with a signed slice. DCA trades on the ENS-priced pool B |
+| treasury, payroll, dca | Own subname and wallet | Draft a plan (Claude, Gemini or Groq, whichever key is set, or the labelled rule-based fallback), publish it in `oath.plan`, bond it, trade it in the window. Treasury rebalances in both directions and sends half of each trade from its ENSIP-28 consented wallet with a signed slice. DCA trades on the ENS-priced pool B |
 | keeper | Own wallet | Checkpoints windows, records Chainlink rounds, settles (guests included, so nobody needs to click Settle), records markouts, syncs scores and the fleet roll-up to ENS, prunes agents with two unexcused breaks, and pokes queued forfeits out to LPs |
 | arbitrage | Own wallet | Every 2 minutes, trades a pool back to the Chainlink price when it drifts more than 0.4% (normal lane). Each swap is capped at 10 oWETH or 15,000 oUSD and stops exactly at the Chainlink price, which follows a move of about 3.5% per tick. A trending price drains one token (on 5 December Chainlink fell about 7% and the bot ran out of oWETH, leaving the pools 1-2% high), so before trading it restocks from the bot wallets holding the most, never taking a donor below 10 oWETH or 10,000 oUSD. Every transfer is logged |
 | reactive LP | Own wallet, owns `ReactiveLiquidity` | Repositions before each bonded plan's window on pool A, guests' plans included. Guest windows open at least 5 minutes after the announcement so it has time to react |
@@ -86,7 +86,7 @@ npm run deploy:live      # owner key from .env; writes deployments/sepolia-live.
 npm run bots:tick        # one tick from your machine (optional; GitHub Actions does this every 10 minutes)
 ```
 
-Add the repository secret `OATHBOOK_BOT_WALLETS` with the contents of `bot-wallets.local.json`. Optionally add `ANTHROPIC_API_KEY` (for Claude plans) and `SEPOLIA_RPC_URL`. With the GitHub CLI, `npm run bots:secrets` does this for you.
+Add the repository secret `OATHBOOK_BOT_WALLETS` with the contents of `bot-wallets.local.json`. Optionally add a planner key: `GEMINI_API_KEY` (free tier, from Google AI Studio), `GROQ_API_KEY` (free plan, from console.groq.com/keys) or `ANTHROPIC_API_KEY`; and `SEPOLIA_RPC_URL`. With the GitHub CLI, `npm run bots:secrets` does this for you.
 
 ## Rehearsals
 

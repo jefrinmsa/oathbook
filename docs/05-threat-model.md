@@ -53,9 +53,21 @@ Part 5 of 9 in the Oathbook documentation. Start at the project's `README.md` if
 ### Claims not to make
 
 - "Solves LVR". It reduces adverse selection from informed flow.
-- "No trusted party". The demo feed is the team's.
+- "No trusted party". The live market's price is Chainlink, but its liquidity, its bots and the scripted drills' reference feed are the team's.
 - "Keepers earn incentives". They don't, unless a tip is added.
 - "Universal credit score across DeFi". Say "any protocol can read an agent's promise-keeping record from its name", and show the second pool.
+
+### Live deployment limits (Sepolia)
+
+- **Test tokens and team-run bots.** Apart from visitors, the only traders are the team's bots. Arbitrage profit is measured against Chainlink, not another market.
+- **Neutral refunds are fork-tested only.** One needs Chainlink to stay silent for two hours after a close, which the live feed does not do.
+- **Settlement speed.** Unfilled plans wait for the next Chainlink round (about hourly on Sepolia).
+- **Scheduling.** The bots run on GitHub Actions in a self-dispatching loop, so runs can start late and a push restarts the loop.
+- **Planner.** Free LLM tiers (Gemini, Groq) are rate-limited and change their terms. A draft that fails the code checks, or no key, falls back to the labelled rule-based plan.
+- **Legacy roles.** Writer roles from earlier prototypes stay on the resolver until `npm run revoke:roles` is run.
+- **Lock side effect.** Pruned guests count toward the fleet's respawn lock, so for 30 days afterwards every new name starts locked at T0 for five announcements.
+
+See [How it works now](how-it-works.md) for the evidence behind each live claim.
 
 ---
 
