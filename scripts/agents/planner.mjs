@@ -1,6 +1,8 @@
-// Plan drafting for the three Oathbook announcers. One Claude call drafts the trade plan; deterministic code
+// Plan drafting for the three Oathbook announcers. One model call drafts the trade plan; deterministic code
 // then checks it against the owner policy and the book's rules before anything is published or bonded.
-// Without API credentials (or with OATHBOOK_PLANNER=rules) a labelled rule-based draft is used instead.
+// The model is the first one with credentials: Claude (ANTHROPIC_API_KEY), then the free tiers of Google Gemini
+// (GEMINI_API_KEY) or Groq (GROQ_API_KEY) through their OpenAI-compatible chat endpoints. Without credentials (or
+// with OATHBOOK_PLANNER=rules) a labelled rule-based draft is used instead.
 import Anthropic from '@anthropic-ai/sdk';
 
 export const MODEL = 'claude-opus-5-5';
@@ -79,6 +81,66 @@ export function checkDraft(draft, market, policy) {
   return reasons;
 }
 
+/**
+ * Free-tier providers with an OpenAI-compatible chat endpoint (checked against their docs on 6 December 2026).
+ * Override the model with OATHBOOK_LLM_MODEL.
+ */
+export const OPENAI_COMPATIBLE = {
+  gemini: { env: 'GEMINI_API_KEY', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-4-hydrogen' },
+  groq: { env: 'GROQ_API_KEY', url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-20b' },
+};
+
+/** The first JSON object in a model's reply (some models wrap it in prose or a code fence). */
+export function parseDraft(text) {
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end <= start) throw new Error('Planner reply had no JSON object.');
+  return JSON.parse(text.slice(start, end + 1));
+}
+
+/** One chat call to an OpenAI-compatible endpoint, asking for JSON. Retries once without JSON mode if refused. */
+export async function openAiCompatibleDraft(provider, roleName, market, policy, { fetchImpl = fetch, env = process.env } = {}) {
+  const config = OPENAI_COMPATIBLE[provider];
+  const key = env[config.env];
+  if (!key) throw new Error(`${config.env} is not set.`);
+  const model = env.OATHBOOK_LLM_MODEL || config.model;
+  const role = ROLES[roleName];
+  const body = {
+    model,
+    messages: [
+      { role: 'system', content: `${SYSTEM}
+Reply with one JSON object with exactly these fields: ${JSON.stringify(SCHEMA.properties)}` },
+      { role: 'user', content: JSON.stringify({ role: role.label, goal: role.goal, market, policy }) },
+    ],
+  };
+  const call = async withJsonMode => {
+    const response = await fetchImpl(config.url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+      body: JSON.stringify(withJsonMode ? { ...body, response_format: { type: 'json_object' } } : body),
+      signal: AbortSignal.timeout(60_000),
+    });
+    return response;
+  };
+  let response = await call(true);
+  if (response.status === 400) response = await call(false);
+  if (!response.ok) throw new Error(`${provider} returned HTTP ${response.status}.`);
+  const json = await response.json();
+  const text = json.choices?.[0]?.message?.content;
+  if (!text) throw new Error(`${provider} returned no text.`);
+  return { draft: parseDraft(text), model: json.model || model, source: provider };
+}
+
+/** The planner to use: the first provider with credentials, or null for the rule-based draft. */
+export function selectPlanner(env = process.env) {
+  if (env.OATHBOOK_PLANNER === 'rules') return null;
+  if (env.ANTHROPIC_API_KEY) return { source: 'claude', llm: claudeDraft };
+  for (const provider of Object.keys(OPENAI_COMPATIBLE)) {
+    if (env[OPENAI_COMPATIBLE[provider].env]) return { source: provider, llm: (...args) => openAiCompatibleDraft(provider, ...args) };
+  }
+  return null;
+}
+
 /** One Claude call with a JSON-schema output. Refusals fall back server-side to another model. */
 export async function claudeDraft(roleName, market, policy, client = new Anthropic()) {
   const role = ROLES[roleName];
@@ -97,20 +159,22 @@ export async function claudeDraft(roleName, market, policy, client = new Anthrop
   if (response.stop_reason === 'refusal') throw new Error(`Planner declined: ${response.stop_details?.category ?? 'unknown'}`);
   const text = response.content.find(block => block.type === 'text')?.text;
   if (!text) throw new Error(`Planner returned no text (stop reason ${response.stop_reason}).`);
-  return { draft: JSON.parse(text), model: response.model };
+  return { draft: JSON.parse(text), model: response.model, source: 'claude' };
 }
 
 /**
  * Drafts a plan for a role and checks it. Returns { draft, source, model, rejected }:
- * source is "claude" when the model's draft passed the checks, otherwise "rules" (with the reasons it was rejected).
+ * source names the model's provider ("claude", "gemini", "groq") when its draft passed the checks, otherwise "rules"
+ * (with the reasons the draft was rejected, if one came back).
  */
-export async function draftPlan(roleName, market, policy, { llm = claudeDraft, log = () => {} } = {}) {
+export async function draftPlan(roleName, market, policy, { llm, log = () => {} } = {}) {
   if (!ROLES[roleName]) throw new Error(`Unknown role ${roleName}.`);
-  if (process.env.OATHBOOK_PLANNER !== 'rules') {
+  const planner = llm ? { source: 'claude', llm } : selectPlanner();
+  if (planner && process.env.OATHBOOK_PLANNER !== 'rules') {
     try {
-      const { draft, model } = await llm(roleName, market, policy);
+      const { draft, model, source = planner.source } = await planner.llm(roleName, market, policy);
       const reasons = checkDraft(draft, market, policy);
-      if (reasons.length === 0) return { draft, source: 'claude', model, rejected: [] };
+      if (reasons.length === 0) return { draft, source, model, rejected: [] };
       log(`Planner draft rejected by deterministic checks: ${reasons.join(' ')}`);
       return { draft: ruleDraft(roleName, market, policy), source: 'rules', model, rejected: reasons };
     } catch (error) {

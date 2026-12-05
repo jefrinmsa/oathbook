@@ -85,7 +85,7 @@ function render(drill, root, eyebrow) {
       el('div', { class: 'terminal-head' }, el('span', {}, 'Plans drafted by the agents'),
         el('span', {}, 'checked in code before publishing')),
       table('Planner drafts', ['Agent', 'Drafted by', 'Size (USD)', 'Limit (bps of R)', 'Window (min)'],
-        summary.planner.map(row => [row.role, row.source === 'claude' ? `Claude (${row.model})` : 'Rule-based fallback',
+        summary.planner.map(row => [row.role, row.source === 'rules' ? 'Rule-based fallback' : `${row.source === 'claude' ? 'Claude' : row.source[0].toUpperCase() + row.source.slice(1)} (${row.model})`,
           String(row.sizeUsd), String(row.minRateBps), String(row.windowMinutes)])),
     ] : null,
     el('details', {}, el('summary', {}, `All ${drill.steps.length} ${drill.network === 'sepolia' ? 'Sepolia' : 'fork'} transactions`),

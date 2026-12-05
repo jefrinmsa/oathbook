@@ -10,7 +10,8 @@
 // - agents: treasury, payroll and dca each draft a plan (Claude, checked in code), publish it in their ENS name,
 //           bond it and trade it in the window. Treasury sometimes trades from its consented wallet (ENSIP-28).
 // The tick is stateless: it rebuilds everything from chain logs and the plan calldata.
-import { readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { decodeFunctionData, encodeAbiParameters, formatEther, getAddress, keccak256, maxUint256, parseEventLogs, toFunctionSelector } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { connect, sendTx, signer } from '../v3-common.mjs';
@@ -48,39 +49,64 @@ async function send(actor, contract, fn, args, options) {
 // ---------------------------------------------------------------- chain state
 const head = await client.getBlockNumber();
 const now = (await client.getBlock({ blockNumber: head })).timestamp;
-const [committedLogs, settledLogs, checkpointLogs] = await Promise.all([
-  getLogsChunked(client, { address: d.book, event: abis.book.find(x => x.name === 'Committed') }, d.deployBlock, head),
-  getLogsChunked(client, { address: d.book, event: abis.book.find(x => x.name === 'Settled') }, d.deployBlock, head),
-  getLogsChunked(client, { address: d.hook, event: abis.hook.find(x => x.name === 'WindowCheckpoint') }, d.deployBlock, head),
+// Event cache: logs already scanned (and plans already decoded) are kept in a file, so each tick fetches only new
+// blocks instead of rescanning every commitment since deployment. The last REORG_DEPTH blocks are always re-read and
+// replace what the cache held for them, so a reorg cannot leave a stale or missing event behind.
+const REORG_DEPTH = 64n;
+const cacheFile = process.env.OATHBOOK_TICK_CACHE || `.cache/tick-${mode}-${d.book.toLowerCase()}.json`;
+const fresh = { book: d.book, deployBlock: String(d.deployBlock), scannedTo: String(BigInt(d.deployBlock) - 1n), committed: [], settled: [], checkpoints: [], plans: {} };
+let cache = fresh;
+try {
+  const saved = JSON.parse(readFileSync(cacheFile, 'utf8'));
+  if (saved.book === fresh.book && saved.deployBlock === fresh.deployBlock) cache = saved;
+} catch { /* no cache yet */ }
+const scanFrom = BigInt(cache.scannedTo) - REORG_DEPTH + 1n > BigInt(d.deployBlock) ? BigInt(cache.scannedTo) - REORG_DEPTH + 1n : BigInt(d.deployBlock);
+const [newCommitted, newSettled, newCheckpoints] = await Promise.all([
+  getLogsChunked(client, { address: d.book, event: abis.book.find(x => x.name === 'Committed') }, scanFrom, head),
+  getLogsChunked(client, { address: d.book, event: abis.book.find(x => x.name === 'Settled') }, scanFrom, head),
+  getLogsChunked(client, { address: d.hook, event: abis.hook.find(x => x.name === 'WindowCheckpoint') }, scanFrom, head),
 ]);
-const settled = new Set(settledLogs.map(log => log.args.id));
+const keep = list => list.filter(entry => BigInt(entry.block) < scanFrom);
+cache.committed = [...keep(cache.committed), ...newCommitted.map(log => ({ id: log.args.id, tx: log.transactionHash, block: String(log.blockNumber) }))];
+cache.settled = [...keep(cache.settled), ...newSettled.map(log => ({ id: log.args.id, block: String(log.blockNumber) }))];
+cache.checkpoints = [...keep(cache.checkpoints), ...newCheckpoints.map(log => ({ id: log.args.id, closing: log.args.closing, block: String(log.blockNumber) }))];
+cache.scannedTo = String(head);
+const settled = new Set(cache.settled.map(entry => entry.id));
 // The keeper runs every 2 minutes, so skip plans settled more than 8 hours ago: their markout (due within six
 // hours of close) is done and no agent cadence (at most six hours) depends on them.
-const settledBlock = new Map(settledLogs.map(log => [log.args.id, log.blockNumber]));
+const settledBlock = new Map(cache.settled.map(entry => [entry.id, BigInt(entry.block)]));
 const STALE_BLOCKS = 2400n; // about 8 hours of 12-second blocks
 const opened = new Set(); const closed = new Set();
-for (const log of parseEventLogs({ abi: abis.hook, logs: checkpointLogs })) (log.args.closing ? closed : opened).add(log.args.id);
+for (const entry of cache.checkpoints) (entry.closing ? closed : opened).add(entry.id);
 const plans = [];
 const commitAbi = abis.book.find(item => item.name === 'commit');
 const selector = toFunctionSelector(commitAbi).slice(2);
-for (const log of committedLogs) {
-  if (settledBlock.has(log.args.id) && settledBlock.get(log.args.id) + STALE_BLOCKS < head) continue;
-  const tx = await client.getTransaction({ hash: log.transactionHash });
-  // Smart wallets can embed multiple calls. Bind the recovered arguments to
-  // the book's emitted ID before letting any bot act on them.
-  let recovered;
-  for (let offset = tx.input.indexOf(selector, 2); offset >= 0; offset = tx.input.indexOf(selector, offset + 1)) {
-    if (offset % 2) continue;
-    try {
-      const { args: [plan] } = decodeFunctionData({ abi: [commitAbi], data: `0x${tx.input.slice(offset)}` });
-      const id = keccak256(encodeAbiParameters([{type:'uint256'}, {type:'address'}, ...commitAbi.inputs],
-        [BigInt(client.chain.id), d.book, plan]));
-      if (id === log.args.id) { recovered = plan; break; }
-    } catch { /* Unrelated bytes can also contain the selector. */ }
+const toStored = plan => Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, typeof v === 'bigint' ? `${v}n` : v]));
+const fromStored = plan => Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, typeof v === 'string' && /^\d+n$/.test(v) ? BigInt(v.slice(0, -1)) : v]));
+for (const entry of cache.committed) {
+  if (settledBlock.has(entry.id) && settledBlock.get(entry.id) + STALE_BLOCKS < head) continue;
+  let recovered = cache.plans[entry.id] ? fromStored(cache.plans[entry.id]) : undefined;
+  if (!recovered) {
+    const tx = await client.getTransaction({ hash: entry.tx });
+    // Smart wallets can embed multiple calls. Bind the recovered arguments to
+    // the book's emitted ID before letting any bot act on them.
+    for (let offset = tx.input.indexOf(selector, 2); offset >= 0; offset = tx.input.indexOf(selector, offset + 1)) {
+      if (offset % 2) continue;
+      try {
+        const { args: [plan] } = decodeFunctionData({ abi: [commitAbi], data: `0x${tx.input.slice(offset)}` });
+        const id = keccak256(encodeAbiParameters([{type:'uint256'}, {type:'address'}, ...commitAbi.inputs],
+          [BigInt(client.chain.id), d.book, plan]));
+        if (id === entry.id) { recovered = plan; break; }
+      } catch { /* Unrelated bytes can also contain the selector. */ }
+    }
+    if (recovered) cache.plans[entry.id] = toStored(recovered);
   }
-  if (!recovered) { note('keeper', `Cannot recover plan for ${log.args.id}`); continue; }
-  plans.push({ id: log.args.id, plan: recovered, settled: settled.has(log.args.id) });
+  if (!recovered) { note('keeper', `Cannot recover plan for ${entry.id}`); continue; }
+  plans.push({ id: entry.id, plan: recovered, settled: settled.has(entry.id) });
 }
+mkdirSync(dirname(cacheFile), { recursive: true });
+writeFileSync(cacheFile, JSON.stringify(cache));
+const committedLogs = cache.committed;
 note('tick', `block ${head}, ${plans.length} recent of ${committedLogs.length} commitments, ${plans.filter(p => !p.settled).length} open`);
 
 async function recordReference(actor, poolId, time) {
@@ -257,6 +283,12 @@ async function runAgent(role) {
     opensAt, closesAt: opensAt + window, nonce: BigInt(Date.now()) };
   note(role, `planner (${result.source}${result.model ? `, ${result.model}` : ''}): ${draft.sizeUsd} USD, limit ${draft.minRateBps} bps of R, ` +
     `${Number(window) / 60} min window. ${draft.rationale}`, { planner: { role, ...result } });
+  // Public record of who drafted each plan: the run's job summary on GitHub Actions.
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${new Date().toISOString().slice(0, 16)} UTC, ${role}: plan drafted by ` +
+      `${result.source === 'rules' ? 'the rule-based fallback' : `${result.source} (${result.model})`}: ${draft.sizeUsd} USD, limit ${draft.minRateBps} bps, ${Number(window) / 60} min window
+`);
+  }
   await send(role, fleet, 'publishPlan', [d.nodes[role], await read(book, 'publishedPlan', [plan])]);
   await approveOnce(role, d.usd, d.book);
   for (let attempt = 1; ; attempt++) {
