@@ -21,7 +21,8 @@ const TAU = Math.PI * 2;
 const clamp01 = x => Math.min(1, Math.max(0, x));
 const EASE = {
   cubic: t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
-  back: t => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+  back: t => { const c1 = 0.7, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }, // a gentle settle, not a spring
+  quint: t => 1 - Math.pow(1 - t, 5),
   expo: t => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)),
 };
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -151,13 +152,17 @@ function shadowTexture() {
 // ---------------------------------------------------------------- the model
 export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb, onSwapHover = () => {}, onSwapClick = () => {} } = {}) {
   const reduced = mode === 'static';
-  const speed = mode === 'intro' ? 1 : 0.55; // timeline scale: inline assembly is quicker
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const speed = mode === 'intro' ? 1 : 0.5; // timeline scale: inline assembly is quicker
+  const PACE = 1.55; // a calm sequence the eye can follow
+  // A transparent canvas: the page shows through, so the glide can move the canvas without a paper box around it.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000, 0);
+  // Full screen, a modest pixel density keeps the intro at frame rate; the hero raises it (setQuality).
+  let pixelRatio = Math.min(window.devicePixelRatio, mode === 'intro' ? 1.25 : 2);
+  renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(background);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
@@ -165,16 +170,16 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
   const rimLight = new THREE.DirectionalLight(0xdfe6ff, 1.1); rimLight.position.set(5, 2, -4);
   scene.add(key, rimLight, new THREE.HemisphereLight(0xffffff, 0xd9dce6, 0.45));
 
-  const polished = new THREE.MeshPhysicalMaterial({ color: 0xe4e7ec, metalness: 1, roughness: 0.14, clearcoat: 0.5, clearcoatRoughness: 0.1 });
-  const brushed = new THREE.MeshPhysicalMaterial({ color: 0xc3c8d0, metalness: 1, roughness: 0.3 });
-  const dark = new THREE.MeshPhysicalMaterial({ color: 0x8c939d, metalness: 1, roughness: 0.38 });
+  const polished = new THREE.MeshStandardMaterial({ color: 0xe4e7ec, metalness: 1, roughness: 0.14 });
+  const brushed = new THREE.MeshStandardMaterial({ color: 0xc3c8d0, metalness: 1, roughness: 0.3 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x8c939d, metalness: 1, roughness: 0.38 });
   const grain = perlage();
-  const plateMat = new THREE.MeshPhysicalMaterial({ color: 0xd3d7de, metalness: 0.75, roughness: 0.45, bumpMap: grain, bumpScale: 0.45, envMapIntensity: 1.3 });
-  const brass = new THREE.MeshPhysicalMaterial({ color: 0xdcd5c3, metalness: 1, roughness: 0.24 });
-  const gold = new THREE.MeshPhysicalMaterial({ color: 0xe8cf8f, metalness: 1, roughness: 0.2 });
-  const blued = new THREE.MeshPhysicalMaterial({ color: 0x2c44d8, metalness: 1, roughness: 0.28, clearcoat: 0.6 });
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0xd3d7de, metalness: 0.75, roughness: 0.45, bumpMap: grain, bumpScale: 0.45, envMapIntensity: 1.3 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xdcd5c3, metalness: 1, roughness: 0.24 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe8cf8f, metalness: 1, roughness: 0.2 });
+  const blued = new THREE.MeshStandardMaterial({ color: 0x2c44d8, metalness: 1, roughness: 0.28 });
   const jewelMat = new THREE.MeshPhysicalMaterial({ color: 0x2440ff, metalness: 0, roughness: 0.05, clearcoat: 1, emissive: 0x0a1aa0, emissiveIntensity: 0.3 });
-  const steelBall = new THREE.MeshPhysicalMaterial({ color: 0xf2f4f7, metalness: 1, roughness: 0.06, clearcoat: 1 });
+  const steelBall = new THREE.MeshStandardMaterial({ color: 0xf2f4f7, metalness: 1, roughness: 0.06 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0xf7f8fd, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.32, depthWrite: false,
     clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1, envMapIntensity: 2.3, side: THREE.DoubleSide });
   const rimGlass = new THREE.MeshPhysicalMaterial({ color: 0xcdd6f6, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.5, clearcoat: 1, envMapIntensity: 2.1, side: THREE.DoubleSide });
@@ -189,7 +194,8 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
     wrap.add(child);
     parent.add(wrap);
     parts.push({ wrap, base: new THREE.Vector3(...at), fp: new THREE.Vector3(...(from.p ?? [0, 0, 0])), fr: new THREE.Vector3(...(from.r ?? [0, 0, 0])),
-      fs: from.s ?? 1, start: start * speed, dur: dur * Math.max(0.7, speed), ease, gate, fade, seed: Math.random() * 10 });
+      fs: lerp(1, from.s ?? 1, 0.65), start: start * speed * PACE, dur: dur * Math.max(0.7, speed) * PACE, ease: ease === 'cubic' ? 'quint' : ease, gate, fade, seed: Math.random() * 10 });
+    parts.at(-1).fr.multiplyScalar(0.5); // half the spin: pieces turn into place instead of whirling
     return wrap;
   }
   const mesh = (geometry, material) => new THREE.Mesh(geometry, material);
@@ -431,7 +437,7 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
 
   // ---------------------------------------------------------------- loop
   let drive = 0, impulse = 0, last = performance.now(), visible = true, raf = 0, distance = 12.4, liveSince = null;
-  const startedAt = performance.now();
+  let startedAt = performance.now();
   function frame(now) {
     // The sequence follows real time, so a slow device still finishes it on schedule; motion uses a capped step.
     const dt = Math.min(0.05, (now - last) / 1000); last = now; clock.t = (now - startedAt) / 1000;
@@ -440,12 +446,12 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
       const k = progress(p, t);
       const e = k >= 1 ? 1 : EASE[p.ease](k);
       const waiting = k === 0;
-      const hidden = waiting && !skip && t < p.start - 0.05; // nothing shows before its moment in the sequence
-      p.wrap.visible = !hidden;
+      // Nothing shows before its moment, but never by toggling visibility (that recompiles shaders mid-animation).
+      const hidden = waiting && !skip && t < p.start - 0.05;
       const drift = waiting ? Math.sin(t * 1.3 + p.seed) * 0.08 : 0;
       p.wrap.position.set(p.base.x + p.fp.x * (1 - e), p.base.y + p.fp.y * (1 - e) + drift, p.base.z + p.fp.z * (1 - e));
       p.wrap.rotation.set(p.fr.x * (1 - e), p.fr.y * (1 - e) + (waiting ? t * 0.3 : 0), p.fr.z * (1 - e));
-      p.wrap.scale.setScalar(Math.max(0.001, lerp(p.fs, 1, e)));
+      p.wrap.scale.setScalar(hidden ? 0.0001 : Math.max(0.001, lerp(p.fs, 1, e)));
       if (p.fade) for (const m of p.fade) m.opacity = clamp01((k - 0.65) / 0.35);
     }
     shadowMat.opacity = reduced ? 1 : clamp01((t - 0.3) / 2.5);
@@ -473,11 +479,11 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
       }
     }
     // Intro camera: starts close on the movement and pulls back as the model completes.
-    const zoom = mode === 'intro' && !skip ? lerp(0.6, 1, EASE.cubic(clamp01(t / 4))) : 1;
+    const zoom = mode === 'intro' && !skip ? lerp(0.66, 1, EASE.cubic(clamp01(t / 6.6))) : 1;
     camera.position.set(0, 0.4, distance * zoom);
     camera.lookAt(0, 0, 0);
-    const turn = mode === 'intro' && !skip ? -0.7 * (1 - clamp01(t / 4.2)) : 0;
-    root.rotation.y = lerp(root.rotation.y, parallaxX * 0.18 + turn, 0.08);
+    const turn = mode === 'intro' && !skip ? -0.55 * (1 - EASE.cubic(clamp01(t / 6.8))) : 0;
+    root.rotation.y = lerp(root.rotation.y, parallaxX * 0.18 + turn, 0.06);
     root.rotation.x = lerp(root.rotation.x, -parallaxY * 0.1, 0.05);
     pick();
     renderer.render(scene, camera);
@@ -497,7 +503,21 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
   const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting && !document.hidden; wake(); });
   io.observe(canvas);
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; wake(); });
-  raf = requestAnimationFrame(frame);
+  // Warm up before the clock starts: compile every shader and upload every texture, so nothing hitches later.
+  (async () => {
+    try { await renderer.compileAsync(scene, camera); } catch { renderer.compile(scene, camera); }
+    scene.traverse(o => { const m = o.material; if (m?.map) renderer.initTexture(m.map); if (m?.bumpMap) renderer.initTexture(m.bumpMap); });
+    startedAt = performance.now(); last = startedAt;
+    raf = requestAnimationFrame(frame);
+  })();
+  // Adaptive quality: if the first seconds run slowly, render fewer pixels rather than drop frames.
+  let frames = 0; const fpsFrom = performance.now();
+  const fpsCheck = () => {
+    frames++;
+    if (performance.now() - fpsFrom < 1500) requestAnimationFrame(fpsCheck);
+    else if (frames / 1.5 < 40 && pixelRatio > 1) { pixelRatio = 1; renderer.setPixelRatio(1); resize(); }
+  };
+  requestAnimationFrame(fpsCheck);
 
   return {
     /** A data source reported in: its parts assemble (ok) or stay apart (failed). */
@@ -507,6 +527,10 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
     /** Skip the choreography: every part whose data is in snaps into place. */
     finish() { skip = true; wake(); },
     onAssembled(cb) { if (assembledFired) cb(); else assembledCallbacks.push(cb); },
+    /** Camera distance the model uses at an aspect ratio (for matching its size across canvases). */
+    distanceFor: aspect => (aspect < 1 ? 12.4 / Math.max(0.6, aspect) : 12.4),
+    /** Pixel density: modest full screen, sharper once the canvas is smaller. */
+    setQuality(high) { pixelRatio = Math.min(window.devicePixelRatio, high ? 2 : 1.25); renderer.setPixelRatio(pixelRatio); resize(); },
     dispose() { cancelAnimationFrame(raf); io.disconnect(); renderer.dispose(); pmrem.dispose(); },
   };
 }

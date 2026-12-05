@@ -52,32 +52,43 @@ try {
 function caption(text) { const el = $('visual-caption'); el.textContent = text; el.hidden = false; }
 
 // When the model has assembled (or on Skip, or after a safety timeout), it glides from full screen into the hero.
+// The glide is one GPU-composited transform (translate + scale), sized so the model ends exactly as large as it is
+// in the hero; then the canvas moves into the hero once. Nothing re-renders at a new size mid-glide.
 let placed = false;
 function placeModel() {
   if (!introMode || placed) return;
   placed = true;
   sessionStorage.setItem('oathbook-intro-seen', '1');
   const stageEl = $('intro-stage');
-  const target = document.querySelector('.hero-visual').getBoundingClientRect();
-  Object.assign(stageEl.style, { top: `${target.top}px`, left: `${target.left}px`, width: `${target.width}px`, height: `${target.height}px` });
+  const hero = document.querySelector('.hero-visual');
+  const target = hero.getBoundingClientRect();
+  const vw = innerWidth, vh = innerHeight;
+  const size = (w, h) => h / (model ? model.distanceFor(w / h) : 1); // on-screen size of the model ~ height / distance
+  const scale = size(target.width, target.height) / size(vw, vh);
+  const dx = target.left + target.width / 2 - vw / 2;
+  const dy = target.top + target.height / 2 - vh / 2;
+  stageEl.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
   document.body.classList.add('intro-reveal');
   let finished = false;
   const settle = () => {
     if (finished) return;
     finished = true;
-    document.querySelector('.hero-visual').prepend(canvas);
+    hero.prepend(canvas);
+    // Sharpen a moment later, when nothing is moving, so the hand-off itself stays fluid.
+    setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => model?.setQuality(true)), 1800);
+    stageEl.style.transform = '';
     $('intro').hidden = true;
     document.body.classList.remove('intro-on');
     setTimeout(() => document.body.classList.remove('intro-reveal'), 1600);
   };
-  stageEl.addEventListener('transitionend', event => { if (event.propertyName === 'width') settle(); });
-  setTimeout(settle, 1700);
+  stageEl.addEventListener('transitionend', event => { if (event.propertyName === 'transform') settle(); });
+  setTimeout(settle, 1900);
 }
 if (introMode) {
-  if (model) model.onAssembled(() => setTimeout(placeModel, 450));
+  if (model) model.onAssembled(() => setTimeout(placeModel, 700)); // a beat to admire the finished model
   else placeModel();
   $('intro-skip').onclick = () => { model?.finish(); setTimeout(placeModel, 350); };
-  setTimeout(() => { model?.finish(); setTimeout(placeModel, 400); }, 9000); // never hold the page hostage to a slow read
+  setTimeout(() => { model?.finish(); setTimeout(placeModel, 400); }, 13000); // never hold the page hostage to a slow read
 }
 
 const stages = {};

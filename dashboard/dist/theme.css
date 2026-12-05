@@ -175,8 +175,8 @@ body.intro-on { overflow: hidden; }
 .intro { position: fixed; inset: 0; z-index: 50; }
 .intro[hidden] { display: none; }
 .intro::before { content: ""; position: absolute; inset: 0; background: var(--paper); transition: opacity .9s ease .25s; }
-.intro-stage { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1;
-  transition: top 1.25s cubic-bezier(.7,0,.18,1), left 1.25s cubic-bezier(.7,0,.18,1), width 1.25s cubic-bezier(.7,0,.18,1), height 1.25s cubic-bezier(.7,0,.18,1); }
+.intro-stage { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; transform-origin: 50% 50%; will-change: transform;
+  transition: transform 1.5s cubic-bezier(.65,0,.2,1); }
 .intro-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .intro-ui { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; padding: 22px var(--pad) 26px; pointer-events: none; transition: opacity .45s ease; }
 .intro-ui .wordmark { font-size: clamp(22px, 2vw, 30px); }
