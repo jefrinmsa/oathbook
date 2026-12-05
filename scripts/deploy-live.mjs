@@ -241,7 +241,8 @@ if (dashboardFile) {
   await writeFile(dashboardFile, `${JSON.stringify({
     network: state.network, book, hook, score, sync, fleet, feed, router, usd, weth, aggregator, poolA: state.poolA,
     poolB: state.poolB, keyA, keyB, wethIs0, parent: PARENT, parentNode: namehash(PARENT), parentDns, resolver: resolverAddress,
-    deployBlock: state.deployBlock, notice: 120, agents,
+    deployBlock: state.deployBlock, notice: 120, agents, lp,
+    bots: Object.fromEntries(['keeper', 'arb', 'lp', 'consent'].map(role => [role, addressOf(role)])),
   }, null, 2)}
 `);
 }

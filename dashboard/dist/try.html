@@ -6,7 +6,7 @@
 <title>Oathbook | Live on Sepolia</title>
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./try.js"></script>
-<header><a class="brand" href="./">Oathbook<span>.</span></a><nav aria-label="Jump to"><a href="#market">Market</a><a href="#agents">Agents</a><a href="#activity">Activity</a><a href="#join">Try it</a></nav><span class="network">Ethereum Sepolia</span></header>
+<header><a class="brand" href="./">Oathbook<span>.</span></a><nav aria-label="Jump to"><a href="#market">Market</a><a href="#agents">Agents</a><a href="#activity">Activity</a><a href="#join">Try it</a><a href="#commitment">Commitment</a></nav><span class="network">Ethereum Sepolia</span></header>
 <main>
   <section id="market">
     <div class="eyebrow">LIVE · NOTHING SCRIPTED</div>
@@ -52,7 +52,7 @@
           <form id="plan-form">
             <label>Sell (oUSD) <input name="size" inputmode="decimal" value="20" required></label>
             <label>Worst price, % below Chainlink <input name="limit" inputmode="decimal" value="3" required></label>
-            <label>Window opens in (minutes) <input name="opensIn" inputmode="numeric" value="4" required></label>
+            <label>Window opens in (minutes) <input name="opensIn" inputmode="numeric" value="6" required></label>
             <label>Window length (minutes) <input name="length" inputmode="numeric" value="20" required></label>
             <button id="publish-btn" disabled>Publish plan in my ENS name</button>
           </form></li>
@@ -64,11 +64,22 @@
           <label>Reverse trade amount (oWETH) <input id="reverse-amount" inputmode="decimal" value="0.005"></label>
           <p>A reverse trade sells oWETH for oUSD at a 1% fee. It adds zero to your promised fill. Fill at least 80% in the announced direction to qualify as kept.</p>
           <button type="button" id="break-btn" disabled>Trade against my plan (promise-breaker lane)</button></li>
-        <li><strong>Settlement.</strong> <span id="settle-step">After the window closes, the keeper settles within about ten minutes. An unfilled plan waits for the next Chainlink round (up to an hour) to check for an excuse.</span>
+        <li><strong>Settlement.</strong> <span id="settle-step">You don't need to do anything. After the window closes, the keeper settles within a few minutes and returns your bond if you kept the promise. An unfilled plan waits for the next Chainlink round (up to an hour) to check for an excuse.</span>
           <button type="button" id="settle-btn" disabled>Settle manually (optional)</button></li>
       </ol>
       <p id="status" role="status"></p>
     </div>
+  </section>
+
+  <section id="commitment">
+    <div class="eyebrow">COMMITMENT</div>
+    <h2>Every bond, from announcement to payout.</h2>
+    <p>Your latest plan shows here automatically. Paste any commitment ID, or choose "details" in the activity feed, to inspect someone else's: the promise, the bond, the LP's reaction, each fill, the price the contract judged it by, and where the bond went. Every step links to its Sepolia receipt.</p>
+    <form id="commitment-form" class="lookup">
+      <label>Commitment ID <input id="commitment-id" name="id" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
+      <button>Show</button>
+    </form>
+    <div class="terminal"><div id="commitment-view" role="status">No commitment selected yet.</div></div>
   </section>
   <p class="caption">Contracts and addresses: <a id="contracts-link" href="#">deployment</a>. Test tokens are worthless by design.</p>
 </main>
