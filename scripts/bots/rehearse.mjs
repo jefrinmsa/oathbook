@@ -78,4 +78,24 @@ for (const role of ['treasury', 'payroll']) {
   const settlement = settled.find(log => log.args.trader.toLowerCase() === d[`${role}Wallet`].toLowerCase());
   assert.ok(prepared.some(log => log.args.commitment === settlement.args.id), `LP missed the ${role} commitment`);
 }
+
+// A falling market drains the arbitrage bot's oWETH (it sells oWETH to follow Chainlink down). Empty it, drop
+// Chainlink 3%, and the next arbitrage tick must restock from the other bots and bring both pools back within 40 bps.
+const erc20 = parseAbi(['function balanceOf(address) view returns (uint256)', 'function transfer(address,uint256) returns (bool)']);
+const arbAddress = d.arbWallet;
+await client.request({ method: 'anvil_impersonateAccount', params: [arbAddress] });
+const drained = await client.readContract({ address: d.weth, abi: erc20, functionName: 'balanceOf', args: [arbAddress] });
+await client.waitForTransactionReceipt({ hash: await createWalletClient({ account: arbAddress, chain: sepolia, transport })
+  .writeContract({ address: d.weth, abi: erc20, functionName: 'transfer', args: [OWNER, drained] }) });
+assert.equal(await client.readContract({ address: d.weth, abi: erc20, functionName: 'balanceOf', args: [arbAddress] }), 0n);
+await warp(60); await round(9_700n);
+tick('Chainlink falls 3% with the arbitrage bot out of oWETH', 'arb');
+const hookAbi = abi.hook;
+for (const poolId of [d.poolA, d.poolB]) {
+  const [reference] = await client.readContract({ address: d.feed, abi: abi.feed, functionName: 'latest', args: [poolId, true] });
+  const pool = await client.readContract({ address: d.hook, abi: hookAbi, functionName: 'poolRate', args: [poolId, true] });
+  const drift = Number((pool - reference) * 10_000n / reference);
+  console.log(`pool ${poolId.slice(0, 10)} after restocked arbitrage: ${drift} bps from Chainlink`);
+  assert.ok(Math.abs(drift) <= 40, `pool ${poolId} must be back within 40 bps of Chainlink`);
+}
 console.log(`Rehearsal complete against ${d.book}.`);

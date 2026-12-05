@@ -143,6 +143,27 @@ async function approveOnce(actor, tokenAddress, spender) {
     await send(actor, token(tokenAddress), 'approve', [spender, maxUint256]);
   }
 }
+/**
+ * Following a trending Chainlink price drains the arbitrage bot of one token (all day down: it sells oWETH until it
+ * has none, and the pools stay above Chainlink). The team's bots share one test-token inventory, so before trading the
+ * arbitrage bot tops up to `cap` from the bot wallets holding the most, never taking a donor below `floor`.
+ */
+const DONORS = ['consent', 'payroll', 'dca', 'treasury'];
+async function restock(tokenAddress, cap, floor) {
+  let have = await read(token(tokenAddress), 'balanceOf', [w.arb.account.address]);
+  if (have >= cap) return;
+  const balances = await Promise.all(DONORS.map(async role => [role, await read(token(tokenAddress), 'balanceOf', [w[role].account.address])]));
+  for (const [role, balance] of balances.sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0))) {
+    if (have >= cap) break;
+    const spare = balance - floor;
+    if (spare <= 0n) continue;
+    const amount = spare < cap - have ? spare : cap - have;
+    await send(role, token(tokenAddress), 'transfer', [w.arb.account.address, amount]);
+    note('arb', `inventory: ${role} sent ${formatEther(amount)} ${getAddress(tokenAddress) === getAddress(d.weth) ? 'oWETH' : 'oUSD'} to the arbitrage bot`);
+    have += amount;
+  }
+}
+
 if (enabled('arb')) {
   for (const poolId of [d.poolA, d.poolB]) {
     await attempt('arb', `pool ${poolId.slice(0, 10)}`, async () => {
@@ -156,7 +177,9 @@ if (enabled('arb')) {
       await approveOnce('arb', input, d.swapRouter);
       // Exact input, capped by size and by the bot's balance; the price limit stops the swap at the Chainlink price,
       // so a large cap never overshoots. About 2.7 oWETH moves these pools 1%, so the cap follows a ~3.5% move per tick.
-      const cap = getAddress(input) === getAddress(d.weth) ? 10n * E : 15_000n * E;
+      const isWeth = getAddress(input) === getAddress(d.weth);
+      const cap = isWeth ? 10n * E : 15_000n * E;
+      await restock(input, cap, isWeth ? 10n * E : 10_000n * E);
       const balance = await read(token(input), 'balanceOf', [w.arb.account.address]);
       const amount = balance < cap ? balance : cap;
       if (amount === 0n) return note('arb', `no ${getAddress(input) === getAddress(d.weth) ? 'oWETH' : 'oUSD'} left to trade`);
