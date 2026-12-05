@@ -3,9 +3,9 @@ name: Oathbook bots
 # Keys live in the OATHBOOK_BOT_WALLETS secret (testnet-only generated wallets).
 #
 # GitHub does not guarantee scheduled runs (this repo's 10-minute schedule never fired), so each run loops for
-# about 5h40m and then dispatches the next run itself. Every 2 minutes the keeper and the reactive LP run (so a
+# about 5h40m and then dispatches the next run itself. Every 2 minutes the keeper, arbitrage and the reactive LP run (so a
 # guest's plan gets liquidity before its window and its bond is settled minutes after close); every 10 minutes
-# the full tick also runs arbitrage and the three agents. The schedule stays as a backup that restarts the chain
+# the full tick also runs the three agents. The schedule stays as a backup that restarts the chain
 # if it stops; the concurrency group keeps one run active. A push that changes the bots or the deployment replaces
 # the running loop with the new code; that run loops for only 4 minutes and then dispatches a full-length run, so
 # every push also proves the hand-off works. To stop the market, cancel the running workflow: a cancelled run does
@@ -55,7 +55,7 @@ jobs:
       - name: Install
         if: steps.ready.outputs.run == 'true'
         run: npm ci --ignore-scripts
-      - name: Keeper and LP every 2 minutes, full tick every 10
+      - name: Keeper, arbitrage and LP every 2 minutes, full tick every 10
         if: steps.ready.outputs.run == 'true'
         env:
           OATHBOOK_BOT_WALLETS: ${{ secrets.OATHBOOK_BOT_WALLETS }}
@@ -68,7 +68,7 @@ jobs:
           while [ "$(date +%s)" -lt "$deadline" ]; do
             started=$(date +%s)
             if [ $(( started - last_full )) -ge 590 ]; then kind=full; roles=""; limit=9m; last_full=$started
-            else kind=fast; roles="keeper lp"; limit=110s; fi
+            else kind=fast; roles="keeper arb lp"; limit=110s; fi
             runs=$((runs + 1))
             echo "::group::$kind tick $runs ($(date -u +%H:%M) UTC)"
             # shellcheck disable=SC2086

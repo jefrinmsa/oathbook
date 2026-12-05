@@ -22,7 +22,7 @@ The cheater scenarios (tight-limit ghost, split copycat, pool pusher, informed a
 
 ## Actors
 
-[`scripts/bots/tick.mjs`](../scripts/bots/tick.mjs) runs in [GitHub Actions](../.github/workflows/bots.yml). The keeper and the reactive LP run every 2 minutes; the full tick, which adds arbitrage and the three agents, runs every 10. The tick is stateless: it rebuilds each recent commitment from chain logs and the `commit` calldata, and skips plans settled more than 8 hours ago.
+[`scripts/bots/tick.mjs`](../scripts/bots/tick.mjs) runs in [GitHub Actions](../.github/workflows/bots.yml). The keeper, arbitrage and the reactive LP run every 2 minutes; the full tick, which adds the three agents, runs every 10. The tick is stateless: it rebuilds each recent commitment from chain logs and the `commit` calldata, and skips plans settled more than 8 hours ago.
 
 GitHub never fired this repository's 10-minute cron in the first nine hours live, so the workflow does not depend on it:
 - Each run loops for about 5h40m, then dispatches the next run itself.
@@ -34,7 +34,7 @@ GitHub never fired this repository's 10-minute cron in the first nine hours live
 |---|---|---|
 | treasury, payroll, dca | Own subname and wallet | Draft a plan (Claude, or the labelled rule-based fallback), publish it in `oath.plan`, bond it, trade it in the window. Treasury rebalances in both directions and sends half of each trade from its ENSIP-28 consented wallet with a signed slice. DCA trades on the ENS-priced pool B |
 | keeper | Own wallet | Checkpoints windows, records Chainlink rounds, settles (guests included, so nobody needs to click Settle), records markouts, syncs scores and the fleet roll-up to ENS, prunes agents with two unexcused breaks, and pokes queued forfeits out to LPs |
-| arbitrage | Own wallet | Trades a pool back to the Chainlink price when it drifts more than 0.4% (normal lane). Each swap is capped at 10 oWETH or 15,000 oUSD and stops exactly at the Chainlink price, which follows a move of about 3.5% per tick |
+| arbitrage | Own wallet | Every 2 minutes, trades a pool back to the Chainlink price when it drifts more than 0.4% (normal lane). Each swap is capped at 10 oWETH or 15,000 oUSD and stops exactly at the Chainlink price, which follows a move of about 3.5% per tick |
 | reactive LP | Own wallet, owns `ReactiveLiquidity` | Repositions before each bonded plan's window on pool A, guests' plans included. Guest windows open at least 5 minutes after the announcement so it has time to react |
 
 ## Guests

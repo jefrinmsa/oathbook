@@ -275,7 +275,7 @@ if (liveResults?.honestCost.n) {
   md.push('### Live kept plans', '');
   md.push(rows(['Trader', 'First fill (UTC)', 'Cost vs Chainlink at fill', 'Cost vs Chainlink at check-in'],
     liveResults.honestCost.each.map(c => [c.who, c.filledAt.slice(0, 16).replace('T', ' '), `${n(c.atFillBps)} bps`, `${n(c.atCheckInBps)} bps`])), '');
-  md.push('A cost far above the pool fee means the pool had not yet followed a Chainlink move when the plan filled. The arbitrage bot moves the pools to Chainlink every 10 minutes; before the always-on loop started (5 December, about 17:10 UTC) the bots ran only when started by hand, so pools could lag Chainlink by a few percent.', '');
+  md.push('A cost far above the pool fee means the pool had not yet followed a Chainlink move when the plan filled. Before the always-on loop started (5 December, about 17:10 UTC) the bots ran only when started by hand, and until about 18:15 UTC each arbitrage swap was capped at 3 oWETH, so pools lagged Chainlink by a few percent. The two guest fills at 18:31 came 12 seconds after Chainlink published a 1.5% move, before the next arbitrage run: against Chainlink at check-in they cost about the 30 bps fee. Since about 19:00 UTC arbitrage runs every 2 minutes.', '');
 }
 if (liveResults) {
   md.push(`Live market since block ${liveResults.since.block}: ${liveResults.plans.total} bonded plans (${liveResults.plans.guests} by guests): ` +
