@@ -15,6 +15,7 @@ Oathbook lets a treasury agent publish a future trade plan through ENS, back it 
 - [Prototype 6 v2 protocol and cheater drill](docs/prototype-6.md)
 - [Prototype 7 agent fleet, signed slices and ENS-priced pool](docs/prototype-7.md)
 - [Prototype 8 live market: Chainlink price, always-on agents, guest trading](docs/prototype-8.md)
+- [Measured results: front-runner profit, honest cost, LP net, break-even, gas per lane](docs/results.md)
 - [Core specification and acceptance criteria](SPEC.md)
 - [72-hour build plan, including demo video](docs/06-build-plan.md)
 - [Setup and stack](docs/07-setup.md)
@@ -28,7 +29,7 @@ Oathbook lets a treasury agent publish a future trade plan through ENS, back it 
 
 **Uniswap v4.** The hook [prices each swap in one of four lanes](src/OathHook.sol#L91): Oath by tier, promise-breaker, [front-run with same-block totals](src/OathHookLogic.sol#L63), and normal for any swap toward the reference. Slices can be [EIP-712 signed](src/OathHook.sol#L227) by the agent or a consented account. The hook keeps a [time-weighted pool price for window checkpoints](src/OathHook.sol#L181), [per-block liquidity readings for the size cap](src/OathHookLogic.sol#L166), and [donates forfeits to in-range LPs](src/OathHook.sol#L168) (also via [`poke`](src/OathHook.sol#L155)). The bond book [checks the ENS plan, `dMin` and the bond](src/OathBook.sol#L245) and [settles against the outside reference and the window average](src/OathBook.sol#L338). The reactive LP [verifies the bonded announcement before repositioning](src/ReactiveLiquidity.sol#L55). See [Prototype 7](docs/prototype-7.md) for the fleet drill and [Prototype 6](docs/prototype-6.md) for the lane and cheater results.
 
-The core uses a labelled team-operated reference feed and test tokens. Comparative results will describe the simulated scenarios and their limits.
+The scripted drills use a labelled team-operated reference feed; the live market uses Chainlink ETH/USD. Both use test tokens. [Measured results](docs/results.md) label every number as controlled, fork drill or live, and `npm run results` regenerates them. In a controlled run, the front-run lane cut a copier's profit from +138 to +108 bps when the announced trade moved the pool about 2%. In a pool three times deeper, it turned a +6 bps profit into a 24 bps loss. Announcing pays for itself only above a break-even size, and never at T0.
 
 ## Planning history
 

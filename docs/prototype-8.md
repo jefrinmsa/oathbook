@@ -22,16 +22,20 @@ The cheater scenarios (tight-limit ghost, split copycat, pool pusher, informed a
 
 ## Actors
 
-[`scripts/bots/tick.mjs`](../scripts/bots/tick.mjs) runs once every 10 minutes in [GitHub Actions](../.github/workflows/bots.yml). It is stateless: it rebuilds every commitment from chain logs and the `commit` calldata.
+[`scripts/bots/tick.mjs`](../scripts/bots/tick.mjs) runs in [GitHub Actions](../.github/workflows/bots.yml). The keeper and the reactive LP run every 2 minutes; the full tick, which adds arbitrage and the three agents, runs every 10. The tick is stateless: it rebuilds each recent commitment from chain logs and the `commit` calldata, and skips plans settled more than 8 hours ago.
 
-GitHub never fired this repository's 10-minute cron in the first nine hours live. So each workflow run ticks every 10 minutes for about 5h40m and then dispatches the next run itself. The cron stays as a backup that restarts the chain if it stops. To pause the market, cancel the running workflow. A cancelled run does not start another.
+GitHub never fired this repository's 10-minute cron in the first nine hours live, so the workflow does not depend on it:
+- Each run loops for about 5h40m, then dispatches the next run itself.
+- The cron stays as a backup that restarts the chain if it ever stops.
+- A push that changes the bots or the deployment replaces the running loop. That run loops for 4 minutes and hands off to a full-length run, so every push also proves the hand-off.
+- To pause the market, cancel the running workflow. A cancelled run does not start another.
 
 | Actor | Wallet | What it does |
 |---|---|---|
 | treasury, payroll, dca | Own subname and wallet | Draft a plan (Claude, or the labelled rule-based fallback), publish it in `oath.plan`, bond it, trade it in the window. Treasury rebalances in both directions and sends half of each trade from its ENSIP-28 consented wallet with a signed slice. DCA trades on the ENS-priced pool B |
-| keeper | Own wallet | Checkpoints windows, records Chainlink rounds, settles, records markouts, syncs scores and the fleet roll-up to ENS, prunes agents with two unexcused breaks, pokes LP payouts |
-| arbitrage | Own wallet | Trades a pool back to the Chainlink price when it drifts more than 0.4% (normal lane) |
-| reactive LP | Own wallet, owns `ReactiveLiquidity` | Repositions before each bonded plan's window on pool A |
+| keeper | Own wallet | Checkpoints windows, records Chainlink rounds, settles (guests included, so nobody needs to click Settle), records markouts, syncs scores and the fleet roll-up to ENS, prunes agents with two unexcused breaks, and pokes queued forfeits out to LPs |
+| arbitrage | Own wallet | Trades a pool back to the Chainlink price when it drifts more than 0.4% (normal lane). Each swap is capped at 10 oWETH or 15,000 oUSD and stops exactly at the Chainlink price, which follows a move of about 3.5% per tick |
+| reactive LP | Own wallet, owns `ReactiveLiquidity` | Repositions before each bonded plan's window on pool A, guests' plans included. Guest windows open at least 5 minutes after the announcement so it has time to react |
 
 ## Guests
 
@@ -41,9 +45,19 @@ GitHub never fired this repository's 10-minute cron in the first nine hours live
 3. publishes a plan in ENS;
 4. posts the bond;
 5. trades as announced (Oath lane), or against the plan (promise-breaker lane);
-6. settles.
+6. waits: the keeper settles within a few minutes of the close, returns the bond if the promise was kept, scores the guest and writes the score to its ENS name. A manual Settle button remains for anyone who wants it.
 
-The keeper then scores the guest and writes the score to its ENS name.
+A guest's name is `guest-` plus the first 8 hex digits of its address. If another wallet already holds that name, the page uses 16 digits, then the full address.
+
+The **Commitment** panel shows the visitor's latest plan, or any commitment ID (also linked from the activity feed). It rebuilds the plan from the bond transaction and checks it against the book's `planId`. It shows:
+- the promise, the bond and the check-in fee, and the window;
+- whether the reactive LP added liquidity before the window;
+- each fill;
+- the outcome, and who settled it;
+- **why**: the fill percentage against the 80% rule, the Chainlink round recorded for the close, the pool's window average, and the worst price;
+- **where the bond went**: back to the trader, or queued for the pool's LPs and then donated to them.
+
+Each step links to its Sepolia receipt.
 
 The guest can fill a bonded plan in several swaps during its window. For a 20 oUSD plan, selling 7.5 oUSD leaves 12.5 oUSD available. Leaving the amount blank selects the remaining balance of the plan. A reverse trade sells oWETH at the promise-breaker fee (100 bps) and contributes zero to the promised fill. Settlement counts a plan as kept at 80% or more filled. MetaMask can wrap the bond call inside another transaction. The keeper matches the embedded plan against the commitment ID emitted by the book.
 
@@ -63,12 +77,14 @@ Add the repository secret `OATHBOOK_BOT_WALLETS` with the contents of `bot-walle
 | Command | What it checks |
 |---|---|
 | `npm run rehearse:live` | The deploy plus five ticks on a Sepolia fork, with a mock aggregator seeded from the real Chainlink answer. The agents plan, publish, bond and trade (treasury half via a signed slice); the LP reacts; arbitrage follows a 2% Chainlink move; the keeper settles, records markouts and syncs ENS. Result: three kept trades, ENS T0 with markout −30 bps, roll-up `agents=3;active=3;pruned=0` |
-| `npm run rehearse:page` | Headless Chrome on the same fork. A fresh wallet joins as a guest, claims tokens, publishes, bonds, trades against its plan (100 bps promise-breaker lane), trades as announced (30 bps Oath lane), and settles as Kept. The activity feed and the agents table show the guest |
+| `npm run rehearse:page` | Headless Chrome on the same fork, with the keeper and LP bots running and nobody clicking Settle. Guest A trades against and then with its plan, the LP prepares, and the keeper settles it Kept and returns the exact bond. Guest B, a second fresh wallet whose short name collides with A's, repeats it under a longer name. Guest C bonds and misses with no Chainlink round in the grace, so it gets a neutral refund. Guest D bonds and misses, so its bond is forfeited and donated to pool A's LPs. For each guest the Commitment panel shows the outcome, why, where the bond went and linked receipts. It also checks lookups by ID and from the activity feed, and that the phone layout never scrolls sideways |
 
-Both need `anvil --fork-url <sepolia rpc> --port 8545 --chain-id 11155111` running.
+Both need `anvil --fork-url <sepolia rpc> --chain-id 11155111` running; set `OATHBOOK_DRILL_RPC` if it is not on port 8545.
 
 ## Limits
 
 - Test tokens are worthless by design. The Chainlink price is real, but nobody outside trades oWETH/oUSD, so the arbitrage bot's "profit" is against Chainlink, not another market.
 - A tick can start up to a minute or two late (runner start-up between runs), so agent windows are 60 to 120 minutes long and open 15 minutes after the announcement.
-- The keeper rescans every commitment since deployment on each tick. That is fine for weeks, not years.
+- The keeper still scans every commitment event since deployment on each tick (it only re-reads transactions for recent ones). That is fine for weeks, not years.
+- The hook pays LPs inside `try/catch`, so a gas estimate can succeed while the payout itself runs out of gas. The keeper sends `poke` with a fixed 800k gas limit and checks for the `PayoutDonated` event.
+- Results from the live market and the controlled runs are in [results.md](results.md) (`npm run results`).
