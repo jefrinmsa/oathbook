@@ -1,0 +1,56 @@
+{
+  "network": "sepolia",
+  "book": "0x13930b8D5879C9394D2ac689B1Dfa499936feE71",
+  "hook": "0xC603a57A47Ef1feE13570Ba2Ae56A706284E00C0",
+  "score": "0x05488C44b16443D2cA027418056912772d9C12D5",
+  "sync": "0x73304318d5edC3A36070DC0E17Acf55E61c672A0",
+  "fleet": "0x8Df3d4167e3Fa0837ca650Ec52D32a9606482A63",
+  "feed": "0x6aB0143107C7F545DdC250A9598fCEF0c49a02C5",
+  "router": "0x67AD9951A822085d7aE440F6DdF7a9a78d24509E",
+  "usd": "0xdb0cf5c5a71F1209b31401b38752c86d49B505d6",
+  "weth": "0x432480C59643e2a72056049E2e628c6Cf7324393",
+  "aggregator": "0x694AA1769357215DE4FAC081bf1f309aDC325306",
+  "poolA": "0x7455326728d1d6e392387284f9e0edbbc1efcec91a6c88ccfd35f96e01c27069",
+  "poolB": "0xc6ac33f524c7cf4c823faef7d87f776d011912e626936cd446315c8a84bc03fd",
+  "keyA": {
+    "currency0": "0x432480C59643e2a72056049E2e628c6Cf7324393",
+    "currency1": "0xdb0cf5c5a71F1209b31401b38752c86d49B505d6",
+    "fee": 8388608,
+    "tickSpacing": 60,
+    "hooks": "0xC603a57A47Ef1feE13570Ba2Ae56A706284E00C0"
+  },
+  "keyB": {
+    "currency0": "0x432480C59643e2a72056049E2e628c6Cf7324393",
+    "currency1": "0xdb0cf5c5a71F1209b31401b38752c86d49B505d6",
+    "fee": 8388608,
+    "tickSpacing": 10,
+    "hooks": "0xC603a57A47Ef1feE13570Ba2Ae56A706284E00C0"
+  },
+  "wethIs0": true,
+  "parent": "oathbook-agents.eth",
+  "parentNode": "0x07b10f5546ca0197b794a077d4cfeb6af9a04eca452509180a6e7403771fd407",
+  "parentDns": "0x0f6f617468626f6f6b2d6167656e74730365746800",
+  "resolver": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+  "deployBlock": 12274600,
+  "notice": 120,
+  "agents": {
+    "treasury": {
+      "name": "treasury.oathbook-agents.eth",
+      "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+      "dns": "0x0874726561737572790f6f617468626f6f6b2d6167656e74730365746800",
+      "wallet": "0xc5386613b454d81F36A52447267731C7a8261A3b"
+    },
+    "payroll": {
+      "name": "payroll.oathbook-agents.eth",
+      "node": "0x41389c1e4a22019bf899147fdab55a8392eba40d1c280df63d3c125436e00044",
+      "dns": "0x07706179726f6c6c0f6f617468626f6f6b2d6167656e74730365746800",
+      "wallet": "0xe4802036A81603fFa583c3E561e9A1B7bfBDb58E"
+    },
+    "dca": {
+      "name": "dca.oathbook-agents.eth",
+      "node": "0x4923064dbee20edfa50de8636c019518db4c170aceac82c2999e49fe00ff0b61",
+      "dns": "0x036463610f6f617468626f6f6b2d6167656e74730365746800",
+      "wallet": "0x885A64D31A46344d36FE80a36d5982E96872fE79"
+    }
+  }
+}
