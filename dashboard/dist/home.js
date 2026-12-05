@@ -88,7 +88,7 @@ if (introMode) {
   if (model) model.onAssembled(() => setTimeout(placeModel, 700)); // a beat to admire the finished model
   else placeModel();
   $('intro-skip').onclick = () => { model?.finish(); setTimeout(placeModel, 350); };
-  setTimeout(() => { model?.finish(); setTimeout(placeModel, 400); }, 13000); // never hold the page hostage to a slow read
+  setTimeout(() => { model?.finish(); setTimeout(placeModel, 400); }, 16000); // never hold the page hostage to a slow read
 }
 
 const stages = {};

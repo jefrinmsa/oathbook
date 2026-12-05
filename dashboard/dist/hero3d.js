@@ -4,7 +4,6 @@
 // as a full-screen sequence, in "inline" mode faster; each part also waits for the live data it stands for.
 //   const model = mountOathModel(canvas, { mode: 'intro' }); model.stage('block', true); model.onAssembled(fn);
 import * as THREE from 'three';
-import { RoomEnvironment } from './vendor/three/addons/RoomEnvironment.js';
 import { RoundedBoxGeometry } from './vendor/three/addons/RoundedBoxGeometry.js';
 
 export const LANES = [
@@ -23,7 +22,7 @@ const EASE = {
   cubic: t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
   back: t => { const c1 = 0.7, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }, // a gentle settle, not a spring
   quint: t => 1 - Math.pow(1 - t, 5),
-  expo: t => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)),
+  expo: t => 1 - Math.pow(1 - t, 4), // a long, soft settle
 };
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -79,7 +78,7 @@ function gearGeometry({ teeth, radius, toothDepth = radius * 0.11, bore = radius
       const p = new THREE.Path(); p.absarc(0, 0, rOut, a0, a1, false); p.absarc(0, 0, rIn, a1, a0, true); p.closePath(); shape.holes.push(p);
     }
   }
-  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2, curveSegments: 8 });
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.005, bevelSegments: 2, curveSegments: 10 });
   g.translate(0, 0, -depth / 2);
   return g;
 }
@@ -92,7 +91,35 @@ function hairspring(inner, outer, turns) {
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 64, 0.0035, 6, false);
 }
 
+// ---------------------------------------------------------------- studio lighting
+/** A dim studio with softbox strips: chrome picks up crisp light bands and dark reflections, which gives the metal definition. */
+function studioEnvironment() {
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(24, 24, 24), new THREE.MeshBasicMaterial({ color: 0x5a5d65, side: THREE.BackSide })));
+  const panel = (w, h, position, rotation, intensity) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(intensity), side: THREE.DoubleSide }));
+    m.position.set(...position); m.rotation.set(...rotation); env.add(m);
+  };
+  panel(16, 3.5, [0, 11, 0], [Math.PI / 2, 0, 0], 5);         // overhead softbox
+  panel(3, 14, [-11, 1, 3], [0, Math.PI / 2, 0], 3.2);        // key strip, left
+  panel(2.2, 14, [11, 0, -3], [0, -Math.PI / 2, 0], 2.2);     // rim strip, right
+  panel(12, 6, [0, 2, -11.5], [0, 0, 0], 1.1);                // back wall wash
+  panel(10, 2.5, [0, -11, 2], [-Math.PI / 2, 0, 0], 0.7);     // floor bounce
+  panel(4, 4, [6, 6, 10], [0, Math.PI, 0], 1.6);              // front fill
+  return env;
+}
+
 // ---------------------------------------------------------------- textures
+/** Côtes de Genève: the fine parallel stripes on watch bridges, as a bump map. */
+function genevaStripes() {
+  const texture = canvasTexture(512, 512, (ctx, w, h) => {
+    for (let x = 0; x < w; x++) { const v = 128 + Math.round(70 * Math.sin((x / w) * TAU * 8)); ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(x, 0, 1, h); }
+  }, { color: false });
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 3);
+  texture.rotation = Math.PI / 5;
+  return texture;
+}
 function canvasTexture(width, height, draw, { color = true } = {}) {
   const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
   draw(canvas.getContext('2d'), width, height);
@@ -153,7 +180,7 @@ function shadowTexture() {
 export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb, onSwapHover = () => {}, onSwapClick = () => {} } = {}) {
   const reduced = mode === 'static';
   const speed = mode === 'intro' ? 1 : 0.5; // timeline scale: inline assembly is quicker
-  const PACE = 1.55; // a calm sequence the eye can follow
+  const PACE = 2.1; // a slow, calm sequence the eye can follow
   // A transparent canvas: the page shows through, so the glide can move the canvas without a paper box around it.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
@@ -164,13 +191,14 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+  scene.environment = pmrem.fromScene(studioEnvironment(), 0.02).texture;
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   const key = new THREE.DirectionalLight(0xffffff, 1.7); key.position.set(-4, 6, 5);
   const rimLight = new THREE.DirectionalLight(0xdfe6ff, 1.1); rimLight.position.set(5, 2, -4);
   scene.add(key, rimLight, new THREE.HemisphereLight(0xffffff, 0xd9dce6, 0.45));
 
   const polished = new THREE.MeshStandardMaterial({ color: 0xe4e7ec, metalness: 1, roughness: 0.14 });
+  const bridgeMat = new THREE.MeshStandardMaterial({ color: 0xd3d7de, metalness: 1, roughness: 0.26, bumpMap: genevaStripes(), bumpScale: 0.16 });
   const brushed = new THREE.MeshStandardMaterial({ color: 0xc3c8d0, metalness: 1, roughness: 0.3 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x8c939d, metalness: 1, roughness: 0.38 });
   const grain = perlage();
@@ -180,9 +208,11 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
   const blued = new THREE.MeshStandardMaterial({ color: 0x2c44d8, metalness: 1, roughness: 0.28 });
   const jewelMat = new THREE.MeshPhysicalMaterial({ color: 0x2440ff, metalness: 0, roughness: 0.05, clearcoat: 1, emissive: 0x0a1aa0, emissiveIntensity: 0.3 });
   const steelBall = new THREE.MeshStandardMaterial({ color: 0xf2f4f7, metalness: 1, roughness: 0.06 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xf7f8fd, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.32, depthWrite: false,
-    clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1, envMapIntensity: 2.3, side: THREE.DoubleSide });
-  const rimGlass = new THREE.MeshPhysicalMaterial({ color: 0xcdd6f6, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.5, clearcoat: 1, envMapIntensity: 2.1, side: THREE.DoubleSide });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xeef2ff, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false,
+    clearcoat: 0, specularIntensity: 0.35, envMapIntensity: 0.12, side: THREE.FrontSide });
+  // Glass edges: a darker outer line and a bright inner highlight define each ring.
+  const edgeGlass = new THREE.MeshStandardMaterial({ color: 0x8e9ac8, metalness: 0.2, roughness: 0.1, transparent: true, opacity: 0.75 });
+  const rimGlass = new THREE.MeshPhysicalMaterial({ color: 0xdfe5fb, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.5, clearcoat: 1, envMapIntensity: 1.0, side: THREE.DoubleSide });
   const cubeMat = new THREE.MeshPhysicalMaterial({ color: 0x1f3cf0, metalness: 0.1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04, emissive: 0x0a1fb8, emissiveIntensity: 0.4 });
 
   const root = new THREE.Group(); root.scale.setScalar(0.88); scene.add(root);
@@ -194,8 +224,9 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
     wrap.add(child);
     parent.add(wrap);
     parts.push({ wrap, base: new THREE.Vector3(...at), fp: new THREE.Vector3(...(from.p ?? [0, 0, 0])), fr: new THREE.Vector3(...(from.r ?? [0, 0, 0])),
-      fs: lerp(1, from.s ?? 1, 0.65), start: start * speed * PACE, dur: dur * Math.max(0.7, speed) * PACE, ease: ease === 'cubic' ? 'quint' : ease, gate, fade, seed: Math.random() * 10 });
-    parts.at(-1).fr.multiplyScalar(0.5); // half the spin: pieces turn into place instead of whirling
+      fs: lerp(1, from.s ?? 1, 0.65), start: start * speed * PACE, dur: dur * Math.max(0.7, speed) * PACE, ease: ease === 'expo' ? 'expo' : 'quint', gate, fade, seed: Math.random() * 10 });
+    parts.at(-1).fr.multiplyScalar(0.35); // pieces turn gently into place instead of whirling
+    parts.at(-1).fp.multiplyScalar(0.8); // and glide in from nearer
     return wrap;
   }
   const mesh = (geometry, material) => new THREE.Mesh(geometry, material);
@@ -311,6 +342,8 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
   barrel.add(mesh(gearGeometry({ teeth: 72, radius: 0.37, windows: 0, depth: 0.1 }), brass));
   const cover = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 64), plateMat); cover.rotation.x = Math.PI / 2; cover.position.z = 0.06; barrel.add(cover);
   const ratchet = mesh(gearGeometry({ teeth: 28, radius: 0.22, kind: 'ratchet', windows: 0, depth: 0.03 }), polished); ratchet.position.z = 0.085; barrel.add(ratchet);
+  const barrelText = new THREE.MeshBasicMaterial({ map: engravedTexture('OATHBOOK · CALIBRE 25 · '), transparent: true, depthWrite: false });
+  const barrelRing = mesh(polarAnnulus(0.235, 0.29, 128), barrelText); barrelRing.rotation.x = Math.PI / 2; barrelRing.position.z = 0.072; barrel.add(barrelRing);
   const ratchetScrew = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 24), blued); ratchetScrew.rotation.x = Math.PI / 2; ratchetScrew.position.z = 0.11; barrel.add(ratchetScrew);
   part(movement, barrel, { at: [-0.42, 0.38, 0.02], from: { p: [-2.4, 2.2, 1.4], r: [0.8, 0.5, 6], s: 0.6 }, start: 0.35, dur: 0.85, ease: 'back' });
   train.push({ spinner: barrel, ratio: 0.2 });
@@ -333,7 +366,7 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
   function bridge(a0, a1, rIn, rOut, rot, z, i) {
     const s = new THREE.Shape(); s.absarc(0, 0, rOut, a0, a1, false); s.absarc(0, 0, rIn, a1, a0, true); s.closePath();
     const g = new THREE.Group();
-    const m = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 32 }), brushed);
+    const m = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 3, curveSegments: 40 }), bridgeMat);
     m.rotation.z = rot; g.add(m);
     part(movement, g, { at: [0, 0, z], from: { p: [0, 0, 2.2], r: [0.9, 0.3, 0.6], s: 1.15 }, start: 1.0 + i * 0.12, dur: 0.6, ease: 'back' });
   }
@@ -379,6 +412,7 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
     for (const edge of [lane.radius - RING_WIDTH / 2, lane.radius + RING_WIDTH / 2 - 0.028]) {
       const rim = mesh(latheRing(edge, edge + 0.028, RING_THICKNESS * 1.02, 0.01, 220), rimGlass); rim.renderOrder = 2; spin.add(rim);
     }
+    const outerLine = mesh(latheRing(lane.radius + RING_WIDTH / 2 - 0.006, lane.radius + RING_WIDTH / 2 + 0.004, RING_THICKNESS * 1.04, 0.003, 220), edgeGlass); outerLine.renderOrder = 2; spin.add(outerLine);
     const labelMat = new THREE.MeshBasicMaterial({ map: laneTexture(lane.label), transparent: true, depthWrite: false, toneMapped: false, opacity: 0 });
     const label = mesh(polarAnnulus(lane.radius - RING_WIDTH * 0.42, lane.radius + RING_WIDTH * 0.42), labelMat);
     label.position.y = RING_THICKNESS / 2 + 0.003; label.renderOrder = 3;
@@ -479,10 +513,10 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
       }
     }
     // Intro camera: starts close on the movement and pulls back as the model completes.
-    const zoom = mode === 'intro' && !skip ? lerp(0.66, 1, EASE.cubic(clamp01(t / 6.6))) : 1;
+    const zoom = mode === 'intro' && !skip ? lerp(0.7, 1, EASE.cubic(clamp01(t / 9))) : 1;
     camera.position.set(0, 0.4, distance * zoom);
     camera.lookAt(0, 0, 0);
-    const turn = mode === 'intro' && !skip ? -0.55 * (1 - EASE.cubic(clamp01(t / 6.8))) : 0;
+    const turn = mode === 'intro' && !skip ? -0.5 * (1 - EASE.cubic(clamp01(t / 9.2))) : 0;
     root.rotation.y = lerp(root.rotation.y, parallaxX * 0.18 + turn, 0.06);
     root.rotation.x = lerp(root.rotation.x, -parallaxY * 0.1, 0.05);
     pick();
