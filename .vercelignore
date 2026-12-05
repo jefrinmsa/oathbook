@@ -1,0 +1,6 @@
+# Upload only the static dashboard: never source, keys or .env.
+/*
+!vercel.json
+!dashboard
+dashboard/*
+!dashboard/dist
