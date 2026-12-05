@@ -19,7 +19,10 @@ import { loadWallets } from './common.mjs';
 
 const PAGE = process.argv.slice(2).find(arg => arg.startsWith('http')) || 'https://oathbook-judge-demo.vercel.app/try.html';
 const RPC = process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com';
-const FUND = parseEther('0.004');
+const FUND = parseEther(process.env.OATHBOOK_GUEST_FUND || '0.004');
+// --run=N keeps each run's fresh wallets and evidence separate (run 1 uses the unsuffixed names).
+const run = Number(process.argv.find(arg => arg.startsWith('--run='))?.slice(6) ?? 1);
+const suffix = run === 1 ? '' : `-${run}`;
 const transport = http(RPC, { retryCount: 5, timeout: 60_000 });
 const client = createPublicClient({ chain: sepolia, transport, pollingInterval: 4_000 });
 const d = JSON.parse(readFileSync('deployments/sepolia-live.json', 'utf8'));
@@ -41,7 +44,7 @@ async function until(label, check, { every = 15_000, timeout }) {
 }
 
 // ---------------------------------------------------------------- wallets
-const file = 'guest-wallets.local.json';
+const file = `guest-wallets${suffix}.local.json`;
 const keys = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
 for (const label of ['A', 'B', 'C']) keys[label] ??= generatePrivateKey();
 writeFileSync(file, `${JSON.stringify(keys, null, 2)}\n`);
@@ -126,7 +129,7 @@ async function settlement(g, timeout) {
 }
 
 // ---------------------------------------------------------------- run (unless --verify), then verify from chain events
-const stateFile = 'guest-wallets-state.local.json';
+const stateFile = `guest-wallets${suffix}-state.local.json`;
 const [A, B, C] = [guests.A, guests.B, guests.C];
 const saveState = extra => writeFileSync(stateFile, `${JSON.stringify({ page: PAGE, ...extra, guests: Object.fromEntries([A, B, C].map(g => [g.label, {
   wallet: g.account.address, name: g.name, id: g.id, bond: g.bond?.toString(), opensAt: g.plan?.opensAt.toString(), closesAt: g.plan?.closesAt.toString(),
@@ -215,6 +218,6 @@ for (const [label, g] of Object.entries(state.guests)) {
 }
 assert.notEqual(state.guests.A.wallet, state.guests.B.wallet);
 evidence.finishedAt = new Date().toISOString();
-writeFileSync('deployments/live-guest-proof.json', `${JSON.stringify(evidence, null, 2)}\n`);
+writeFileSync(`deployments/live-guest-proof${suffix}.json`, `${JSON.stringify(evidence, null, 2)}\n`);
 await browser.close();
-log('Live proof passed. Evidence: deployments/live-guest-proof.json');
+log(`Live proof passed. Evidence: deployments/live-guest-proof${suffix}.json`);

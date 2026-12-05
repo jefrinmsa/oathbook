@@ -52,7 +52,8 @@ async function warpTo(time, { chainlink = true } = {}) {
   if (chainlink) await round();
 }
 await round();
-const env = { ...process.env, OATHBOOK_DRILL_RPC: rpc, OATHBOOK_AGGREGATOR: mock, OATHBOOK_WRITE_DASHBOARD: 'dashboard/dist/live-fork.json' };
+// A fresh fork can reuse the same book address and deploy block, so each rehearsal gets its own tick cache.
+const env = { ...process.env, OATHBOOK_TICK_CACHE: `.cache/tick-page-${Date.now()}.json`, OATHBOOK_DRILL_RPC: rpc, OATHBOOK_AGGREGATOR: mock, OATHBOOK_WRITE_DASHBOARD: 'dashboard/dist/live-fork.json' };
 execFileSync(process.execPath, ['scripts/deploy-live.mjs', '--fork'], { env, stdio: 'inherit' });
 const cfg = JSON.parse(readFileSync('dashboard/dist/live-fork.json'));
 const abi = JSON.parse(readFileSync('deployments/abi-fork-live.json'));

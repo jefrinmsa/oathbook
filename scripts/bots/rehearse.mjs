@@ -36,7 +36,8 @@ async function warp(seconds) {
   await client.request({ method: 'evm_increaseTime', params: [`0x${seconds.toString(16)}`] });
   await client.request({ method: 'evm_mine', params: [] });
 }
-const env = { ...process.env, OATHBOOK_DRILL_RPC: rpc, OATHBOOK_AGGREGATOR: mock, OATHBOOK_PLANNER: process.env.OATHBOOK_PLANNER ?? 'rules' };
+// A fresh fork can reuse the same book address and deploy block, so each rehearsal gets its own tick cache.
+const env = { ...process.env, OATHBOOK_TICK_CACHE: `.cache/tick-rehearsal-${Date.now()}.json`, OATHBOOK_DRILL_RPC: rpc, OATHBOOK_AGGREGATOR: mock, OATHBOOK_PLANNER: process.env.OATHBOOK_PLANNER ?? 'rules' };
 const node = (...args) => execFileSync(process.execPath, args, { env, stdio: 'inherit' });
 const tick = (label, ...roles) => { console.log(`\n==== tick: ${label}`); node('scripts/bots/tick.mjs', '--fork', 'deployments/fork-live.json', ...roles); };
 
