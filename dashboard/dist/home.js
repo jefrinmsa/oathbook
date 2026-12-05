@@ -22,9 +22,17 @@ let wallets = {};
 
 // ---------------------------------------------------------------- the model
 let model = null;
+// The full intro plays once per session (and never with reduced motion); later visits assemble in place.
+const introMode = !reducedMotion && !sessionStorage.getItem('oathbook-intro-seen');
+const canvas = $('oath-model');
+if (introMode) {
+  document.body.classList.add('intro-on');
+  $('intro').hidden = false;
+  $('intro-stage').append(canvas);
+}
 try {
-  model = mountOathModel($('oath-model'), {
-    reducedMotion,
+  model = mountOathModel(canvas, {
+    mode: reducedMotion ? 'static' : introMode ? 'intro' : 'inline',
     onSwapHover: swap => {
       const tip = $('swap-tip');
       if (!swap) { tip.hidden = true; return; }
@@ -43,12 +51,42 @@ try {
 }
 function caption(text) { const el = $('visual-caption'); el.textContent = text; el.hidden = false; }
 
+// When the model has assembled (or on Skip, or after a safety timeout), it glides from full screen into the hero.
+let placed = false;
+function placeModel() {
+  if (!introMode || placed) return;
+  placed = true;
+  sessionStorage.setItem('oathbook-intro-seen', '1');
+  const stageEl = $('intro-stage');
+  const target = document.querySelector('.hero-visual').getBoundingClientRect();
+  Object.assign(stageEl.style, { top: `${target.top}px`, left: `${target.left}px`, width: `${target.width}px`, height: `${target.height}px` });
+  document.body.classList.add('intro-reveal');
+  let finished = false;
+  const settle = () => {
+    if (finished) return;
+    finished = true;
+    document.querySelector('.hero-visual').prepend(canvas);
+    $('intro').hidden = true;
+    document.body.classList.remove('intro-on');
+    setTimeout(() => document.body.classList.remove('intro-reveal'), 1600);
+  };
+  stageEl.addEventListener('transitionend', event => { if (event.propertyName === 'width') settle(); });
+  setTimeout(settle, 1700);
+}
+if (introMode) {
+  if (model) model.onAssembled(() => setTimeout(placeModel, 450));
+  else placeModel();
+  $('intro-skip').onclick = () => { model?.finish(); setTimeout(placeModel, 350); };
+  setTimeout(() => { model?.finish(); setTimeout(placeModel, 400); }, 9000); // never hold the page hostage to a slow read
+}
+
 const stages = {};
 function stage(name, ok, detail) {
   stages[name] = ok;
-  const li = document.querySelector(`#load-status [data-stage="${name}"]`);
-  li.dataset.state = ok ? 'ok' : 'failed';
-  if (detail) li.textContent = detail;
+  for (const li of document.querySelectorAll(`#load-status [data-stage="${name}"], #intro-status [data-stage="${name}"]`)) {
+    li.dataset.state = ok ? 'ok' : 'failed';
+    if (detail) li.textContent = detail;
+  }
   model?.stage(name, ok);
   if (Object.keys(stages).length === 4) {
     const list = $('load-status');

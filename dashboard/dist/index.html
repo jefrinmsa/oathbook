@@ -13,6 +13,24 @@
 <script type="module" src="./home.js"></script>
 </head>
 <body>
+<div class="intro" id="intro" hidden aria-hidden="true">
+  <div class="intro-stage" id="intro-stage"></div>
+  <div class="intro-ui">
+    <span class="wordmark">OATHBOOK</span>
+    <div class="intro-foot">
+      <div>
+        <p class="intro-line">Assembling from live Sepolia data</p>
+        <ol class="intro-status" id="intro-status">
+          <li data-stage="block" data-state="pending">Sepolia block</li>
+          <li data-stage="price" data-state="pending">Chainlink ETH/USD</li>
+          <li data-stage="ens" data-state="pending">Agent records in ENS</li>
+          <li data-stage="activity" data-state="pending">Swaps by fee lane</li>
+        </ol>
+      </div>
+      <button type="button" class="intro-skip" id="intro-skip">Skip intro</button>
+    </div>
+  </div>
+</div>
 <header class="topbar">
   <a class="wordmark" href="./">OATHBOOK</a>
   <span class="net">Uniswap v4 · ENSv2 Sepolia</span>

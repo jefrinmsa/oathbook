@@ -13,6 +13,10 @@ try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base);
+    // A fresh visit plays the intro: the model assembles full screen, then moves into the hero.
+    assert.equal(await page.isVisible('#intro'), true, 'the intro must play on a first visit');
+    await page.waitForFunction(() => document.getElementById('intro').hidden, null, { timeout: 15_000 });
+    assert.equal(await page.evaluate(() => document.getElementById('oath-model').parentElement.classList.contains('hero-visual')), true, 'the model must end up in the hero');
     await page.getByRole('heading', { name: 'Swear your trade. Keep your word.' }).waitFor();
     // Every live read reports in, and the model has a WebGL canvas.
     await page.waitForFunction(() => [...document.querySelectorAll('#load-status li')].every(li => li.dataset.state === 'ok'), null, { timeout: 90_000 });
@@ -38,6 +42,9 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `overflow at ${width}px`);
     assert.equal(await page.getAttribute('.topbar .pill', 'href'), './try.html');
     assert.deepEqual(errors, [], `page errors at ${width}px`);
+    // A second visit in the same session skips the intro and assembles in place.
+    await page.reload();
+    assert.equal(await page.isVisible('#intro'), false, 'repeat visits skip the intro');
     await page.close();
     console.log(`${width}px verified`);
   }
