@@ -43,3 +43,10 @@ Outstanding report deliverables include the public v2 trade and drill receipts, 
 - Built: `OathFleet` (subnames, prune, respawn lock, ENSIP-25/26/28/31), name-keyed scores with `OathScoreSync` roll-up, EIP-712 signed slices from consented accounts, an ENS-priced second pool, a liquidity-based size cap, window averages, `poke`, and a Claude planner with deterministic checks. Contracts split into linked libraries to fit Sepolia's 2^24 gas cap.
 - Tests: 76 Foundry runs and 10 JS tests pass. The v3 deploy and the five-round v3 drill pass on a Sepolia fork against the live ENS resolver (93 transactions). See [Prototype 7](docs/prototype-7.md).
 - Next: `npm run deploy:v3` and `npm run drill:v3` on Sepolia; push; redeploy the dashboard; revoke the pre-fleet `oath.plan` roles; video and submission.
+
+## 2026-12-05: Prototype 8 (live, nothing scripted)
+
+- The live v2 drill stopped after three kept trades because the v3 rebuild changed the ABIs it loaded. Fixed by pinning the v2 artifacts (`deployments/artifacts-v2`, matching the Sepolia bytecode). Re-run `npm run drill:live`.
+- Built: the Chainlink reference feed, faucet tokens, guest join, the live deploy, always-on bots on GitHub Actions, and the live page. Tests: 85 Foundry runs and 10 JS tests pass. The live and page rehearsals pass on a Sepolia fork. See [Prototype 8](docs/prototype-8.md).
+- Next (team): `npm run deploy:live`, add the `OATHBOOK_BOT_WALLETS` secret, push, redeploy the dashboard.
+
