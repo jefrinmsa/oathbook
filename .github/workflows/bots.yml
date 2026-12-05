@@ -7,8 +7,9 @@ name: Oathbook bots
 # guest's plan gets liquidity before its window and its bond is settled minutes after close); every 10 minutes
 # the full tick also runs arbitrage and the three agents. The schedule stays as a backup that restarts the chain
 # if it stops; the concurrency group keeps one run active. A push that changes the bots or the deployment replaces
-# the running loop with the new code. To stop the market, cancel the running workflow: a cancelled run does not
-# dispatch a successor.
+# the running loop with the new code; that run loops for only 4 minutes and then dispatches a full-length run, so
+# every push also proves the hand-off works. To stop the market, cancel the running workflow: a cancelled run does
+# not dispatch a successor.
 on:
   push:
     branches: [main]
@@ -60,7 +61,7 @@ jobs:
           OATHBOOK_BOT_WALLETS: ${{ secrets.OATHBOOK_BOT_WALLETS }}
           SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          MINUTES: ${{ github.event_name == 'workflow_dispatch' && inputs.minutes || '330' }}
+          MINUTES: ${{ github.event_name == 'workflow_dispatch' && inputs.minutes || (github.event_name == 'push' && '4' || '330') }}
         run: |
           deadline=$(( $(date +%s) + MINUTES * 60 ))
           last_full=0; runs=0; failed=0
