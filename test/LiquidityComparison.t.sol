@@ -43,9 +43,9 @@ contract LiquidityComparisonTest is PrototypeOneTest {
         assertGt(sameFee.received, baseline.received);
         assertGt(discount.received, sameFee.received);
         assertGt(sameFee.lpGas, baseline.lpGas);
-        _report("No announcement", baseline);
-        _report("Announcement, equal fee", sameFee);
-        _report("Announcement, discount", discount);
+        _report("No announcement", "none", baseline);
+        _report("Announcement, equal fee", "equalFee", sameFee);
+        _report("Announcement, discount", "discount", discount);
     }
 
     // A controlled response to the public signal: a separate trader buys on an
@@ -169,7 +169,7 @@ contract LiquidityComparisonTest is PrototypeOneTest {
         result.lpNet = int256(lpValue) - int256(STARTING_VALUE + result.lpGas * QUOTE_PER_GAS);
     }
 
-    function _report(string memory scenario, Result memory result) private pure {
+    function _report(string memory scenario, string memory id, Result memory result) private view {
         console2.log(scenario);
         console2.log("Swap fee (pips)", result.fee);
         console2.log("Output (raw units)", result.received);
@@ -179,5 +179,18 @@ contract LiquidityComparisonTest is PrototypeOneTest {
         console2.logInt(result.traderCost);
         console2.log("LP net (raw quote units)");
         console2.logInt(result.lpNet);
+        // For scripts/results.mjs: hundredths of a basis point of the trade (trader) or of LP capital (LP),
+        // valued at the reference price at window close, so the LP figure is net of its markout.
+        string memory prefix = string.concat("RESULT results.paired.", id, ".");
+        console2.log(string.concat(prefix, "feeBps"), int256(uint256(result.fee / 100)));
+        console2.log(string.concat(prefix, "traderCostBpsX100"), result.traderCost * 1e6 / int256(uint256(plan.input)));
+        console2.log(string.concat(prefix, "lpNetBpsX100"), result.lpNet * 1e6 / int256(STARTING_VALUE));
+        // The same figures without the modeled gas, so execution and gas effects can be read separately.
+        int256 traderGasCost = int256(result.traderGas * QUOTE_PER_GAS);
+        int256 lpGasCost = int256(result.lpGas * QUOTE_PER_GAS);
+        console2.log(string.concat(prefix, "executionCostBpsX100"), (result.traderCost - traderGasCost) * 1e6 / int256(uint256(plan.input)));
+        console2.log(string.concat(prefix, "lpNetBeforeGasBpsX100"), (result.lpNet + lpGasCost) * 1e6 / int256(STARTING_VALUE));
+        console2.log(string.concat(prefix, "traderGas"), int256(result.traderGas));
+        console2.log(string.concat(prefix, "lpGas"), int256(result.lpGas));
     }
 }

@@ -10,7 +10,8 @@
 <script type="module" src="./replay.js"></script>
 <script type="module" src="./judge-live.js"></script>
 <script type="module" src="./drill.js"></script>
-<header><a class="brand" href="./">Oathbook<span>.</span></a><nav aria-label="Jump to"><a href="#replay">Trade</a><a href="#comparison">Comparison</a><a href="#drills">Cheater drills</a><a href="#fleet-drill">Fleet drill</a><a href="#reference">Live reads</a><a href="./try.html"><strong>Live market · try it</strong></a></nav><span class="network">Ethereum Sepolia</span></header>
+<script type="module" src="./results.js"></script>
+<header><a class="brand" href="./">Oathbook<span>.</span></a><nav aria-label="Jump to"><a href="#replay">Trade</a><a href="#comparison">Comparison</a><a href="#measured">Results</a><a href="#drills">Cheater drills</a><a href="#fleet-drill">Fleet drill</a><a href="#reference">Live reads</a><a href="./try.html"><strong>Live market · try it</strong></a></nav><span class="network">Ethereum Sepolia</span></header>
 <main>
   <section id="replay" data-enter>
     <div class="eyebrow">TRADE REPLAY</div>
@@ -95,6 +96,12 @@
       <tr><th>T1</th><td>86</td><td>139</td></tr>
       <tr><th>T2</th><td>48</td><td>62</td></tr></tbody></table>
     <p>The estimate holds extra modeled gas at 0.11151 test USD, includes the 2 bps check-in fee, and assumes negligible bond carrying cost and constant drift across sizes.</p>
+  </section>
+  <section id="measured">
+    <div class="eyebrow">MEASURED RESULTS</div>
+    <h2>What actually happened.</h2>
+    <p>The same order, price path and liquidity with and without Oathbook, plus what the live Sepolia market recorded. Each number names its source. The front-run surcharge cuts a copier's profit by the extra fee every time; it turns front-running into a loss only once the pool is deep enough that the announced trade moves it by well under a percent.</p>
+    <div class="terminal" id="results-body" role="status">Loading results…</div>
   </section>
   <section id="drills">
     <div class="eyebrow drill-eyebrow" id="drill-eyebrow">PROTOCOL DRILL</div>

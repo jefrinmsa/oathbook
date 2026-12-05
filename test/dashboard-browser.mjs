@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { encodeAbiParameters, parseAbiParameters } from 'viem';
 
 const executablePath = process.env.OATHBOOK_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const base = process.env.OATHBOOK_DASHBOARD_URL || 'http://127.0.0.1:4185/';
+const measured = JSON.parse(readFileSync(new URL('../dashboard/dist/results.json', import.meta.url), 'utf8'));
 const browser = await chromium.launch({executablePath,headless:true});
 try {
   for (const width of [1440,1024,768,390]) {
@@ -53,6 +55,22 @@ try {
       await row.getByText(evidence).waitFor();
     }
     await fleet.getByRole('cell',{name:'pruned',exact:true}).first().waitFor();
+    // Measured results: the rendered numbers come from results.json, each with its source.
+    const results=page.locator('#results-body');
+    const fmt=value=>(value>0?'+':'')+Number(value).toLocaleString('en-US',{maximumFractionDigits:2});
+    const thin=measured.controlled.frontRun.find(row=>row.depth===1);
+    const deep=measured.controlled.frontRun.find(row=>row.depth===3);
+    const thinRow=results.locator('tr').filter({has:page.getByRole('cell',{name:'Front-runner profit, announced trade moves the pool ~2%',exact:true})});
+    await thinRow.getByRole('cell',{name:`${fmt(thin.withoutProfitBps)} bps`,exact:true}).waitFor();
+    await thinRow.getByRole('cell',{name:`${fmt(thin.withProfitBps)} bps`,exact:true}).waitFor();
+    const deepRow=results.locator('tr').filter({has:page.getByRole('cell',{name:'Front-runner profit, pool 3x deeper',exact:true})});
+    await deepRow.getByRole('cell',{name:`${fmt(deep.withProfitBps)} bps`,exact:true}).waitFor();
+    assert.ok(deep.withProfitBps<0 && deep.withoutProfitBps>0,'the 3x pool is where the surcharge flips the sign');
+    assert.equal(await results.locator('table').nth(1).locator('tbody tr').count(),4);
+    for (const source of ['Controlled', ...(measured.live?['Live Sepolia']:[])]) await results.getByRole('cell',{name:source,exact:true}).first().waitFor();
+    await results.getByText('Assumptions',{exact:true}).waitFor();
+    const duplicateIds=await page.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);return ids.filter((id,i)=>ids.indexOf(id)!==i);});
+    assert.deepEqual(duplicateIds,[],'every id on the page must be unique');
     await fleet.getByText(/All \d+ fork transactions/).waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
     if(width===390) {
