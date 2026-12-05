@@ -181,6 +181,7 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
   const reduced = mode === 'static';
   const speed = mode === 'intro' ? 1 : 0.5; // timeline scale: inline assembly is quicker
   const PACE = 1.6; // a calm sequence the eye can follow, without dragging
+  const OFFSCREEN = 7.5, TOWARD_VIEWER = 4.5, MIN_DUR = 1.25; // entry distance (model units) and the shortest glide (s)
   // A transparent canvas: the page shows through, so the glide can move the canvas without a paper box around it.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
@@ -223,10 +224,18 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
     wrap.position.set(...at);
     wrap.add(child);
     parent.add(wrap);
-    parts.push({ wrap, base: new THREE.Vector3(...at), fp: new THREE.Vector3(...(from.p ?? [0, 0, 0])), fr: new THREE.Vector3(...(from.r ?? [0, 0, 0])),
-      fs: lerp(1, from.s ?? 1, 0.65), start: start * speed * PACE, dur: dur * Math.max(0.7, speed) * PACE, ease: ease === 'expo' ? 'expo' : 'quint', gate, fade, seed: Math.random() * 10 });
-    parts.at(-1).fr.multiplyScalar(0.35); // pieces turn gently into place instead of whirling
-    parts.at(-1).fp.multiplyScalar(0.8); // and glide in from nearer
+    // Every piece enters like the glass rings: from off screen, along the direction it already came from,
+    // at full size, on one long soft ease. Nothing pops into view next to the model.
+    const fp = new THREE.Vector3(...(from.p ?? [0, 0, 0])).multiplyScalar(0.8);
+    if (fp.length() < 5) {
+      const dir = fp.lengthSq() > 1e-6 ? fp.clone() : new THREE.Vector3(at[0], at[1], Math.max(0.4, at[2] + 0.4));
+      dir.normalize();
+      const flat = Math.hypot(dir.x, dir.y);
+      if (flat > 0.35) fp.copy(dir.multiplyScalar(OFFSCREEN / flat)); // sideways: until the screen edge is behind it
+      else fp.copy(dir.multiplyScalar(dir.z > 0 ? TOWARD_VIEWER : OFFSCREEN)); // straight on: from the viewer or out of the depth
+    }
+    parts.push({ wrap, base: new THREE.Vector3(...at), fp, fr: new THREE.Vector3(...(from.r ?? [0, 0, 0])).multiplyScalar(0.35),
+      fs: 1, start: start * speed * PACE, dur: Math.max(dur, MIN_DUR) * Math.max(0.7, speed) * PACE, ease: 'expo', gate, fade, seed: Math.random() * 10 });
     return wrap;
   }
   const mesh = (geometry, material) => new THREE.Mesh(geometry, material);
@@ -245,14 +254,14 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
     ticks.setMatrixAt(i, m4);
   }
   outerSpin.add(ticks);
-  part(gimbal, outerSpin, { from: { r: [0, 3.4, 0.6], s: 1.5 }, start: 1.95, dur: 1.05, ease: 'expo', gate: 'block' });
+  part(gimbal, outerSpin, { from: { p: [0, 1, 0], r: [0, 3.4, 0.6] }, start: 1.95, dur: 1.05, ease: 'expo', gate: 'block' });
 
   // ---------------------------------------------------------------- inner case: a deep bearing case
   const caseTilt = new THREE.Group(); gimbal.add(caseTilt);
   const caseGroup = new THREE.Group(); caseTilt.add(caseGroup);
   const caseShell = mesh(latheRing(1.06, 1.22, 0.62, 0.05, 200), polished); caseShell.rotation.x = Math.PI / 2;
   for (const z of [-0.16, 0.0, 0.16]) { const groove = mesh(new THREE.TorusGeometry(1.222, 0.006, 8, 200), dark); groove.position.z = z; caseShell.add(groove); groove.rotation.x = -Math.PI / 2; groove.position.set(0, z, 0); }
-  part(caseGroup, caseShell, { from: { r: [0, 0, -3], s: 1.6 }, start: 1.55, dur: 1.0, ease: 'expo', gate: 'price' });
+  part(caseGroup, caseShell, { from: { p: [0, -1, 0], r: [0, 0, -3] }, start: 1.55, dur: 1.0, ease: 'expo', gate: 'price' });
   // Front lip: a brushed ring, a race groove, 48 polished balls in a gold cage, and an engraved bezel.
   const lip = new THREE.Group();
   // The race: an outer and an inner track with 56 polished balls between them, held by a gold cage, plus a
