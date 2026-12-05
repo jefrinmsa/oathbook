@@ -4,9 +4,16 @@ name: Oathbook bots
 #
 # GitHub does not guarantee scheduled runs (this repo's 10-minute schedule never fired), so each run ticks every
 # 10 minutes for about 5h40m and then dispatches the next run itself. The schedule stays as a backup that restarts
-# the chain if it ever stops; the concurrency group keeps at most one run active and one queued.
+# the chain if it ever stops; the concurrency group keeps at most one run active and one queued. A push that
+# changes the bots or the deployment queues a run with the new code, which takes over when the current run ends.
 # To stop the market, cancel the running workflow: a cancelled run does not dispatch a successor.
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/bots.yml'
+      - 'scripts/bots/**'
+      - 'deployments/sepolia-live.json'
   schedule:
     - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
