@@ -1,0 +1,108 @@
+{
+  "page": "https://oathbook-judge-demo.vercel.app/try.html",
+  "startedAt": "2026-12-05T18:23:29Z",
+  "keeper": "0x9dF62163d233adC740b000B8682AA4de4Eb39a18",
+  "guests": {
+    "A": {
+      "wallet": "0xC1849ae134b3afabbe23DA30Ac9ea6E4655Afd79",
+      "name": "guest-c1849ae1.oathbook-agents.eth",
+      "commitment": "0x2da878e22e779a18deb690867381de81d8976b36e0399446d62ab0905089e77d",
+      "bond": "1",
+      "window": {
+        "opensAt": "2026-12-05T18:30:36.000Z",
+        "closesAt": "2026-12-05T18:40:36.000Z"
+      },
+      "bondTx": "0x25b724125960ce1c6c1333154e85d836a65ed9b60a0831797634a4111446c855",
+      "reactiveLp": {
+        "tx": "0x8e8c97393c60005a49bc7f5857b76e6426b91af5e41c4daa04cfd4a318872bea",
+        "beforeWindow": true
+      },
+      "traded": true,
+      "filled": "10",
+      "fillTxs": [
+        "0xfe89fcbf4c7cf4260dec2efe42d2086493f05ce63136b85b751b34fbbcf0b7d9"
+      ],
+      "outcome": "Kept",
+      "settledBy": "keeper bot",
+      "settlementTx": "0xac5ddce5e6bb04561ba9257019fa17627e70dfbd71ca1b5d02f0a6002d76a3df",
+      "bondReturned": {
+        "amount": "1",
+        "to": "0xC1849ae134b3afabbe23DA30Ac9ea6E4655Afd79",
+        "tx": "0xac5ddce5e6bb04561ba9257019fa17627e70dfbd71ca1b5d02f0a6002d76a3df"
+      },
+      "panel": {
+        "why": "100% of the promised 10 oUSD was sold in the window, at least the 80% needed, so the promise was kept.",
+        "bondWentTo": "1.00 oUSD returned to guest 0xc1849a…fd79 in the settlement transaction.",
+        "receipts": 8
+      },
+      "guestTransactions": []
+    },
+    "B": {
+      "wallet": "0x273FEFdf9ec19F795C2d857F1B35d5bbDbaF0429",
+      "name": "guest-273fefdf.oathbook-agents.eth",
+      "commitment": "0xf460fc50bf3703038b10c34d3a04e5f7a2f8eab68c0557f8ba2a57e23416424b",
+      "bond": "1",
+      "window": {
+        "opensAt": "2026-12-05T18:30:36.000Z",
+        "closesAt": "2026-12-05T18:40:36.000Z"
+      },
+      "bondTx": "0xfadb031fa23668a28127ce2f118109ccdb7cfea1e578674ab97f0e235a7421a5",
+      "reactiveLp": {
+        "tx": "0x162b2f53dbae226b29b6750fdc24252d9647ff1165a7c214944573d8ca1c5531",
+        "beforeWindow": true
+      },
+      "traded": true,
+      "filled": "10",
+      "fillTxs": [
+        "0x4a00de5efeed7cc5db4413a881542a9f4c997030f5d20f99c80e1467a9c3861d"
+      ],
+      "outcome": "Kept",
+      "settledBy": "keeper bot",
+      "settlementTx": "0x1e2b5c3df2c6104378b4f05263da9b2862fe5b476db4ff35233702cbc2c078f3",
+      "bondReturned": {
+        "amount": "1",
+        "to": "0x273FEFdf9ec19F795C2d857F1B35d5bbDbaF0429",
+        "tx": "0x1e2b5c3df2c6104378b4f05263da9b2862fe5b476db4ff35233702cbc2c078f3"
+      },
+      "panel": {
+        "why": "100% of the promised 10 oUSD was sold in the window, at least the 80% needed, so the promise was kept.",
+        "bondWentTo": "1.00 oUSD returned to guest 0x273fef…0429 in the settlement transaction.",
+        "receipts": 8
+      },
+      "guestTransactions": []
+    },
+    "C": {
+      "wallet": "0x8690031F0197cE1B73C0a13311Fa97A7EaF96f6B",
+      "name": "guest-8690031f.oathbook-agents.eth",
+      "commitment": "0xdee2ef07c889c067c87dfa61e8dfb662a46937b99fb33328c222091f70c6f199",
+      "bond": "1",
+      "window": {
+        "opensAt": "2026-12-05T18:30:36.000Z",
+        "closesAt": "2026-12-05T18:40:36.000Z"
+      },
+      "bondTx": "0x40404172787a984e8d057c61c624c291088797b91ff075db57cb8934528a07d9",
+      "reactiveLp": {
+        "tx": "0x5deeb00911a01ddbb2800cc4dd71ddd1b355489e802bf30432259d1ca2a284d0",
+        "beforeWindow": true
+      },
+      "traded": false,
+      "filled": "0",
+      "fillTxs": [],
+      "outcome": "Forfeited",
+      "settledBy": "keeper bot",
+      "settlementTx": "0xfcc9ce5e2da03bdc63c59bfea7b3d77572eecdb42b97f053bc273b680bdfd9be",
+      "bondReturned": null,
+      "donatedToLps": {
+        "tx": "0xb809482ac6091de14b9307eb1eb742b593e7881d8e9e20389ca4b292c5217465",
+        "amount": "1"
+      },
+      "panel": {
+        "why": "Only 0% of the promised 10 oUSD was sold, below the 80% needed. Chainlink round 18446744073709589897 (the first update at or after the close, published 6 Dec 2026, 00:52:24 (19:22:24 UTC)) put ETH at $1,315.74, not worse than your worst price of $1,387.38; the pool's window average was $1,337.98, not worse than it. An excuse needs both the outside price and the pool average past the limit, so the bond was forfeited.",
+        "bondWentTo": "1.00 oUSD went to the liquidity providers of pool A: queued at settlement, then donated to in-range LPs by the hook (see the timeline).",
+        "receipts": 9
+      },
+      "guestTransactions": []
+    }
+  },
+  "finishedAt": "2026-12-05T19:25:26.630Z"
+}

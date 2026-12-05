@@ -61,6 +61,18 @@ Each step links to its Sepolia receipt.
 
 The guest can fill a bonded plan in several swaps during its window. For a 20 oUSD plan, selling 7.5 oUSD leaves 12.5 oUSD available. Leaving the amount blank selects the remaining balance of the plan. A reverse trade sells oWETH at the promise-breaker fee (100 bps) and contributes zero to the promised fill. Settlement counts a plan as kept at 80% or more filled. MetaMask can wrap the bond call inside another transaction. The keeper matches the embedded plan against the commitment ID emitted by the book.
 
+## Live proof on public Sepolia
+
+On 5 December, three brand-new testnet wallets used the **public** page in headless Chrome, signing through a wallet shim. Nobody clicked Settle ([script](../scripts/bots/live-guests.mjs), [evidence](../deployments/live-guest-proof.json)):
+
+| Guest | What it did | LP prepared before the window | Settlement | Bond |
+|---|---|---|---|---|
+| A: `guest-c1849ae1.oathbook-agents.eth` | Traded its whole plan | [0x8e8c9739…](https://sepolia.etherscan.io/tx/0x8e8c97393c60005a49bc7f5857b76e6426b91af5e41c4daa04cfd4a318872bea) | Kept, by the keeper bot ([0xac5ddce5…](https://sepolia.etherscan.io/tx/0xac5ddce5e6bb04561ba9257019fa17627e70dfbd71ca1b5d02f0a6002d76a3df)) | 1 oUSD back to the same wallet |
+| B: `guest-273fefdf.oathbook-agents.eth` | Traded its whole plan | [0x162b2f53…](https://sepolia.etherscan.io/tx/0x162b2f53dbae226b29b6750fdc24252d9647ff1165a7c214944573d8ca1c5531) | Kept, by the keeper bot ([0x1e2b5c3d…](https://sepolia.etherscan.io/tx/0x1e2b5c3df2c6104378b4f05263da9b2862fe5b476db4ff35233702cbc2c078f3)) | 1 oUSD back to the same wallet |
+| C: `guest-8690031f.oathbook-agents.eth` | Bonded, never traded | [0x5deeb009…](https://sepolia.etherscan.io/tx/0x5deeb00911a01ddbb2800cc4dd71ddd1b355489e802bf30432259d1ca2a284d0) | Forfeited, by the keeper bot ([0xfcc9ce5e…](https://sepolia.etherscan.io/tx/0xfcc9ce5e2da03bdc63c59bfea7b3d77572eecdb42b97f053bc273b680bdfd9be)) | Donated to pool A LPs ([0xb809482a…](https://sepolia.etherscan.io/tx/0xb809482ac6091de14b9307eb1eb742b593e7881d8e9e20389ca4b292c5217465)) |
+
+The keeper settled the kept plans about 3 minutes after the 18:40 UTC close. It settled the missed plan from the first Chainlink round after the close, published at 19:22 UTC. Chainlink had not passed the limit, so the bond was forfeited. Each public Commitment panel showed the outcome, why, and where the bond went. A neutral refund needs Chainlink to stay silent for two hours after a close, so it cannot be produced on demand on a live feed; the fork rehearsal covers it.
+
 ## Run it
 
 ```sh
