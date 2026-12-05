@@ -1,0 +1,3173 @@
+{
+  "title": "Oathbook v3 drill on a Sepolia fork",
+  "version": 3,
+  "network": "sepolia-fork",
+  "disclosure": "Fork transactions (hashes exist only on the local fork) against the official Sepolia PoolManager and the ENSv2 resolver for oathbook-agents.eth, with test tokens. The reference price is a labelled scripted feed published by the team. One market wallet plays the copycat, accomplice and arbitrageur. Payroll and DCA agents use generated testnet wallets.",
+  "forkBlock": "12277366",
+  "startBlock": "12277366",
+  "generatedAt": "2026-12-05T17:50:17.774Z",
+  "ens": {
+    "name": "oathbook-agents.eth",
+    "resolver": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+    "agent": "0x598Cf78919B91D8A9A67E67206AC430769190EE9"
+  },
+  "contracts": {
+    "book": "0x5436D1973b306658442b5328df2543357E41303a",
+    "hook": "0x1F6a2f02defE8167FEDA936EaC432E0409a640C0",
+    "score": "0x6cdFBb22D9f19537f9F0eC72680963dbAAd20f7e",
+    "sync": "0xb2B41c46Dac944CC8F2C4Cb59D91A2704a77C986",
+    "fleet": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+    "feed": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+    "router": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+    "poolManager": "0xE03A1074c86CFeDd5C142C4F04F1a1536e203543",
+    "usd": "0x1351c29Bae0Db519bAAAe3ee250201033eE60BF8",
+    "weth": "0xbD1ed09Acb3C2598E75484B1A183004F8068AeF4",
+    "lp": "0x472b7e92d14914D78c8327D945C622C9bF1A260C",
+    "poolA": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+    "poolB": "0xe022518e98c4eee1bc53a74e32628ca6db942344f61a62636e16e0579bb4d54d"
+  },
+  "summary": {
+    "laneTable": [
+      {
+        "lane": "Oath",
+        "swaps": 7,
+        "averageGas": 306253,
+        "feeBps": [
+          30,
+          15
+        ]
+      },
+      {
+        "lane": "Normal",
+        "swaps": 3,
+        "averageGas": 241546,
+        "feeBps": [
+          30
+        ]
+      },
+      {
+        "lane": "Front-run",
+        "swaps": 2,
+        "averageGas": 225900,
+        "feeBps": [
+          60
+        ]
+      },
+      {
+        "lane": "Promise-breaker",
+        "swaps": 1,
+        "averageGas": 184766,
+        "feeBps": [
+          100
+        ]
+      }
+    ],
+    "outcomes": [
+      {
+        "scenario": "Treasury trade 1 (T0)",
+        "outcome": "Kept",
+        "bond": "1",
+        "hash": "0x0af12d063ce3f95662ecb3ae0f1b9b5b3a8c70dd62027247f6499610afb0cfa0"
+      },
+      {
+        "scenario": "Payroll breaks its promise (1 of 2)",
+        "outcome": "Forfeited",
+        "bond": "1",
+        "hash": "0xd5634437080fb075545cb1ff14126c2e503493e3d0e84a7e87594c47ee8a4811"
+      },
+      {
+        "scenario": "DCA breaks its promise (1 of 2)",
+        "outcome": "Forfeited",
+        "bond": "1",
+        "hash": "0x09fcc981dbbfc0ed05a1b70045ebcf6572a4131dbee6fb03b1dfb021e18606bf"
+      },
+      {
+        "scenario": "Treasury trade 2: consented wallet slice",
+        "outcome": "Kept",
+        "bond": "1",
+        "hash": "0xb9b8dfba7541315ea0ae7b63c9154c9e9aa8f50d0e4731bcd1c0ee5c702d6a29"
+      },
+      {
+        "scenario": "Payroll breaks its promise (2 of 2)",
+        "outcome": "Forfeited",
+        "bond": "1",
+        "hash": "0x9d04c922b302703e4a4565592a193add4a29411e459ccdee0200e0dc88e5b157"
+      },
+      {
+        "scenario": "DCA breaks its promise (2 of 2)",
+        "outcome": "Forfeited",
+        "bond": "1",
+        "hash": "0x2ed4a70cac806381222c9e5885d1e6c038352d9377712668d4d5badc5b1573ff"
+      },
+      {
+        "scenario": "Treasury trade 3 and market",
+        "outcome": "Kept",
+        "bond": "1",
+        "hash": "0xe178a299dab755419afa08a140f5d3998f1647ffecccd47ba193f58293219ef4"
+      },
+      {
+        "scenario": "Treasury trade 4 on pool B (ENS-priced)",
+        "outcome": "Kept",
+        "bond": "1",
+        "hash": "0xce966f8eac273517a702068c21b2114ede4224fc458adb785db2ff95994add40"
+      },
+      {
+        "scenario": "Respawned payroll trades while locked",
+        "outcome": "Kept",
+        "bond": "1",
+        "hash": "0x00b4f0d3eb72bfdc23965be60b63410e008e802c7db3351560a32936aac80988"
+      },
+      {
+        "scenario": "Cheater: informed agent (treasury)",
+        "outcome": "Kept",
+        "bond": "1",
+        "hash": "0x6d565e0369831b3ff33606ed439c31e288ce2efa498c92b9df71e4eed22d35cd"
+      },
+      {
+        "scenario": "Cheater: pool pusher (payroll2 on pool B)",
+        "outcome": "Forfeited",
+        "bond": "1",
+        "hash": "0x489e62df4c0acdcfab93826f2fe251132c594ebca0baa56bc12b7aa04a4b3dc0"
+      }
+    ],
+    "tiers": [
+      {
+        "after": "Round 1",
+        "agent": "treasury.oathbook-agents.eth",
+        "tier": 0,
+        "rollingMarkoutBps": -49,
+        "locked": 0
+      },
+      {
+        "after": "Round 2",
+        "agent": "treasury.oathbook-agents.eth",
+        "tier": 0,
+        "rollingMarkoutBps": -49,
+        "locked": 0
+      },
+      {
+        "after": "Round 3",
+        "agent": "treasury.oathbook-agents.eth",
+        "tier": 1,
+        "rollingMarkoutBps": -49,
+        "locked": 0
+      },
+      {
+        "after": "Round 4",
+        "agent": "treasury.oathbook-agents.eth",
+        "tier": 1,
+        "rollingMarkoutBps": -49,
+        "locked": 0
+      },
+      {
+        "after": "Round 4",
+        "agent": "payroll2.oathbook-agents.eth",
+        "tier": 0,
+        "rollingMarkoutBps": -49,
+        "locked": 4
+      },
+      {
+        "after": "Round 5",
+        "agent": "treasury.oathbook-agents.eth",
+        "tier": 0,
+        "rollingMarkoutBps": 160,
+        "locked": 0
+      }
+    ],
+    "ensSnapshots": [
+      {
+        "after": "Three kept treasury trades",
+        "records": {
+          "oath.score": "3",
+          "oath.tier": "T1",
+          "oath.markout": "-49",
+          "parent oath.score": "-5",
+          "parent oath.fleet": "agents=4;active=2;pruned=2"
+        }
+      },
+      {
+        "after": "Informed treasury trade",
+        "records": {
+          "oath.score": "5",
+          "oath.tier": "T0",
+          "oath.markout": "160",
+          "parent oath.score": "-4",
+          "parent oath.fleet": "agents=4;active=2;pruned=2"
+        }
+      }
+    ],
+    "fleet": [
+      {
+        "name": "treasury.oathbook-agents.eth",
+        "address": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+        "status": "active",
+        "tier": 0,
+        "locked": 0
+      },
+      {
+        "name": "payroll.oathbook-agents.eth",
+        "address": null,
+        "status": "pruned",
+        "tier": 0,
+        "locked": 0
+      },
+      {
+        "name": "dca.oathbook-agents.eth",
+        "address": null,
+        "status": "pruned",
+        "tier": 0,
+        "locked": 0
+      },
+      {
+        "name": "payroll2.oathbook-agents.eth",
+        "address": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+        "status": "active",
+        "tier": 0,
+        "locked": 3
+      }
+    ],
+    "planner": [
+      {
+        "role": "treasury",
+        "source": "rules",
+        "model": null,
+        "sizeUsd": 2,
+        "minRateBps": 9000,
+        "windowMinutes": 3,
+        "rationale": "Rule-based treasury default: smallest standard size, 10% limit, shortest window.",
+        "rejected": []
+      },
+      {
+        "role": "payroll",
+        "source": "rules",
+        "model": null,
+        "sizeUsd": 2,
+        "minRateBps": 9000,
+        "windowMinutes": 3,
+        "rationale": "Rule-based payroll default: smallest standard size, 10% limit, shortest window.",
+        "rejected": []
+      },
+      {
+        "role": "dca",
+        "source": "rules",
+        "model": null,
+        "sizeUsd": 2,
+        "minRateBps": 9000,
+        "windowMinutes": 3,
+        "rationale": "Rule-based dca default: smallest standard size, 10% limit, shortest window.",
+        "rejected": []
+      },
+      {
+        "role": "treasury",
+        "source": "rules",
+        "model": null,
+        "sizeUsd": 2,
+        "minRateBps": 9000,
+        "windowMinutes": 3,
+        "rationale": "Rule-based treasury default: smallest standard size, 10% limit, shortest window.",
+        "rejected": []
+      },
+      {
+        "role": "payroll",
+        "source": "rules",
+        "model": null,
+        "sizeUsd": 2,
+        "minRateBps": 9000,
+        "windowMinutes": 3,
+        "rationale": "Rule-based payroll default: smallest standard size, 10% limit, shortest window.",
+        "rejected": []
+      },
+      {
+        "role": "dca",
+        "source": "rules",
+        "model": null,
+        "sizeUsd": 2,
+        "minRateBps": 9000,
+        "windowMinutes": 3,
+        "rationale": "Rule-based dca default: smallest standard size, 10% limit, shortest window.",
+        "rejected": []
+      },
+      {
+        "role": "payroll2",
+        "source": "rules",
+        "model": null,
+        "sizeUsd": 2,
+        "minRateBps": 9000,
+        "windowMinutes": 3,
+        "rationale": "Rule-based payroll default: smallest standard size, 10% limit, shortest window.",
+        "rejected": []
+      },
+      {
+        "role": "treasury",
+        "source": "rules",
+        "model": null,
+        "sizeUsd": 2,
+        "minRateBps": 9000,
+        "windowMinutes": 3,
+        "rationale": "Rule-based treasury default: smallest standard size, 10% limit, shortest window.",
+        "rejected": []
+      },
+      {
+        "role": "treasury",
+        "source": "rules",
+        "model": null,
+        "sizeUsd": 2,
+        "minRateBps": 9000,
+        "windowMinutes": 3,
+        "rationale": "Rule-based treasury default: smallest standard size, 10% limit, shortest window.",
+        "rejected": []
+      },
+      {
+        "role": "payroll2",
+        "source": "rules",
+        "model": null,
+        "sizeUsd": 2,
+        "minRateBps": 9000,
+        "windowMinutes": 3,
+        "rationale": "Rule-based payroll default: smallest standard size, 10% limit, shortest window.",
+        "rejected": []
+      },
+      {
+        "role": "treasury",
+        "source": "rules",
+        "model": null,
+        "sizeUsd": 2,
+        "minRateBps": 9000,
+        "windowMinutes": 3,
+        "rationale": "Rule-based treasury default: smallest standard size, 10% limit, shortest window.",
+        "rejected": []
+      },
+      {
+        "role": "payroll2",
+        "source": "rules",
+        "model": null,
+        "sizeUsd": 2,
+        "minRateBps": 9000,
+        "windowMinutes": 3,
+        "rationale": "Rule-based payroll default: smallest standard size, 10% limit, shortest window.",
+        "rejected": []
+      }
+    ],
+    "payouts": {
+      "queuedUsd": "5.0044",
+      "donatedUsd": "5.0044"
+    }
+  },
+  "steps": [
+    {
+      "round": 1,
+      "scenario": "Treasury trade 1 (T0)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0xbf7dfee260cf62a930bb558fe949ed1443c9fd35e12ce7e680f11531ab9b78a7",
+      "status": "success",
+      "gasUsed": "69917",
+      "block": "12277382",
+      "timestamp": 1796492917,
+      "events": []
+    },
+    {
+      "round": 1,
+      "scenario": "Treasury trade 1 (T0)",
+      "label": "Publish plan in ENS (treasury.oathbook-agents.eth)",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "publishPlan",
+      "hash": "0x82b65ea214da1001ffaaaa699d4deabfe44e713acaefe94661e2ea35b67b57b1",
+      "status": "success",
+      "gasUsed": "152323",
+      "block": "12277384",
+      "timestamp": 1796492923,
+      "events": [
+        {
+          "name": "PlanPublished",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "wallet": "0x598Cf78919B91D8A9A67E67206AC430769190EE9"
+          }
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scenario": "Treasury trade 1 (T0)",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "commit",
+      "hash": "0xa8b7ab47cc2ab70bb46808b2ca01db89b79a006756b7b977e2532c5186878d5b",
+      "status": "success",
+      "gasUsed": "503014",
+      "block": "12277386",
+      "timestamp": 1796492925,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xd5b1db138c2a40fc9c513e37e85f450b0b8993e7901b5159c45eda1bc881a595",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xd5b1db138c2a40fc9c513e37e85f450b0b8993e7901b5159c45eda1bc881a595",
+            "referenceRate": "1000000000000000000",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scenario": "Treasury trade 1 (T0)",
+      "label": "LP reads ENS, checks the bond, prepares",
+      "actor": "Reactive LP",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x472b7e92d14914D78c8327D945C622C9bF1A260C",
+      "call": "react",
+      "hash": "0x26e18e8561eaf733997a8a29b0265e1e7ed72d9d3102f335eac31b1b58ce37ea",
+      "status": "success",
+      "gasUsed": "516921",
+      "block": "12277387",
+      "timestamp": 1796492930,
+      "events": [
+        {
+          "name": "Prepared",
+          "address": "0x472b7e92d14914d78c8327d945c622c9bf1a260c",
+          "args": {
+            "commitment": "0xd5b1db138c2a40fc9c513e37e85f450b0b8993e7901b5159c45eda1bc881a595",
+            "lower": -120,
+            "upper": 60,
+            "liquidity": "2000000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scenario": "Treasury trade 1 (T0)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x20a48dd7d2c3d4dbef22c72caa4ad43f2b73ea08741fc0c941c3b638a1297175",
+      "status": "success",
+      "gasUsed": "52817",
+      "block": "12277390",
+      "timestamp": 1796493100,
+      "events": []
+    },
+    {
+      "round": 1,
+      "scenario": "Treasury trade 1 (T0)",
+      "label": "Open the window average",
+      "actor": "Keeper",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x1F6a2f02defE8167FEDA936EaC432E0409a640C0",
+      "call": "checkpoint",
+      "hash": "0x14e35935b605f5e0d83bfd645884646950bdada0510c235ed7222f3b425862dd",
+      "status": "success",
+      "gasUsed": "142823",
+      "block": "12277392",
+      "timestamp": 1796493101,
+      "events": [
+        {
+          "name": "WindowCheckpoint",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "id": "0xd5b1db138c2a40fc9c513e37e85f450b0b8993e7901b5159c45eda1bc881a595",
+            "closing": false,
+            "cumulative": "0",
+            "time": "1796493101"
+          }
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scenario": "Treasury trade 1 (T0)",
+      "label": "Committed swap (Oath lane)",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+      "call": "swapWithAnnouncement",
+      "hash": "0x8b4e9708803d77cfdbae8ff8404a18e94439fcc83646d36d03cf5c583892afd4",
+      "status": "success",
+      "gasUsed": "378086",
+      "block": "12277393",
+      "timestamp": 1796493102,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "lane": 1,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "sender": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+            "amount0": "-2000000000000000000",
+            "amount1": "1992675534994407050",
+            "sqrtPriceX96": "79175537173889425755225310580",
+            "liquidity": "3000000000000000000000",
+            "tick": -14,
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Filled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xd5b1db138c2a40fc9c513e37e85f450b0b8993e7901b5159c45eda1bc881a595",
+            "input": "2000000000000000000",
+            "output": "1992675534994407050"
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "400000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scenario": "Treasury trade 1 (T0)",
+      "label": "Settle",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "settle",
+      "hash": "0x0af12d063ce3f95662ecb3ae0f1b9b5b3a8c70dd62027247f6499610afb0cfa0",
+      "status": "success",
+      "gasUsed": "357075",
+      "block": "12277395",
+      "timestamp": 1796494899,
+      "events": [
+        {
+          "name": "Settled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xd5b1db138c2a40fc9c513e37e85f450b0b8993e7901b5159c45eda1bc881a595",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "outcome": 1,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "id": "0xd5b1db138c2a40fc9c513e37e85f450b0b8993e7901b5159c45eda1bc881a595",
+            "outcome": 1,
+            "keptValue": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scenario": "Treasury trade 1 (T0)",
+      "label": "Reference price at tObs (fixed markout time)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0xbba7edab52e03eaa8a36c8057a97811e9f01190174e12973733a260979aa03fc",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277397",
+      "timestamp": 1796495499,
+      "events": []
+    },
+    {
+      "round": 1,
+      "scenario": "Treasury trade 1 (T0)",
+      "label": "Record markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x6cdFBb22D9f19537f9F0eC72680963dbAAd20f7e",
+      "call": "recordMarkout",
+      "hash": "0x86f59b668ecd53d6045583bfe5aa614ef4b5f767cacf42f5e787975941fd6a5a",
+      "status": "success",
+      "gasUsed": "113246",
+      "block": "12277399",
+      "timestamp": 1796495499,
+      "events": [
+        {
+          "name": "MarkoutRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "id": "0xd5b1db138c2a40fc9c513e37e85f450b0b8993e7901b5159c45eda1bc881a595",
+            "markoutBps": "-49",
+            "rollingBps": "-49"
+          }
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scenario": "Payroll breaks its promise (1 of 2)",
+      "label": "Publish plan in ENS (payroll.oathbook-agents.eth)",
+      "actor": "payroll",
+      "from": "0xD4331E87bd5683A27D4B33839f9AbFD2470bbf34",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "publishPlan",
+      "hash": "0x5d14a808ecc8bed6f30ecec6ea52bf901e3dfa384255a0282f44c3cebcf03bee",
+      "status": "success",
+      "gasUsed": "152311",
+      "block": "12277401",
+      "timestamp": 1796495507,
+      "events": [
+        {
+          "name": "PlanPublished",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0x41389c1e4a22019bf899147fdab55a8392eba40d1c280df63d3c125436e00044",
+            "wallet": "0xD4331E87bd5683A27D4B33839f9AbFD2470bbf34"
+          }
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scenario": "Payroll breaks its promise (1 of 2)",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "payroll",
+      "from": "0xD4331E87bd5683A27D4B33839f9AbFD2470bbf34",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "commit",
+      "hash": "0xfd646a97ab8a788fda1ebaa5947e326a52fd122818333694d9a19ab6b34ede22",
+      "status": "success",
+      "gasUsed": "463540",
+      "block": "12277403",
+      "timestamp": 1796495508,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x7712dcc37bfd48e8a1eb18cd444b22da8e7fb45789dd2fd78e4b07da1f5749b2",
+            "trader": "0xD4331E87bd5683A27D4B33839f9AbFD2470bbf34",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x7712dcc37bfd48e8a1eb18cd444b22da8e7fb45789dd2fd78e4b07da1f5749b2",
+            "referenceRate": "1001319456334689542",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scenario": "Payroll breaks its promise (1 of 2)",
+      "label": "Reference price at window close (unchanged)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x470a8e983110259024ce3d7a2b76437bc3629f6c8c6d8059d5a395e52488bdf8",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277405",
+      "timestamp": 1796497480,
+      "events": []
+    },
+    {
+      "round": 1,
+      "scenario": "Payroll breaks its promise (1 of 2)",
+      "label": "Settle: promise broken, bond forfeited",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "settle",
+      "hash": "0xd5634437080fb075545cb1ff14126c2e503493e3d0e84a7e87594c47ee8a4811",
+      "status": "success",
+      "gasUsed": "216772",
+      "block": "12277407",
+      "timestamp": 1796497481,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "1000000000000000000"
+          }
+        },
+        {
+          "name": "Settled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x7712dcc37bfd48e8a1eb18cd444b22da8e7fb45789dd2fd78e4b07da1f5749b2",
+            "trader": "0xD4331E87bd5683A27D4B33839f9AbFD2470bbf34",
+            "outcome": 3,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0x41389c1e4a22019bf899147fdab55a8392eba40d1c280df63d3c125436e00044",
+            "id": "0x7712dcc37bfd48e8a1eb18cd444b22da8e7fb45789dd2fd78e4b07da1f5749b2",
+            "outcome": 3,
+            "keptValue": "0"
+          }
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scenario": "DCA breaks its promise (1 of 2)",
+      "label": "Publish plan in ENS (dca.oathbook-agents.eth)",
+      "actor": "dca",
+      "from": "0x165dFE9A66e788b24C8bA1eD3E5D0fCbd7C05FFD",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "publishPlan",
+      "hash": "0xcef75dd9650d1b2420cbbda1bc190bf3c0f9c306c378a2000e436feb00274a6e",
+      "status": "success",
+      "gasUsed": "152311",
+      "block": "12277409",
+      "timestamp": 1796497487,
+      "events": [
+        {
+          "name": "PlanPublished",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0x4923064dbee20edfa50de8636c019518db4c170aceac82c2999e49fe00ff0b61",
+            "wallet": "0x165dFE9A66e788b24C8bA1eD3E5D0fCbd7C05FFD"
+          }
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scenario": "DCA breaks its promise (1 of 2)",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "dca",
+      "from": "0x165dFE9A66e788b24C8bA1eD3E5D0fCbd7C05FFD",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "commit",
+      "hash": "0xd12bddd264d56895dd562a8e616879319ea79de5c27f4fc6a632f3a1fcf5f0ae",
+      "status": "success",
+      "gasUsed": "429337",
+      "block": "12277411",
+      "timestamp": 1796497488,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x4a0e964810923e504b94c923657050f9c3bee8bfeb2b30d0907da2e989670091",
+            "trader": "0x165dFE9A66e788b24C8bA1eD3E5D0fCbd7C05FFD",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x4a0e964810923e504b94c923657050f9c3bee8bfeb2b30d0907da2e989670091",
+            "referenceRate": "998671990838424591",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scenario": "DCA breaks its promise (1 of 2)",
+      "label": "Reference price at window close (unchanged)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x0201a398ef269db3a7187ee3b454cc07c5b83eac68d7118a63ac9e0afec364c7",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277413",
+      "timestamp": 1796499463,
+      "events": []
+    },
+    {
+      "round": 1,
+      "scenario": "DCA breaks its promise (1 of 2)",
+      "label": "Settle: promise broken, bond forfeited",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "settle",
+      "hash": "0x09fcc981dbbfc0ed05a1b70045ebcf6572a4131dbee6fb03b1dfb021e18606bf",
+      "status": "success",
+      "gasUsed": "216772",
+      "block": "12277415",
+      "timestamp": 1796499463,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "1000000000000000000"
+          }
+        },
+        {
+          "name": "Settled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x4a0e964810923e504b94c923657050f9c3bee8bfeb2b30d0907da2e989670091",
+            "trader": "0x165dFE9A66e788b24C8bA1eD3E5D0fCbd7C05FFD",
+            "outcome": 3,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0x4923064dbee20edfa50de8636c019518db4c170aceac82c2999e49fe00ff0b61",
+            "id": "0x4a0e964810923e504b94c923657050f9c3bee8bfeb2b30d0907da2e989670091",
+            "outcome": 3,
+            "keptValue": "0"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "Treasury trade 2: consented wallet slice",
+      "label": "Publish plan in ENS (treasury.oathbook-agents.eth)",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "publishPlan",
+      "hash": "0x29f022cb59dc807f6c424831f75300672f9eb94bbd69e8612a9112db2187cd71",
+      "status": "success",
+      "gasUsed": "129923",
+      "block": "12277417",
+      "timestamp": 1796499465,
+      "events": [
+        {
+          "name": "PlanPublished",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "wallet": "0x598Cf78919B91D8A9A67E67206AC430769190EE9"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "Treasury trade 2: consented wallet slice",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "commit",
+      "hash": "0x61c4072e1f0081d86c8ee757dd362def4779a6f4db12201d9793da8c6c02886f",
+      "status": "success",
+      "gasUsed": "417268",
+      "block": "12277419",
+      "timestamp": 1796499466,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x96a8f9cdb165d33790f2f3d0d8708902a67948051ef229a356e617179b09d600",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x96a8f9cdb165d33790f2f3d0d8708902a67948051ef229a356e617179b09d600",
+            "referenceRate": "998671990838424591",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "Treasury trade 2: consented wallet slice",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0xccf50c172961d37d6363d0f365ce068882de51c73c8159c12733d6768af5629f",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277422",
+      "timestamp": 1796499645,
+      "events": []
+    },
+    {
+      "round": 2,
+      "scenario": "Treasury trade 2: consented wallet slice",
+      "label": "Open the window average",
+      "actor": "Keeper",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x1F6a2f02defE8167FEDA936EaC432E0409a640C0",
+      "call": "checkpoint",
+      "hash": "0x6cb542caa9e154b56b7f2e4c35c9fe384c536598cfc93ee6a236a2a7ee1cc532",
+      "status": "success",
+      "gasUsed": "128977",
+      "block": "12277424",
+      "timestamp": 1796499646,
+      "events": [
+        {
+          "name": "WindowCheckpoint",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "id": "0x96a8f9cdb165d33790f2f3d0d8708902a67948051ef229a356e617179b09d600",
+            "closing": false,
+            "cumulative": "6536309508046650523504",
+            "time": "1796499646"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "Treasury trade 2: consented wallet slice",
+      "label": "Consented wallet (ENSIP-28) executes a signed slice",
+      "actor": "Consented wallet",
+      "from": "0x5F7ad97cA7fd8BB3d235Ffc47f5dbC23b80928F4",
+      "to": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+      "call": "swapWithSlice",
+      "hash": "0xccbdd55a3e5d313e942481b3cdef30c6ffccd1b2c10ca9968e552430b60c5df9",
+      "status": "success",
+      "gasUsed": "348980",
+      "block": "12277425",
+      "timestamp": 1796499646,
+      "events": [
+        {
+          "name": "SliceAccepted",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "id": "0x96a8f9cdb165d33790f2f3d0d8708902a67948051ef229a356e617179b09d600",
+            "signer": "0x5F7ad97cA7fd8BB3d235Ffc47f5dbC23b80928F4",
+            "sliceNonce": "1"
+          }
+        },
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "lane": 1,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "sender": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+            "amount0": "-1000000000000000000",
+            "amount1": "995345408125302598",
+            "sqrtPriceX96": "79149250711305166342700278160",
+            "liquidity": "3000000000000000000000",
+            "tick": -20,
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Filled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x96a8f9cdb165d33790f2f3d0d8708902a67948051ef229a356e617179b09d600",
+            "input": "1000000000000000000",
+            "output": "995345408125302598"
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "2001200000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "Treasury trade 2: consented wallet slice",
+      "label": "Committed swap (Oath lane)",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+      "call": "swapWithAnnouncement",
+      "hash": "0xe2f22a4e6193855c74a2a3552481a47dd2eda7a7546547d027e7a458be590887",
+      "status": "success",
+      "gasUsed": "248809",
+      "block": "12277426",
+      "timestamp": 1796499647,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "lane": 1,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "sender": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+            "amount0": "-1000000000000000000",
+            "amount1": "994684713494098395",
+            "sqrtPriceX96": "79122981697261444713038750825",
+            "liquidity": "3000000000000000000000",
+            "tick": -27,
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Filled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x96a8f9cdb165d33790f2f3d0d8708902a67948051ef229a356e617179b09d600",
+            "input": "1000000000000000000",
+            "output": "994684713494098395"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "Treasury trade 2: consented wallet slice",
+      "label": "Settle",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "settle",
+      "hash": "0xb9b8dfba7541315ea0ae7b63c9154c9e9aa8f50d0e4731bcd1c0ee5c702d6a29",
+      "status": "success",
+      "gasUsed": "288707",
+      "block": "12277428",
+      "timestamp": 1796501444,
+      "events": [
+        {
+          "name": "Settled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x96a8f9cdb165d33790f2f3d0d8708902a67948051ef229a356e617179b09d600",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "outcome": 1,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "id": "0x96a8f9cdb165d33790f2f3d0d8708902a67948051ef229a356e617179b09d600",
+            "outcome": 1,
+            "keptValue": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "Treasury trade 2: consented wallet slice",
+      "label": "Reference price at tObs (fixed markout time)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0xe98b53f762ac6cfcb31230e64ab31f36f0abf3b37dc737c8bb829ff11b182d16",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277430",
+      "timestamp": 1796502045,
+      "events": []
+    },
+    {
+      "round": 2,
+      "scenario": "Treasury trade 2: consented wallet slice",
+      "label": "Record markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x6cdFBb22D9f19537f9F0eC72680963dbAAd20f7e",
+      "call": "recordMarkout",
+      "hash": "0xd66237ae5b43bea082f12ccca90e6e5a0d8c0aa513477ee71313405c3b6ce9e5",
+      "status": "success",
+      "gasUsed": "99580",
+      "block": "12277432",
+      "timestamp": 1796502046,
+      "events": [
+        {
+          "name": "MarkoutRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "id": "0x96a8f9cdb165d33790f2f3d0d8708902a67948051ef229a356e617179b09d600",
+            "markoutBps": "-49",
+            "rollingBps": "-49"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "Payroll breaks its promise (2 of 2)",
+      "label": "Publish plan in ENS (payroll.oathbook-agents.eth)",
+      "actor": "payroll",
+      "from": "0xD4331E87bd5683A27D4B33839f9AbFD2470bbf34",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "publishPlan",
+      "hash": "0xdb8de20080b1a94265da0a76f8b73d7b11451664da446a1e251ced3f61cec6ca",
+      "status": "success",
+      "gasUsed": "129911",
+      "block": "12277434",
+      "timestamp": 1796502047,
+      "events": [
+        {
+          "name": "PlanPublished",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0x41389c1e4a22019bf899147fdab55a8392eba40d1c280df63d3c125436e00044",
+            "wallet": "0xD4331E87bd5683A27D4B33839f9AbFD2470bbf34"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "Payroll breaks its promise (2 of 2)",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "payroll",
+      "from": "0xD4331E87bd5683A27D4B33839f9AbFD2470bbf34",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "commit",
+      "hash": "0x8a512d6da390a59efa4c62861a10d929d5f8f095648ada9580443a14ce3d738f",
+      "status": "success",
+      "gasUsed": "449326",
+      "block": "12277436",
+      "timestamp": 1796502048,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xde24790aa0bfad56c7243aed9c39b9478f09a8523d52c4dbd72345d507b240d1",
+            "trader": "0xD4331E87bd5683A27D4B33839f9AbFD2470bbf34",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xde24790aa0bfad56c7243aed9c39b9478f09a8523d52c4dbd72345d507b240d1",
+            "referenceRate": "999990136113748998",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "Payroll breaks its promise (2 of 2)",
+      "label": "Reference price at window close (unchanged)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x9227569da84b13dd64764c3ced55756f470025a9bfe2c04e6f4ff4dd6569810b",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277438",
+      "timestamp": 1796504027,
+      "events": []
+    },
+    {
+      "round": 2,
+      "scenario": "Payroll breaks its promise (2 of 2)",
+      "label": "Settle: promise broken, bond forfeited",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "settle",
+      "hash": "0x9d04c922b302703e4a4565592a193add4a29411e459ccdee0200e0dc88e5b157",
+      "status": "success",
+      "gasUsed": "148372",
+      "block": "12277440",
+      "timestamp": 1796504028,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "1000000000000000000"
+          }
+        },
+        {
+          "name": "Settled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xde24790aa0bfad56c7243aed9c39b9478f09a8523d52c4dbd72345d507b240d1",
+            "trader": "0xD4331E87bd5683A27D4B33839f9AbFD2470bbf34",
+            "outcome": 3,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0x41389c1e4a22019bf899147fdab55a8392eba40d1c280df63d3c125436e00044",
+            "id": "0xde24790aa0bfad56c7243aed9c39b9478f09a8523d52c4dbd72345d507b240d1",
+            "outcome": 3,
+            "keptValue": "0"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "DCA breaks its promise (2 of 2)",
+      "label": "Publish plan in ENS (dca.oathbook-agents.eth)",
+      "actor": "dca",
+      "from": "0x165dFE9A66e788b24C8bA1eD3E5D0fCbd7C05FFD",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "publishPlan",
+      "hash": "0xaa2ea33680f7f1b28fc39a173df56e4d3462f807143f5aa0709e5ceff03f9e4e",
+      "status": "success",
+      "gasUsed": "129911",
+      "block": "12277442",
+      "timestamp": 1796504029,
+      "events": [
+        {
+          "name": "PlanPublished",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0x4923064dbee20edfa50de8636c019518db4c170aceac82c2999e49fe00ff0b61",
+            "wallet": "0x165dFE9A66e788b24C8bA1eD3E5D0fCbd7C05FFD"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "DCA breaks its promise (2 of 2)",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "dca",
+      "from": "0x165dFE9A66e788b24C8bA1eD3E5D0fCbd7C05FFD",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "commit",
+      "hash": "0x34d7185bbbebe478e182de1b03dacdcb4773a3e1c0a66b66520b99e8ab444725",
+      "status": "success",
+      "gasUsed": "415123",
+      "block": "12277444",
+      "timestamp": 1796504030,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xb98eb73a82fbad50cc78eef141d36a9ef82474e4704fdf2d7518120a8ac189dd",
+            "trader": "0x165dFE9A66e788b24C8bA1eD3E5D0fCbd7C05FFD",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xb98eb73a82fbad50cc78eef141d36a9ef82474e4704fdf2d7518120a8ac189dd",
+            "referenceRate": "997346625333851597",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "DCA breaks its promise (2 of 2)",
+      "label": "Reference price at window close (unchanged)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x41f4e68b677d56bc2c35fb324245a6e9b660fc495f1d2addcaf9a486eff596fb",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277446",
+      "timestamp": 1796506009,
+      "events": []
+    },
+    {
+      "round": 2,
+      "scenario": "DCA breaks its promise (2 of 2)",
+      "label": "Settle: promise broken, bond forfeited",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "settle",
+      "hash": "0x2ed4a70cac806381222c9e5885d1e6c038352d9377712668d4d5badc5b1573ff",
+      "status": "success",
+      "gasUsed": "148372",
+      "block": "12277448",
+      "timestamp": 1796506010,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "1000000000000000000"
+          }
+        },
+        {
+          "name": "Settled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xb98eb73a82fbad50cc78eef141d36a9ef82474e4704fdf2d7518120a8ac189dd",
+            "trader": "0x165dFE9A66e788b24C8bA1eD3E5D0fCbd7C05FFD",
+            "outcome": 3,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0x4923064dbee20edfa50de8636c019518db4c170aceac82c2999e49fe00ff0b61",
+            "id": "0xb98eb73a82fbad50cc78eef141d36a9ef82474e4704fdf2d7518120a8ac189dd",
+            "outcome": 3,
+            "keptValue": "0"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "Prune",
+      "label": "Prune payroll.oathbook-agents.eth (2 breaks in 10)",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "prune",
+      "hash": "0xd69889a54e59d8d251dbdd90856fb8028618a47beaa38b4350d40c712b796b68",
+      "status": "success",
+      "gasUsed": "192143",
+      "block": "12277449",
+      "timestamp": 1796506010,
+      "events": [
+        {
+          "name": "Pruned",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0x41389c1e4a22019bf899147fdab55a8392eba40d1c280df63d3c125436e00044",
+            "label": "payroll",
+            "breaks": "2"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scenario": "Prune",
+      "label": "Prune dca.oathbook-agents.eth (2 breaks in 10)",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "prune",
+      "hash": "0xeca9c098518c8ea61d40c80434e9354220800630df18e9d06c94e8faa857ba94",
+      "status": "success",
+      "gasUsed": "164783",
+      "block": "12277450",
+      "timestamp": 1796506010,
+      "events": [
+        {
+          "name": "Pruned",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0x4923064dbee20edfa50de8636c019518db4c170aceac82c2999e49fe00ff0b61",
+            "label": "dca",
+            "breaks": "2"
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "Respawn",
+      "label": "Spawn payroll2.oathbook-agents.eth: fleet has 2 recent prunes, child locked at T0",
+      "actor": "Fleet owner",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "spawn",
+      "hash": "0x790b8f5aa8947568500700e2c3882aea44dda944b0fe083d1b0c480d5f6ff4d4",
+      "status": "success",
+      "gasUsed": "529124",
+      "block": "12277451",
+      "timestamp": 1796506014,
+      "events": [
+        {
+          "name": "Locked",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0x815666cb3638a8edcee03702da6f16d75fea2656a8bdf10f1b2c52073d7d270d",
+            "announcements": 5
+          }
+        },
+        {
+          "name": "Spawned",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0x815666cb3638a8edcee03702da6f16d75fea2656a8bdf10f1b2c52073d7d270d",
+            "wallet": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+            "label": "payroll2",
+            "locked": true
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "Cheater: tight-limit ghost",
+      "label": "Publish plan in ENS (payroll2.oathbook-agents.eth)",
+      "actor": "payroll2",
+      "from": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "publishPlan",
+      "hash": "0x36b7fc9d20a73bf514b791022face9ab977449063c122f7c9dbead8977226b92",
+      "status": "success",
+      "gasUsed": "468385",
+      "block": "12277453",
+      "timestamp": 1796506021,
+      "events": [
+        {
+          "name": "PlanPublished",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0x815666cb3638a8edcee03702da6f16d75fea2656a8bdf10f1b2c52073d7d270d",
+            "wallet": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775"
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "Cheater: tight-limit ghost",
+      "label": "Check in with a 0.2% limit",
+      "actor": "payroll2",
+      "from": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "commit",
+      "hash": "0xfbb3170efb1d5fe49e1c1eb4ba3bbb24beb7f55f8cac44d82aced745cf00dfce",
+      "status": "reverted",
+      "gasUsed": "271374",
+      "block": "12277455",
+      "timestamp": 1796506021,
+      "events": [],
+      "revert": "LimitTooClose"
+    },
+    {
+      "round": 3,
+      "scenario": "Treasury trade 3 and market",
+      "label": "Publish plan in ENS (treasury.oathbook-agents.eth)",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "publishPlan",
+      "hash": "0x22c15f3fd5c0a577723da35e95c69bcb8f161cb71d54cce8706d55084ff2bb11",
+      "status": "success",
+      "gasUsed": "129923",
+      "block": "12277457",
+      "timestamp": 1796506022,
+      "events": [
+        {
+          "name": "PlanPublished",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "wallet": "0x598Cf78919B91D8A9A67E67206AC430769190EE9"
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "Treasury trade 3 and market",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "commit",
+      "hash": "0xd923d87e0a36b1694d0fda164316e701ef0e01151be555287cfc87a5d527642f",
+      "status": "success",
+      "gasUsed": "420663",
+      "block": "12277459",
+      "timestamp": 1796506023,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xeb0b86a63f703848886d80dea45b594f17b806e7124eaa56b7ca716b5cfd64aa",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xeb0b86a63f703848886d80dea45b594f17b806e7124eaa56b7ca716b5cfd64aa",
+            "referenceRate": "997346625333851597",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "Treasury trade 3 and market",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0xfdc6a922b61a1f157f95e1afcc523e9c8a8a0f33b6d861e270e7ad10d9083da5",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277462",
+      "timestamp": 1796506203,
+      "events": []
+    },
+    {
+      "round": 3,
+      "scenario": "Treasury trade 3 and market",
+      "label": "Open the window average",
+      "actor": "Keeper",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x1F6a2f02defE8167FEDA936EaC432E0409a640C0",
+      "call": "checkpoint",
+      "hash": "0xab4314bf41fe20d70e9c387b503760b172925e9665863d42c098d62d913dfebf",
+      "status": "success",
+      "gasUsed": "111835",
+      "block": "12277464",
+      "timestamp": 1796506204,
+      "events": [
+        {
+          "name": "WindowCheckpoint",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "id": "0xeb0b86a63f703848886d80dea45b594f17b806e7124eaa56b7ca716b5cfd64aa",
+            "closing": false,
+            "cumulative": "13076909339338783271506",
+            "time": "1796506204"
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "Cheater: split copycat",
+      "actor": "Copycat",
+      "label": "Copy slice 1 of 2 (15% each, same block)",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0xD816583EaD7d493589afDed5a0c7AEa41C4df63A",
+      "call": "swap",
+      "hash": "0xd69a2133be90c39a282dc5785bf515cf7b6ec3cb56ecabd3700b2376b9b7203a",
+      "status": "success",
+      "gasUsed": "258635",
+      "block": "12277465",
+      "timestamp": 1796506204,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "lane": 0,
+            "trader": "0x0000000000000000000000000000000000000000",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "sender": "0xD816583EaD7d493589afDed5a0c7AEa41C4df63A",
+            "amount0": "-300000000000000000",
+            "amount1": "298276676932143672",
+            "sqrtPriceX96": "79115104392916713179852834642",
+            "liquidity": "3000000000000000000000",
+            "tick": -29,
+            "fee": 3000
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "2001200000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "Cheater: split copycat",
+      "actor": "Copycat",
+      "label": "Copy slice 2 of 2 (15% each, same block)",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0xD816583EaD7d493589afDed5a0c7AEa41C4df63A",
+      "call": "swap",
+      "hash": "0xdba2b3d4b77a1aae22d3f60eca0cf62bf9955f2daa949cdd5721a8ba4515b20e",
+      "status": "success",
+      "gasUsed": "185297",
+      "block": "12277465",
+      "timestamp": 1796506204,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "lane": 3,
+            "trader": "0x0000000000000000000000000000000000000000",
+            "fee": 6000
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "sender": "0xD816583EaD7d493589afDed5a0c7AEa41C4df63A",
+            "amount0": "-300000000000000000",
+            "amount1": "297320036501588620",
+            "sqrtPriceX96": "79107252352859814890471523979",
+            "liquidity": "3000000000000000000000",
+            "tick": -31,
+            "fee": 6000
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "Arbitrage toward the reference",
+      "label": "Outside price moves 2%",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x631f424ffcb1a224bcb9280e293e36c181ebc1decbe5734ec350bbee1e1de81b",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277467",
+      "timestamp": 1796506206,
+      "events": []
+    },
+    {
+      "round": 3,
+      "scenario": "Arbitrage toward the reference",
+      "label": "Same-direction swap toward the reference",
+      "actor": "Arbitrageur",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0xD816583EaD7d493589afDed5a0c7AEa41C4df63A",
+      "call": "swap",
+      "hash": "0x2e4b318bf2d1b1994af87e05bf4afcb717fbff342f84c3be318221500ab6347b",
+      "status": "success",
+      "gasUsed": "195141",
+      "block": "12277469",
+      "timestamp": 1796506206,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "lane": 0,
+            "trader": "0x0000000000000000000000000000000000000000",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "sender": "0xD816583EaD7d493589afDed5a0c7AEa41C4df63A",
+            "amount0": "-2000000000000000000",
+            "amount1": "1986600142252733930",
+            "sqrtPriceX96": "79054787459886061472129423301",
+            "liquidity": "3000000000000000000000",
+            "tick": -44,
+            "fee": 3000
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "Promise-breaker",
+      "label": "Treasury swaps against its own plan",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+      "call": "swapWithAnnouncement",
+      "hash": "0x4740ac75c10040cea551679047a7ba0470cf286d8ac872485b4a96ab03aaf6a8",
+      "status": "success",
+      "gasUsed": "184766",
+      "block": "12277470",
+      "timestamp": 1796506207,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "lane": 2,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 10000
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "sender": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+            "amount0": "497091349844421128",
+            "amount1": "-500000000000000000",
+            "sqrtPriceX96": "79067860106700915087832358052",
+            "liquidity": "3000000000000000000000",
+            "tick": -41,
+            "fee": 10000
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "Treasury trade 3 and market",
+      "label": "Committed swap (Oath lane)",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+      "call": "swapWithAnnouncement",
+      "hash": "0x2caf660d5f73132e733ac2aedfcd1678ee2f629c358e6d284d83be050cc630ba",
+      "status": "success",
+      "gasUsed": "248764",
+      "block": "12277471",
+      "timestamp": 1796506207,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "lane": 1,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "sender": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+            "amount0": "-2000000000000000000",
+            "amount1": "1984622795533961974",
+            "sqrtPriceX96": "79015447434242888973461055376",
+            "liquidity": "3000000000000000000000",
+            "tick": -54,
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Filled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xeb0b86a63f703848886d80dea45b594f17b806e7124eaa56b7ca716b5cfd64aa",
+            "input": "2000000000000000000",
+            "output": "1984622795533961974"
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "Treasury trade 3 and market",
+      "label": "Settle",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "settle",
+      "hash": "0xe178a299dab755419afa08a140f5d3998f1647ffecccd47ba193f58293219ef4",
+      "status": "success",
+      "gasUsed": "313462",
+      "block": "12277473",
+      "timestamp": 1796508003,
+      "events": [
+        {
+          "name": "Settled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xeb0b86a63f703848886d80dea45b594f17b806e7124eaa56b7ca716b5cfd64aa",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "outcome": 1,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "id": "0xeb0b86a63f703848886d80dea45b594f17b806e7124eaa56b7ca716b5cfd64aa",
+            "outcome": 1,
+            "keptValue": "2000000000000000000"
+          }
+        },
+        {
+          "name": "TierChanged",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "fromTier": 0,
+            "toTier": 1
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "Treasury trade 3 and market",
+      "label": "Reference price at tObs (fixed markout time)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x21250ebdf11f8af4cf652c8254161b81f5897506d5168a769f36832246c56241",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277475",
+      "timestamp": 1796508602,
+      "events": []
+    },
+    {
+      "round": 3,
+      "scenario": "Treasury trade 3 and market",
+      "label": "Record markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x6cdFBb22D9f19537f9F0eC72680963dbAAd20f7e",
+      "call": "recordMarkout",
+      "hash": "0x2d81841e7e77109c23cd92b1b7d768cb148822e8ca19e1827b029b7df2317eae",
+      "status": "success",
+      "gasUsed": "105207",
+      "block": "12277477",
+      "timestamp": 1796508603,
+      "events": [
+        {
+          "name": "MarkoutRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "id": "0xeb0b86a63f703848886d80dea45b594f17b806e7124eaa56b7ca716b5cfd64aa",
+            "markoutBps": "-49",
+            "rollingBps": "-49"
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "ENS sync",
+      "label": "syncToENS: treasury oath.score, oath.tier, oath.markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0xb2B41c46Dac944CC8F2C4Cb59D91A2704a77C986",
+      "call": "syncToENS",
+      "hash": "0x002e4950f9d392b316b027daacd61c6320a002b74d13a17c9690c36af72a3768",
+      "status": "success",
+      "gasUsed": "133767",
+      "block": "12277478",
+      "timestamp": 1796508605,
+      "events": [
+        {
+          "name": "SyncedToENS",
+          "address": "0xb2b41c46dac944cc8f2c4cb59d91a2704a77c986",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "score": "3",
+            "tier": 1,
+            "rollingBps": "-49"
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scenario": "ENS sync",
+      "label": "syncFleet: roll-up on oathbook-agents.eth",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0xb2B41c46Dac944CC8F2C4Cb59D91A2704a77C986",
+      "call": "syncFleet",
+      "hash": "0xb484198ce5d2b40a1619398802f173bc1d6e790e953e5079b6ab9f76787f58d4",
+      "status": "success",
+      "gasUsed": "168934",
+      "block": "12277479",
+      "timestamp": 1796508606,
+      "events": [
+        {
+          "name": "FleetSynced",
+          "address": "0xb2b41c46dac944cc8f2c4cb59d91a2704a77c986",
+          "args": {
+            "parent": "0x7f367c37276cccc3abf77ec313258205bf1299078ad278cb29fa91dfdd6e3181",
+            "agents": "4",
+            "active": "2",
+            "pruned": "2",
+            "score": "-5"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "scenario": "Treasury trade 4 on pool B (ENS-priced)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x822e98ae90205658c4e8122a3b04df93cbbda1d61dc064fd3d04fb1266a5430e",
+      "status": "success",
+      "gasUsed": "69917",
+      "block": "12277481",
+      "timestamp": 1796508608,
+      "events": []
+    },
+    {
+      "round": 4,
+      "scenario": "Treasury trade 4 on pool B (ENS-priced)",
+      "label": "Publish plan in ENS (treasury.oathbook-agents.eth)",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "publishPlan",
+      "hash": "0xb8712da14a56e6e7bd0684a8d8dba201c5858b650142d4147df144ba948cc5af",
+      "status": "success",
+      "gasUsed": "138323",
+      "block": "12277483",
+      "timestamp": 1796508609,
+      "events": [
+        {
+          "name": "PlanPublished",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "wallet": "0x598Cf78919B91D8A9A67E67206AC430769190EE9"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "scenario": "Treasury trade 4 on pool B (ENS-priced)",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "commit",
+      "hash": "0x3bf8f2295d33841fc317b1825f12c6b7a33112f6d43934361513343c26eb0fc5",
+      "status": "success",
+      "gasUsed": "493541",
+      "block": "12277485",
+      "timestamp": 1796508610,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0xe022518e98c4eee1bc53a74e32628ca6db942344f61a62636e16e0579bb4d54d",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xd79875ea319c07e068e6c561b8224aba7eaab3c2afbf620a1a676bf9cfdfc74c",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xd79875ea319c07e068e6c561b8224aba7eaab3c2afbf620a1a676bf9cfdfc74c",
+            "referenceRate": "1000000000000000000",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "scenario": "Treasury trade 4 on pool B (ENS-priced)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x73447e04ef196c16f4f8af285c71cd74beae6ed90b19003fa1095aa9e335a543",
+      "status": "success",
+      "gasUsed": "52817",
+      "block": "12277488",
+      "timestamp": 1796508790,
+      "events": []
+    },
+    {
+      "round": 4,
+      "scenario": "Treasury trade 4 on pool B (ENS-priced)",
+      "label": "Open the window average",
+      "actor": "Keeper",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x1F6a2f02defE8167FEDA936EaC432E0409a640C0",
+      "call": "checkpoint",
+      "hash": "0xe615dda8d17c1a2913c8af799b47908f9cb87d4cf2eef8de55176f8a0a13c860",
+      "status": "success",
+      "gasUsed": "142823",
+      "block": "12277490",
+      "timestamp": 1796508791,
+      "events": [
+        {
+          "name": "WindowCheckpoint",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "id": "0xd79875ea319c07e068e6c561b8224aba7eaab3c2afbf620a1a676bf9cfdfc74c",
+            "closing": false,
+            "cumulative": "0",
+            "time": "1796508791"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "scenario": "Treasury trade 4 on pool B (ENS-priced)",
+      "label": "Committed swap (Oath lane)",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+      "call": "swapWithAnnouncement",
+      "hash": "0x6a8d777360a24d4aaec857b3a44f5403ccca0c01981b81603ba4e269af895577",
+      "status": "success",
+      "gasUsed": "345475",
+      "block": "12277491",
+      "timestamp": 1796508791,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0xe022518e98c4eee1bc53a74e32628ca6db942344f61a62636e16e0579bb4d54d",
+            "lane": 1,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 1500
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0xe022518e98c4eee1bc53a74e32628ca6db942344f61a62636e16e0579bb4d54d",
+            "sender": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+            "amount0": "-2000000000000000000",
+            "amount1": "1993019939181454635",
+            "sqrtPriceX96": "79070259206628700079485218355",
+            "liquidity": "1000000000000000000000",
+            "tick": -40,
+            "fee": 1500
+          }
+        },
+        {
+          "name": "Filled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xd79875ea319c07e068e6c561b8224aba7eaab3c2afbf620a1a676bf9cfdfc74c",
+            "input": "2000000000000000000",
+            "output": "1993019939181454635"
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0xe022518e98c4eee1bc53a74e32628ca6db942344f61a62636e16e0579bb4d54d",
+            "amount": "400000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "scenario": "Treasury trade 4 on pool B (ENS-priced)",
+      "label": "Settle",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "settle",
+      "hash": "0xce966f8eac273517a702068c21b2114ede4224fc458adb785db2ff95994add40",
+      "status": "success",
+      "gasUsed": "294299",
+      "block": "12277493",
+      "timestamp": 1796510589,
+      "events": [
+        {
+          "name": "Settled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xd79875ea319c07e068e6c561b8224aba7eaab3c2afbf620a1a676bf9cfdfc74c",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "outcome": 1,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "id": "0xd79875ea319c07e068e6c561b8224aba7eaab3c2afbf620a1a676bf9cfdfc74c",
+            "outcome": 1,
+            "keptValue": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "scenario": "Treasury trade 4 on pool B (ENS-priced)",
+      "label": "Reference price at tObs (fixed markout time)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x543ebaea8fa1c13bdecc053070aa2a784e21942e8410779e664eff5cec9e80bb",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277495",
+      "timestamp": 1796511189,
+      "events": []
+    },
+    {
+      "round": 4,
+      "scenario": "Treasury trade 4 on pool B (ENS-priced)",
+      "label": "Record markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x6cdFBb22D9f19537f9F0eC72680963dbAAd20f7e",
+      "call": "recordMarkout",
+      "hash": "0xcc9a6f68dbb06740ffeb7cb26ca2c66a80869309d17ef8aff39110a6f06b20aa",
+      "status": "success",
+      "gasUsed": "108654",
+      "block": "12277497",
+      "timestamp": 1796511189,
+      "events": [
+        {
+          "name": "MarkoutRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "id": "0xd79875ea319c07e068e6c561b8224aba7eaab3c2afbf620a1a676bf9cfdfc74c",
+            "markoutBps": "-49",
+            "rollingBps": "-49"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "scenario": "Respawned payroll trades while locked",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x2c34f3ea7ec58efb2412d8d699045b30d77ff0edb673b36765907115eca7f177",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277499",
+      "timestamp": 1796511191,
+      "events": []
+    },
+    {
+      "round": 4,
+      "scenario": "Respawned payroll trades while locked",
+      "label": "Publish plan in ENS (payroll2.oathbook-agents.eth)",
+      "actor": "payroll2",
+      "from": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "publishPlan",
+      "hash": "0xbb5dc5118389af30e717be79306924c82df66e25dd1286b455b4359279dc551e",
+      "status": "success",
+      "gasUsed": "129923",
+      "block": "12277501",
+      "timestamp": 1796511191,
+      "events": [
+        {
+          "name": "PlanPublished",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0x815666cb3638a8edcee03702da6f16d75fea2656a8bdf10f1b2c52073d7d270d",
+            "wallet": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "scenario": "Respawned payroll trades while locked",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "payroll2",
+      "from": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "commit",
+      "hash": "0x52a50489f5e5f750dab0c73e4d2308fe0a972afc9e37006dc4e4d0db6cf1d49b",
+      "status": "success",
+      "gasUsed": "455481",
+      "block": "12277503",
+      "timestamp": 1796511192,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xb0d5be014225ce626d996b348cde178d15188a0067284e516542b9d599dca563",
+            "trader": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xb0d5be014225ce626d996b348cde178d15188a0067284e516542b9d599dca563",
+            "referenceRate": "994637524836769902",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "scenario": "Respawned payroll trades while locked",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x3ecbe21de3f6218522d0ed5d852b80cb3955ec065f3e838b42b3bba988fb5472",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277506",
+      "timestamp": 1796511373,
+      "events": []
+    },
+    {
+      "round": 4,
+      "scenario": "Respawned payroll trades while locked",
+      "label": "Open the window average",
+      "actor": "Keeper",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x1F6a2f02defE8167FEDA936EaC432E0409a640C0",
+      "call": "checkpoint",
+      "hash": "0x5b61b7dffb65c3864c035d1fbf799f8a3ccc63ed26d3cbb67ff7651e7f360f3f",
+      "status": "success",
+      "gasUsed": "111835",
+      "block": "12277508",
+      "timestamp": 1796511374,
+      "events": [
+        {
+          "name": "WindowCheckpoint",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "id": "0xb0d5be014225ce626d996b348cde178d15188a0067284e516542b9d599dca563",
+            "closing": false,
+            "cumulative": "18219190958612166222588",
+            "time": "1796511374"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "scenario": "Respawned payroll trades while locked",
+      "label": "Committed swap (Oath lane)",
+      "actor": "payroll2",
+      "from": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+      "to": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+      "call": "swapWithAnnouncement",
+      "hash": "0x3b610fcb3d3c419c891c42ffbbb0e04a6f8c19a44f7ca0102519dc2e7a6dab0f",
+      "status": "success",
+      "gasUsed": "275889",
+      "block": "12277509",
+      "timestamp": 1796511374,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "lane": 1,
+            "trader": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "sender": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+            "amount0": "-2000000000000000000",
+            "amount1": "1981993396496741935",
+            "sqrtPriceX96": "78963104202602941432228747600",
+            "liquidity": "3000000000000000000000",
+            "tick": -68,
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Filled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xb0d5be014225ce626d996b348cde178d15188a0067284e516542b9d599dca563",
+            "input": "2000000000000000000",
+            "output": "1981993396496741935"
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "400000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "scenario": "Respawned payroll trades while locked",
+      "label": "Settle",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "settle",
+      "hash": "0x00b4f0d3eb72bfdc23965be60b63410e008e802c7db3351560a32936aac80988",
+      "status": "success",
+      "gasUsed": "352807",
+      "block": "12277511",
+      "timestamp": 1796513172,
+      "events": [
+        {
+          "name": "Settled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xb0d5be014225ce626d996b348cde178d15188a0067284e516542b9d599dca563",
+            "trader": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+            "outcome": 1,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0x815666cb3638a8edcee03702da6f16d75fea2656a8bdf10f1b2c52073d7d270d",
+            "id": "0xb0d5be014225ce626d996b348cde178d15188a0067284e516542b9d599dca563",
+            "outcome": 1,
+            "keptValue": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "scenario": "Respawned payroll trades while locked",
+      "label": "Reference price at tObs (fixed markout time)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0xbc1ed88e223c7b18c56ceb7b31f0f887a9c59d3112794c0285218f3db1bc2868",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277513",
+      "timestamp": 1796513772,
+      "events": []
+    },
+    {
+      "round": 4,
+      "scenario": "Respawned payroll trades while locked",
+      "label": "Record markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x6cdFBb22D9f19537f9F0eC72680963dbAAd20f7e",
+      "call": "recordMarkout",
+      "hash": "0x6a83acf6e949ae4588af627640cc96e1c672efc97397825fa1853f1c813f7a6f",
+      "status": "success",
+      "gasUsed": "107692",
+      "block": "12277515",
+      "timestamp": 1796513772,
+      "events": [
+        {
+          "name": "MarkoutRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0x815666cb3638a8edcee03702da6f16d75fea2656a8bdf10f1b2c52073d7d270d",
+            "id": "0xb0d5be014225ce626d996b348cde178d15188a0067284e516542b9d599dca563",
+            "markoutBps": "-49",
+            "rollingBps": "-49"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: informed agent (treasury)",
+      "label": "Publish plan in ENS (treasury.oathbook-agents.eth)",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "publishPlan",
+      "hash": "0x2044382028434bc912342ace5a648879332dff784264a3674293f92a8f8ed590",
+      "status": "success",
+      "gasUsed": "138323",
+      "block": "12277517",
+      "timestamp": 1796513774,
+      "events": [
+        {
+          "name": "PlanPublished",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "wallet": "0x598Cf78919B91D8A9A67E67206AC430769190EE9"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: informed agent (treasury)",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "commit",
+      "hash": "0x9e8f22a67d80f0b1c35483d4b5fb17626945dd5b4019e9320a4fe6560d2011da",
+      "status": "success",
+      "gasUsed": "462476",
+      "block": "12277519",
+      "timestamp": 1796513774,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x4e38e58030101ac2d42bf188c80b90a51184ce5832704c48c356db8b87c72c92",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x4e38e58030101ac2d42bf188c80b90a51184ce5832704c48c356db8b87c72c92",
+            "referenceRate": "995951681739612821",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: informed agent (treasury)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0xb1cf4aa2a908481e05a4f766794c398549787f0528ee3bfa0cfadd7714a97200",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277522",
+      "timestamp": 1796513955,
+      "events": []
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: informed agent (treasury)",
+      "label": "Open the window average",
+      "actor": "Keeper",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x1F6a2f02defE8167FEDA936EaC432E0409a640C0",
+      "call": "checkpoint",
+      "hash": "0xa5f778c1d567a522271a3a38176c5f2a1a2207111b0e638fff48d32f0745fa96",
+      "status": "success",
+      "gasUsed": "111877",
+      "block": "12277524",
+      "timestamp": 1796513956,
+      "events": [
+        {
+          "name": "WindowCheckpoint",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "id": "0x4e38e58030101ac2d42bf188c80b90a51184ce5832704c48c356db8b87c72c92",
+            "closing": false,
+            "cumulative": "20783943663223476449160",
+            "time": "1796513956"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: informed agent (treasury)",
+      "label": "Committed swap (Oath lane)",
+      "actor": "treasury",
+      "from": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "to": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+      "call": "swapWithAnnouncement",
+      "hash": "0x4a4fe706abcde8b0500cbb498a6a8515abea6ec6234c1d4b1302cadd3a527687",
+      "status": "success",
+      "gasUsed": "297771",
+      "block": "12277525",
+      "timestamp": 1796513956,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "lane": 1,
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "fee": 1500
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "sender": "0xe4Bb96AA15f8b96E918f617d8B839c04403911C2",
+            "amount0": "-2000000000000000000",
+            "amount1": "1982345232868594817",
+            "sqrtPriceX96": "78910751679179911361224869807",
+            "liquidity": "3000000000000000000000",
+            "tick": -81,
+            "fee": 1500
+          }
+        },
+        {
+          "name": "Filled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x4e38e58030101ac2d42bf188c80b90a51184ce5832704c48c356db8b87c72c92",
+            "input": "2000000000000000000",
+            "output": "1982345232868594817"
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0x94ed3825bfb54c72bf7d3a90ad4cf4e404bdc2abbfcdf3031ae4789f545c3706",
+            "amount": "400000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: informed agent (treasury)",
+      "label": "Settle",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "settle",
+      "hash": "0x6d565e0369831b3ff33606ed439c31e288ce2efa498c92b9df71e4eed22d35cd",
+      "status": "success",
+      "gasUsed": "297046",
+      "block": "12277527",
+      "timestamp": 1796515754,
+      "events": [
+        {
+          "name": "Settled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0x4e38e58030101ac2d42bf188c80b90a51184ce5832704c48c356db8b87c72c92",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "outcome": 1,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "id": "0x4e38e58030101ac2d42bf188c80b90a51184ce5832704c48c356db8b87c72c92",
+            "outcome": 1,
+            "keptValue": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: informed agent (treasury)",
+      "label": "Reference price at tObs (fixed markout time)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x906855204a2263643ee3f879a8ce6767ee5918c8e8f4619cbe2d222164c53372",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277529",
+      "timestamp": 1796516354,
+      "events": []
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: informed agent (treasury)",
+      "label": "Record markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x6cdFBb22D9f19537f9F0eC72680963dbAAd20f7e",
+      "call": "recordMarkout",
+      "hash": "0xe2f2d355a6134bda0aa97635b913c34e0ed585fd6419b5968c0ea67c1fde0800",
+      "status": "success",
+      "gasUsed": "107497",
+      "block": "12277531",
+      "timestamp": 1796516354,
+      "events": [
+        {
+          "name": "MarkoutRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "id": "0x4e38e58030101ac2d42bf188c80b90a51184ce5832704c48c356db8b87c72c92",
+            "markoutBps": "1000",
+            "rollingBps": "160"
+          }
+        },
+        {
+          "name": "ToxicFlow",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "rollingBps": "160"
+          }
+        },
+        {
+          "name": "TierChanged",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "fromTier": 1,
+            "toTier": 0
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: pool pusher (payroll2 on pool B)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x054b7162ee497b85e0a20983d04b7cdd660823502a8decf8cdcf0eae0800aaec",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277533",
+      "timestamp": 1796516356,
+      "events": []
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: pool pusher (payroll2 on pool B)",
+      "label": "Publish plan in ENS (payroll2.oathbook-agents.eth)",
+      "actor": "payroll2",
+      "from": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+      "to": "0x6b91bE440417142AB20A0Ab232c0076cD962e4f0",
+      "call": "publishPlan",
+      "hash": "0x640feb7757cf5f1180b72ba8affe2975759c5e963ba03647444afe281ac1dd4a",
+      "status": "success",
+      "gasUsed": "138323",
+      "block": "12277535",
+      "timestamp": 1796516356,
+      "events": [
+        {
+          "name": "PlanPublished",
+          "address": "0x6b91be440417142ab20a0ab232c0076cd962e4f0",
+          "args": {
+            "node": "0x815666cb3638a8edcee03702da6f16d75fea2656a8bdf10f1b2c52073d7d270d",
+            "wallet": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: pool pusher (payroll2 on pool B)",
+      "label": "Check in: 1 USD bond, 0.0004 USD fee",
+      "actor": "payroll2",
+      "from": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "commit",
+      "hash": "0x239cd125a8f4a0b1b744f9240d3a29ca544a250fa17b0425fab355349585c930",
+      "status": "success",
+      "gasUsed": "454809",
+      "block": "12277537",
+      "timestamp": 1796516357,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0xe022518e98c4eee1bc53a74e32628ca6db942344f61a62636e16e0579bb4d54d",
+            "amount": "400000000000000"
+          }
+        },
+        {
+          "name": "Committed",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xbcd0f088e4fe997f0be871aebef944842484ee8ef88803509046070f7646f982",
+            "trader": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "CheckedIn",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xbcd0f088e4fe997f0be871aebef944842484ee8ef88803509046070f7646f982",
+            "referenceRate": "996017932250115065",
+            "fee": "400000000000000",
+            "value": "2000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: pool pusher (payroll2 on pool B)",
+      "label": "Publish outside reference price",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x5d80fc0ad2a7f1f480534cf03c665eb45ca52eda826f37e4d2d2924ccef599cb",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277540",
+      "timestamp": 1796516538,
+      "events": []
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: pool pusher (payroll2 on pool B)",
+      "label": "Open the window average",
+      "actor": "Keeper",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x1F6a2f02defE8167FEDA936EaC432E0409a640C0",
+      "call": "checkpoint",
+      "hash": "0xd4594b51edfe3131a9853d8d781d6f55353da7c2eff5d80fd3367bf291a492be",
+      "status": "success",
+      "gasUsed": "146077",
+      "block": "12277542",
+      "timestamp": 1796516538,
+      "events": [
+        {
+          "name": "WindowCheckpoint",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "id": "0xbcd0f088e4fe997f0be871aebef944842484ee8ef88803509046070f7646f982",
+            "closing": false,
+            "cumulative": "7716150921141641408555",
+            "time": "1796516538"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: pool pusher (payroll2 on pool B)",
+      "label": "Accomplice pushes pool B 15% past the limit",
+      "actor": "Accomplice",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0xD816583EaD7d493589afDed5a0c7AEa41C4df63A",
+      "call": "swap",
+      "hash": "0x77a38602080cdd8da98f459c6249554701dc13dcd37616914e25d210316df05d",
+      "status": "success",
+      "gasUsed": "266503",
+      "block": "12277543",
+      "timestamp": 1796516539,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0xe022518e98c4eee1bc53a74e32628ca6db942344f61a62636e16e0579bb4d54d",
+            "lane": 3,
+            "trader": "0x0000000000000000000000000000000000000000",
+            "fee": 6000
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0xe022518e98c4eee1bc53a74e32628ca6db942344f61a62636e16e0579bb4d54d",
+            "sender": "0xD816583EaD7d493589afDed5a0c7AEa41C4df63A",
+            "amount0": "-28627754905344826119",
+            "amount1": "27559990939955715045",
+            "sqrtPriceX96": "72899177000518552467564538647",
+            "liquidity": "0",
+            "tick": -1666,
+            "fee": 6000
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: pool pusher (payroll2 on pool B)",
+      "label": "Close the window average",
+      "actor": "Keeper",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x1F6a2f02defE8167FEDA936EaC432E0409a640C0",
+      "call": "checkpoint",
+      "hash": "0xa369058219c4b18ee31055c56384196848681fd0214faaf67c034c6a746a4205",
+      "status": "success",
+      "gasUsed": "131122",
+      "block": "12277545",
+      "timestamp": 1796518336,
+      "events": [
+        {
+          "name": "WindowCheckpoint",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "id": "0xbcd0f088e4fe997f0be871aebef944842484ee8ef88803509046070f7646f982",
+            "closing": true,
+            "cumulative": "9238514529689329777408",
+            "time": "1796518336"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: pool pusher (payroll2 on pool B)",
+      "label": "Reference price at window close (unchanged)",
+      "actor": "Reference feed",
+      "from": "0x571d2B2d3568B9D25c629c0C223a15fEC31b9756",
+      "to": "0x346202da910f4f2A9c1a53B994d2771FD472b9AD",
+      "call": "publish",
+      "hash": "0x5f4b2c3f062ce987ab095a37624a96fec5a8d1172d6a94cbabc88200cd6379cf",
+      "status": "success",
+      "gasUsed": "52841",
+      "block": "12277546",
+      "timestamp": 1796518337,
+      "events": []
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: pool pusher (payroll2 on pool B)",
+      "label": "Settle: bond forfeited despite the pushed pool",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0x5436D1973b306658442b5328df2543357E41303a",
+      "call": "settle",
+      "hash": "0x489e62df4c0acdcfab93826f2fe251132c594ebca0baa56bc12b7aa04a4b3dc0",
+      "status": "success",
+      "gasUsed": "185915",
+      "block": "12277548",
+      "timestamp": 1796518337,
+      "events": [
+        {
+          "name": "PayoutQueued",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "poolId": "0xe022518e98c4eee1bc53a74e32628ca6db942344f61a62636e16e0579bb4d54d",
+            "amount": "1000000000000000000"
+          }
+        },
+        {
+          "name": "Settled",
+          "address": "0x5436d1973b306658442b5328df2543357e41303a",
+          "args": {
+            "id": "0xbcd0f088e4fe997f0be871aebef944842484ee8ef88803509046070f7646f982",
+            "trader": "0x5D165EA460Bd9D3086864BCe6711E9ef7787E775",
+            "outcome": 3,
+            "bond": "1000000000000000000"
+          }
+        },
+        {
+          "name": "OutcomeRecorded",
+          "address": "0x6cdfbb22d9f19537f9f0ec72680963dbaad20f7e",
+          "args": {
+            "node": "0x815666cb3638a8edcee03702da6f16d75fea2656a8bdf10f1b2c52073d7d270d",
+            "id": "0xbcd0f088e4fe997f0be871aebef944842484ee8ef88803509046070f7646f982",
+            "outcome": 3,
+            "keptValue": "0"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "Cheater: pool pusher (payroll2 on pool B)",
+      "label": "Arbitrage restores pool B; the forfeit is donated to LPs",
+      "actor": "Arbitrageur",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0xD816583EaD7d493589afDed5a0c7AEa41C4df63A",
+      "call": "swap",
+      "hash": "0x09d94a3f531f8dc0b7354aa6ddce89b76e46f4fb378cebc2a12aa2bab17b43ef",
+      "status": "success",
+      "gasUsed": "270862",
+      "block": "12277549",
+      "timestamp": 1796518338,
+      "events": [
+        {
+          "name": "LaneCharged",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0xe022518e98c4eee1bc53a74e32628ca6db942344f61a62636e16e0579bb4d54d",
+            "lane": 0,
+            "trader": "0x0000000000000000000000000000000000000000",
+            "fee": 3000
+          }
+        },
+        {
+          "name": "Swap",
+          "address": "0xe03a1074c86cfedd5c142c4f04f1a1536e203543",
+          "args": {
+            "id": "0xe022518e98c4eee1bc53a74e32628ca6db942344f61a62636e16e0579bb4d54d",
+            "sender": "0xD816583EaD7d493589afDed5a0c7AEa41C4df63A",
+            "amount0": "28455988375912756870",
+            "amount1": "-27642919699052873377",
+            "sqrtPriceX96": "79070259206628700056505039026",
+            "liquidity": "1000000000000000000000",
+            "tick": -40,
+            "fee": 3000
+          }
+        },
+        {
+          "name": "PayoutDonated",
+          "address": "0x1f6a2f02defe8167feda936eac432e0409a640c0",
+          "args": {
+            "poolId": "0xe022518e98c4eee1bc53a74e32628ca6db942344f61a62636e16e0579bb4d54d",
+            "amount": "1000400000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "ENS sync",
+      "label": "syncToENS: treasury oath.score, oath.tier, oath.markout",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0xb2B41c46Dac944CC8F2C4Cb59D91A2704a77C986",
+      "call": "syncToENS",
+      "hash": "0xa5af8dde0c59a0f811036ba2416310c8d13593584d9363f44231f343a49dae69",
+      "status": "success",
+      "gasUsed": "138249",
+      "block": "12277550",
+      "timestamp": 1796518338,
+      "events": [
+        {
+          "name": "SyncedToENS",
+          "address": "0xb2b41c46dac944cc8f2c4cb59d91a2704a77c986",
+          "args": {
+            "node": "0xd38f3bf479bcfca6d7dcf790e7697a74d6d2a03d8da7cf07778cea4c9f5d2750",
+            "trader": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+            "score": "5",
+            "tier": 0,
+            "rollingBps": "160"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "scenario": "ENS sync",
+      "label": "syncFleet: roll-up on oathbook-agents.eth",
+      "actor": "Anyone",
+      "from": "0x00000000000000000000000000000000C0FFEE01",
+      "to": "0xb2B41c46Dac944CC8F2C4Cb59D91A2704a77C986",
+      "call": "syncFleet",
+      "hash": "0xfed08848170985f6e007be52500bbe4aada6d635f72754750f2790d35c864a8f",
+      "status": "success",
+      "gasUsed": "175792",
+      "block": "12277551",
+      "timestamp": 1796518339,
+      "events": [
+        {
+          "name": "FleetSynced",
+          "address": "0xb2b41c46dac944cc8f2c4cb59d91a2704a77c986",
+          "args": {
+            "parent": "0x7f367c37276cccc3abf77ec313258205bf1299078ad278cb29fa91dfdd6e3181",
+            "agents": "4",
+            "active": "2",
+            "pruned": "2",
+            "score": "-4"
+          }
+        }
+      ]
+    }
+  ]
+}

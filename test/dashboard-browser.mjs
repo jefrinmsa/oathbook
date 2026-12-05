@@ -36,6 +36,24 @@ try {
     await page.locator('#drill-body').getByRole('cell',{name:'Forfeited',exact:true}).waitFor();
     await page.locator('#drill-body').getByText(/All \d+ fork transactions/).click();
     await page.locator('#drill-body li').filter({hasText:'reverted: LimitTooClose'}).waitFor();
+    // v3 fleet drill: labelled as a fork run, with a recorded result for every pitch scene.
+    const fleet=page.locator('#drill-v3-body');
+    await page.locator('#fleet-drill .drill-eyebrow').getByText('V3 DRILL · SEPOLIA FORK',{exact:true}).waitFor();
+    for (const [scene,evidence] of [
+      ['Limit too close to the price',/LimitTooClose/],
+      ['Split copycat',/Front-run lane, 60 bps/],
+      ['Arbitrage toward the reference',/Normal lane, 30 bps/],
+      ['Pool pusher fakes an excuse',/donated to LPs/],
+      ['Informed agent keeps its word',/ToxicFlow, tier T1 to T0/],
+      ['Two breaks in ten',/payroll pruned after 2 breaks; dca pruned after 2 breaks/],
+      ['Respawn after prunes',/payroll2 spawned locked at T0 for 5 announcements/],
+      ['Second pool reads the ENS tier',/Oath lane, 15 bps/],
+    ]) {
+      const row=fleet.locator('table').first().locator('tr').filter({has:page.getByRole('cell',{name:scene,exact:true})});
+      await row.getByText(evidence).waitFor();
+    }
+    await fleet.getByRole('cell',{name:'pruned',exact:true}).first().waitFor();
+    await fleet.getByText(/All \d+ fork transactions/).waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
     if(width===390) {
       await page.locator('#price').getByText(/\$|Live price unavailable/).waitFor().catch(async()=>{

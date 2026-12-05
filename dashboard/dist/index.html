@@ -10,7 +10,7 @@
 <script type="module" src="./replay.js"></script>
 <script type="module" src="./judge-live.js"></script>
 <script type="module" src="./drill.js"></script>
-<header><a class="brand" href="./">Oathbook<span>.</span></a><nav aria-label="Jump to"><a href="#replay">Trade</a><a href="#comparison">Comparison</a><a href="#drills">Cheater drills</a><a href="#reference">Live reads</a><a href="./try.html"><strong>Live market · try it</strong></a></nav><span class="network">Ethereum Sepolia</span></header>
+<header><a class="brand" href="./">Oathbook<span>.</span></a><nav aria-label="Jump to"><a href="#replay">Trade</a><a href="#comparison">Comparison</a><a href="#drills">Cheater drills</a><a href="#fleet-drill">Fleet drill</a><a href="#reference">Live reads</a><a href="./try.html"><strong>Live market · try it</strong></a></nav><span class="network">Ethereum Sepolia</span></header>
 <main>
   <section id="replay" data-enter>
     <div class="eyebrow">TRADE REPLAY</div>
@@ -97,10 +97,16 @@
     <p>The estimate holds extra modeled gas at 0.11151 test USD, includes the 2 bps check-in fee, and assumes negligible bond carrying cost and constant drift across sizes.</p>
   </section>
   <section id="drills">
-    <div class="eyebrow" id="drill-eyebrow">PROTOCOL DRILL</div>
+    <div class="eyebrow drill-eyebrow" id="drill-eyebrow">PROTOCOL DRILL</div>
     <h2>Honest flow pays less.<br>Cheaters pay more.</h2>
-    <p>One run of the full protocol against the official Sepolia PoolManager and the ENSv2 resolver: honest agents earn a cheaper tier, scripted cheaters fail for different reasons, repeat breakers lose their subname, and scores are written back to ENS.</p>
-    <div class="terminal" id="drill-body" role="status">Loading drill evidence…</div>
+    <p>One run of the full protocol against the official Sepolia PoolManager and the ENSv2 resolver: honest agents earn a cheaper tier, and scripted cheaters fail for different reasons.</p>
+    <div class="terminal drill-body" id="drill-body" data-drill="drill.json" role="status">Loading drill evidence…</div>
+  </section>
+  <section id="fleet-drill">
+    <div class="eyebrow drill-eyebrow">FLEET DRILL</div>
+    <h2>Reputation lives in the name.</h2>
+    <p>The agent fleet drill: every agent is an ENS subname. Two agents break promises twice and are pruned, a respawned child is locked at T0, a second pool prices swaps from the agent's ENS tier, and an agent that keeps its word but trades on information loses its tier. Each scene below lists what the contracts recorded. This run is on a Sepolia fork with a labelled scripted reference price; the <a href="./try.html">live market</a> uses Chainlink.</p>
+    <div class="terminal drill-body" id="drill-v3-body" data-drill="drill-v3.json" role="status">Loading drill evidence…</div>
   </section>
   <section id="reference">
     <div class="eyebrow">CURRENT SEPOLIA READS</div>
