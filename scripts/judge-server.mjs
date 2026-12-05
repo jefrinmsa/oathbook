@@ -18,7 +18,7 @@ const limit = Number(process.env.OATHBOOK_RUN_TIMEOUT_MS || 180000);
 const runs = new Map();
 const publicAssets = new Map([
   // The container runs the fork demo behind /api, so its home is the evidence page with the demo trade button.
-  ['/', ['evidence.html','text/html']], ['/evidence.html', ['evidence.html','text/html']], ['/style.css',['style.css','text/css']],
+  ['/', ['evidence.html','text/html']], ['/evidence.html', ['evidence.html','text/html']], ['/style.css',['style.css','text/css']], ['/theme.css',['theme.css','text/css']],
   ['/results.js',['results.js','text/javascript']], ['/results.json',['results.json','application/json']],
   ['/drill-v3.json',['drill-v3.json','application/json']],
   ['/replay.js',['replay.js','text/javascript']], ['/replay.json',['replay.json','application/json']],
@@ -116,6 +116,8 @@ const server = createServer(async (request,response) => {
   try {
     const url = new URL(request.url,'http://localhost');
     const path = url.pathname;
+    // Lets the evidence page know the fork demo server is here (the public static site has none).
+    if (request.method === 'GET' && path === '/api/ping') return json(200, { ok: true });
     if (request.method==='GET' && path==='/api/live-judge') {
       try {
         return json(200,await judgeLive(url.searchParams));

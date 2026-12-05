@@ -170,14 +170,19 @@ async function renderActivity() {
   ]);
   const address = topic => `0x${topic.slice(26)}`;
   const items = [
-    ...committed.map(l => ({ l, id: l.topics[1], text: `${nameOf(address(l.topics[2]))} posted a ${fmt(usd(big(strip(l.data))))} oUSD bond` })),
+    ...committed.map(l => ({ l, id: l.topics[1], tag: ['Bond', 'bond'], text: `${nameOf(address(l.topics[2]))} posted a ${fmt(usd(big(strip(l.data))))} oUSD bond` })),
     ...settled.map(l => { const [outcome, bond] = words(l.data).map(big);
-      return { l, id: l.topics[1], text: `${nameOf(address(l.topics[2]))}: ${OUTCOMES[Number(outcome)]} (bond ${fmt(usd(bond))} oUSD)` }; }),
-    ...lanes.map(l => ({ l, text: `${LANES[Number(big(strip(l.topics[2])))]} lane swap by ${nameOf(address(l.topics[3]))} at ${Number(big(strip(l.data))) / 100} bps` })),
+      const name = OUTCOMES[Number(outcome)];
+      return { l, id: l.topics[1], tag: [name, name === 'Kept' ? 'kept' : name === 'Forfeited' ? 'forfeit' : 'neutral'], text: `${nameOf(address(l.topics[2]))}: ${name} (bond ${fmt(usd(bond))} oUSD)` }; }),
+    ...lanes.map(l => ({ l, tag: [`${LANES[Number(big(strip(l.topics[2])))]} swap`, 'swap'], text: `${LANES[Number(big(strip(l.topics[2])))]} lane swap by ${nameOf(address(l.topics[3]))} at ${Number(big(strip(l.data))) / 100} bps` })),
   ].sort((a, b) => Number(BigInt(b.l.blockNumber) - BigInt(a.l.blockNumber))).slice(0, 25);
   const list = $('activity-list');
-  list.replaceChildren(...(items.length ? items.map(({ l, id, text }) => {
+  list.replaceChildren(...(items.length ? items.map(({ l, id, tag, text }) => {
     const li = document.createElement('li');
+    const badge = document.createElement('span');
+    badge.className = `tag tag-${tag[1]}`;
+    badge.textContent = tag[0];
+    li.append(badge);
     const link = document.createElement('a');
     link.href = etherscan(l.transactionHash); link.textContent = `${short(l.transactionHash)} ↗`;
     li.append(`${text} · block ${BigInt(l.blockNumber)} `, link);

@@ -448,9 +448,9 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
 
   // ---------------------------------------------------------------- interaction
   const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2(10, 10);
-  let parallaxX = 0, parallaxY = 0, hovered = null;
-  canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1; pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1; parallaxX = pointer.x; parallaxY = pointer.y; });
-  canvas.addEventListener('pointerleave', () => { pointer.set(10, 10); parallaxX = 0; parallaxY = 0; });
+  let hovered = null;
+  canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1; pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1; });
+  canvas.addEventListener('pointerleave', () => { pointer.set(10, 10); });
   canvas.addEventListener('click', () => { if (hovered) onSwapClick(hovered.userData.swap); });
   function pick() {
     raycaster.setFromCamera(pointer, camera);
@@ -512,7 +512,7 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
         cube.position.x = Math.cos(a) * lane.radius; cube.position.z = -Math.sin(a) * lane.radius;
         cube.rotation.set(cube.userData.spin + t * 0.6, a, cube.userData.spin);
         const pop = EASE.back(clamp01((t - cube.userData.born) / 0.45));
-        cube.scale.setScalar(Math.max(0.001, pop * (cube === hovered ? 1.35 : 1)));
+        cube.scale.setScalar(Math.max(0.001, pop));
       }
     }
     // Intro camera: starts close on the movement and pulls back as the model completes.
@@ -520,8 +520,8 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
     camera.position.set(0, 0.4, distance * zoom);
     camera.lookAt(0, 0, 0);
     const turn = mode === 'intro' && !skip ? -0.5 * (1 - EASE.cubic(clamp01(t / 7))) : 0;
-    root.rotation.y = lerp(root.rotation.y, parallaxX * 0.18 + turn, 0.06);
-    root.rotation.x = lerp(root.rotation.x, -parallaxY * 0.1, 0.05);
+    // No cursor reaction: the model only turns as part of the intro.
+    root.rotation.y = lerp(root.rotation.y, turn, 0.06);
     pick();
     renderer.render(scene, camera);
     raf = visible && !(reduced && assembledFired) ? requestAnimationFrame(frame) : 0;

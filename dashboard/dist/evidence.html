@@ -12,17 +12,23 @@
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./theme.css">
 <script>
-  // Fork demos need the judge container's /api (served on localhost); the public static site has none.
+  // The fork demos need the judge container's /api; show them only when it answers (never on the static site).
   addEventListener('DOMContentLoaded', () => {
-    if (/^(127.0.0.1|localhost)$/.test(location.hostname)) return;
     for (const el of document.querySelectorAll('[data-needs-api]')) el.hidden = true;
     const note = document.getElementById('static-note'); if (note) note.hidden = false;
+    fetch('./api/ping').then(r => r.ok ? r.json() : null).then(body => {
+      if (!body?.ok) return;
+      for (const el of document.querySelectorAll('[data-needs-api]')) el.hidden = false;
+      if (note) note.hidden = true;
+    }).catch(() => {});
   });
 </script>
 <script type="module" src="./replay.js"></script>
 <script type="module" src="./judge-live.js"></script>
 <script type="module" src="./drill.js"></script>
 <script type="module" src="./results.js"></script>
+</head>
+<body class="subpage">
 <header class="topbar"><a class="wordmark" href="./">OATHBOOK</a><nav class="topnav" aria-label="Jump to"><a href="#replay">Trade</a><a href="#comparison">Comparison</a><a href="#measured">Results</a><a href="#drills">Cheater drills</a><a href="#fleet-drill">Fleet drill</a><a href="#reference">Live reads</a></nav><a class="pill" href="./try.html">Launch App</a></header>
 <main>
   <section id="replay" data-enter>
