@@ -180,7 +180,7 @@ function shadowTexture() {
 export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb, onSwapHover = () => {}, onSwapClick = () => {} } = {}) {
   const reduced = mode === 'static';
   const speed = mode === 'intro' ? 1 : 0.5; // timeline scale: inline assembly is quicker
-  const PACE = 2.1; // a slow, calm sequence the eye can follow
+  const PACE = 1.6; // a calm sequence the eye can follow, without dragging
   // A transparent canvas: the page shows through, so the glide can move the canvas without a paper box around it.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
@@ -513,10 +513,10 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
       }
     }
     // Intro camera: starts close on the movement and pulls back as the model completes.
-    const zoom = mode === 'intro' && !skip ? lerp(0.7, 1, EASE.cubic(clamp01(t / 9))) : 1;
+    const zoom = mode === 'intro' && !skip ? lerp(0.7, 1, EASE.cubic(clamp01(t / 6.9))) : 1;
     camera.position.set(0, 0.4, distance * zoom);
     camera.lookAt(0, 0, 0);
-    const turn = mode === 'intro' && !skip ? -0.5 * (1 - EASE.cubic(clamp01(t / 9.2))) : 0;
+    const turn = mode === 'intro' && !skip ? -0.5 * (1 - EASE.cubic(clamp01(t / 7))) : 0;
     root.rotation.y = lerp(root.rotation.y, parallaxX * 0.18 + turn, 0.06);
     root.rotation.x = lerp(root.rotation.x, -parallaxY * 0.1, 0.05);
     pick();
