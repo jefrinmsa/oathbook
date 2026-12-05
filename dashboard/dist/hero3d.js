@@ -418,8 +418,11 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
     label.position.y = RING_THICKNESS / 2 + 0.003; label.renderOrder = 3;
     spin.add(label);
     spin.rotation.y = i * 1.3;
-    part(laneTilt, spin, { from: { p: [0, (i % 2 ? 1 : -1) * (0.9 + i * 0.35), 0], r: [(i % 2 ? 1 : -1) * 0.9, 2.4 + i, 0], s: 1.9 + i * 0.25 },
-      start: 2.45 + i * 0.2, dur: 1.15, ease: 'expo', gate: i < 2 ? 'ens' : 'activity', fade: [labelMat] });
+    // The glass rings fall from above, one after another from the inside out: straight down in screen space (world up,
+    // expressed in the tilted ring plane), with a slight sway, slowing to a soft landing.
+    const fall = new THREE.Vector3(0, 8.5 + i * 0.9, 0).applyQuaternion(laneTilt.quaternion.clone().invert());
+    part(laneTilt, spin, { from: { p: [fall.x, fall.y, fall.z], r: [(i % 2 ? 1 : -1) * 0.35, 0.8, (i % 2 ? -1 : 1) * 0.25] },
+      start: 2.3 + i * 0.32, dur: 1.5, ease: 'expo', gate: i < 2 ? 'ens' : 'activity', fade: [labelMat] });
     return { ...lane, spin, cubes: [], speed: 0.045 + i * 0.016 };
   });
   const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false, opacity: 0 });
