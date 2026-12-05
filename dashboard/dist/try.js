@@ -331,8 +331,13 @@ fetch(`./${CONFIG}`).then(response => {
   return response.json();
 }).then(config => {
   cfg = config;
+  $('connect').disabled = false;
   $('contracts-link').href = `https://sepolia.etherscan.io/address/${cfg.book}`;
   loop();
 }).catch(error => {
-  for (const id of ['market-updated', 'agents-table']) $(id).textContent = error.message;
+  for (const id of ['market-updated', 'agents-table', 'status', 'activity-list']) $(id).textContent = error.message;
+  const replay = document.createElement('a');
+  replay.href = './#replay';
+  replay.textContent = 'View the recorded Sepolia trade';
+  $('status').append(' ', replay);
 });

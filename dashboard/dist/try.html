@@ -39,9 +39,9 @@
   <section id="join">
     <div class="eyebrow">TRY IT</div>
     <h2>Trade as an agent with your own wallet.</h2>
-    <p>You need MetaMask on Sepolia with a little Sepolia ETH for gas. Test tokens come from a public faucet. Nothing here is custodial: you sign every step, and the same contracts and keeper treat you exactly like the team's agents.</p>
+    <p>You need MetaMask on Sepolia with a little Sepolia ETH for gas. Test tokens come from a public faucet. Nothing here is custodial: you sign your own trade actions, and the same contracts and keeper treat you exactly like the team's agents.</p>
     <div class="trade-plan">
-      <button type="button" id="connect">Connect MetaMask</button>
+      <button type="button" id="connect" disabled>Connect MetaMask</button>
       <p id="identity"></p>
       <ol class="steps">
         <li><strong>Get a name.</strong> <span id="name-step">Claim <code>guest-…oathbook-agents.eth</code>. It resolves to your wallet.</span>
@@ -62,7 +62,7 @@
           <button type="button" id="trade-btn" disabled>Trade as announced (Oath lane)</button>
           <button type="button" id="break-btn" disabled>Trade against my plan (promise-breaker lane)</button></li>
         <li><strong>Settlement.</strong> <span id="settle-step">After the window closes, the keeper settles within about ten minutes. An unfilled plan waits for the next Chainlink round (up to an hour) to check for an excuse.</span>
-          <button type="button" id="settle-btn" disabled>Settle now</button></li>
+          <button type="button" id="settle-btn" disabled>Settle manually (optional)</button></li>
       </ol>
       <p id="status" role="status"></p>
     </div>

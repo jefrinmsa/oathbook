@@ -2,7 +2,11 @@
 pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/console2.sol";
-import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
+import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
+import {PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
+import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
+import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
+import {SwapParams, ModifyLiquidityParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
 import {ReactiveLiquidity} from "../src/ReactiveLiquidity.sol";
 import {PrototypeOneTest} from "./PrototypeOne.t.sol";
@@ -42,6 +46,32 @@ contract LiquidityComparisonTest is PrototypeOneTest {
         _report("No announcement", baseline);
         _report("Announcement, equal fee", sameFee);
         _report("Announcement, discount", discount);
+    }
+
+    // A controlled response to the public signal: a separate trader buys on an
+    // unhooked pool before the window. With no response, its spot stays flat.
+    function testPairedLiquidityComparisonOutsideDrift() public {
+        PoolKey memory outside = PoolKey(key.currency0, key.currency1, 3000, 60, IHooks(address(0)));
+        manager.initialize(outside, uint160(1 << 96));
+        deal(address(input), address(this), 100 ether);
+        deal(address(output), address(this), 100 ether);
+        input.approve(address(setup.liquidityRouter()), type(uint256).max);
+        output.approve(address(setup.liquidityRouter()), type(uint256).max);
+        setup.liquidityRouter().modifyLiquidity(outside, ModifyLiquidityParams(-600, 600, 1000 ether, 0), "");
+        uint256 snapshot = vm.snapshotState();
+        vm.warp(plan.opensAt - 1);
+        (uint160 baseline,,,) = StateLibrary.getSlot0(manager, PoolIdLibrary.toId(outside));
+        assertTrue(vm.revertToState(snapshot));
+        _commit();
+        vm.warp(plan.opensAt - 1);
+        input.approve(address(ordinary), 0.25 ether);
+        ordinary.swap(outside, SwapParams(true, -int256(0.25 ether), LOWER_LIMIT),
+            PoolSwapTest.TestSettings(false, false), "");
+        (uint160 afterBuy,,,) = StateLibrary.getSlot0(manager, PoolIdLibrary.toId(outside));
+        // Invert output/input to measure the increase in input cost per output.
+        uint256 ratioE9 = uint256(baseline) * baseline * 1e9 / (uint256(afterBuy) * afterBuy);
+        assertGt(ratioE9, 1e9);
+        console2.log("Outside price increase (millionths of a basis point)", (ratioE9 - 1e9) * 10);
     }
 
     function testLpRequiresBondAndPreparesOnlyOnceBeforeWindow() public {

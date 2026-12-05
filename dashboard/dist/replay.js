@@ -238,16 +238,16 @@ async function refresh() {
   } catch { $('ens').textContent='Current ENS records unavailable. The historical receipts remain available.'; }
 }
 const comparison=[
-  ['No announcement',30,9.920546,0.090527,0.034118],
-  ['Announcement, same fee',30,9.936976,0.169102,-0.004743],
-  ['Announcement, discount',15,9.951877,0.154199,-0.014676],
+    ['No announcement',30,9.920546,0.099862,0.034426],
+    ['Announcement, same fee',30,9.936976,0.194571,0.001777],
+    ['Announcement, discount',15,9.951877,0.180041,-0.008156],
 ];
 for(const [label,fee,output,cost,net] of comparison){
   const row=node('tr','');
   row.append(node('th',label),node('td',fee+' bps'),node('td',output.toFixed(6)),node('td',net.toFixed(6),net<0?'loss':'gain'));
   row.firstChild.scope='row'; $('results').append(row);
   const line=node('div','','chart-row'), track=node('span','','track'), bar=node('span','','bar');
-  bar.style.setProperty('--amount',cost/0.18*100+'%'); bar.style.display='block';track.append(bar);
+    bar.style.setProperty('--amount',cost/Math.max(...comparison.map(scenario => scenario[3]))*100+'%'); bar.style.display='block';track.append(bar);
   line.append(node('span',label),track,node('span',cost.toFixed(6))); $('chart').append(line);
 }
 $('refresh').addEventListener('click',refresh);

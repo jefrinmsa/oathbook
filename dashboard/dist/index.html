@@ -87,6 +87,14 @@
       <thead><tr><th scope="col">Scenario</th><th scope="col">Fee</th><th scope="col">WETH out</th><th scope="col">LP net</th></tr></thead>
       <tbody id="results"></tbody></table>
     </div>
+    <h3>When does the fee discount cover the extra cost?</h3>
+    <p>In a separate controlled run, a scripted 0.25-token buy before the window raised the price on an unhooked pool by 4.986 basis points. The control price stayed flat.</p>
+    <table><caption>Estimated break-even trade size in test USD</caption>
+      <thead><tr><th>Tier</th><th>Flat outside price</th><th>With measured drift</th></tr></thead>
+      <tbody><tr><th>T0</th><td>No break-even</td><td>No break-even</td></tr>
+      <tr><th>T1</th><td>86</td><td>139</td></tr>
+      <tr><th>T2</th><td>48</td><td>62</td></tr></tbody></table>
+    <p>The estimate holds extra modeled gas at 0.11151 test USD, includes the 2 bps check-in fee, and assumes negligible bond carrying cost and constant drift across sizes.</p>
   </section>
   <section id="drills">
     <div class="eyebrow" id="drill-eyebrow">PROTOCOL DRILL</div>

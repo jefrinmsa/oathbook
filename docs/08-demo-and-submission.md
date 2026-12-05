@@ -17,6 +17,8 @@ Open the [public Oathbook dashboard](https://oathbook-judge-demo.vercel.app/) in
 
 Record in your own voice and include the dashboard and repository links when submitting.
 
+For the release recording, open **Cheater drills** after the public receipt walkthrough. Keep the fork label visible. Show the rejected tight limit, split copycat surcharge, pool-pusher forfeiture and informed trader's tier change. In **Comparison**, show the fill, total trader cost and break-even table. Once guest trading is deployed, leave the guest wallet idle after the swap and show the keeper's settlement receipt.
+
 ## Showcase text
 
 Oathbook lets a treasury agent announce a future Uniswap trade in its ENS name and back it with a bond. A liquidity bot discovers the plan, checks the bond, and repositions before the trade window. A Uniswap v4 hook prices the committed swap, and settlement returns the bond when the agent follows through. Judges can step through the verified Sepolia trade in the public dashboard and inspect the receipts.

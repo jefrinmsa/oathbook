@@ -35,3 +35,4 @@ The core uses a labelled team-operated reference feed and test tokens. Comparati
 The [planning disclosure](docs/planning/README.md) records the earlier design work and the unresolved Classic-track eligibility question. The [v2 specification](docs/reference/SPEC_v2.md) and v2.2 report in [docs/reports](docs/reports/) are design references.
 
 Code is provided under the [MIT license](LICENSE).
+Guest trading has been rehearsed on a Sepolia fork. Public trading requires the live deployment manifest and a funded keeper. Run `npm run compare:lp` to reproduce the controlled fills, modeled trader costs and outside-pool price drift. The 4.986 bps drift comes from a scripted 0.25-token response. See the [guest runbook](docs/prototype-8.md).

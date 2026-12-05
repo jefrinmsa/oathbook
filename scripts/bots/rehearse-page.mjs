@@ -105,7 +105,19 @@ await click('break-btn', 'Trade against my plan: confirmed');
 await click('trade-btn', 'Trade as announced: confirmed');
 await warpTo(closesAt + 5n);
 await open();
-await click('settle-btn', 'Settle: confirmed');
+const guestUsd = () => client.readContract({ address: cfg.usd,
+  abi: parseAbi(['function balanceOf(address) view returns (uint256)']),
+  functionName: 'balanceOf', args: [GUEST] });
+const beforeRefund = await guestUsd();
+const committedId = await client.readContract({ address: cfg.book,
+  abi: JSON.parse(readFileSync('deployments/abi-fork-live.json')).book,
+  functionName: 'planId', args: [Object.fromEntries(Object.entries(plan).map(([key, value]) =>
+    [key, typeof value === 'string' && /^\d+n$/.test(value) ? BigInt(value.slice(0, -1)) : value]))] });
+const bond = await client.readContract({ address: cfg.book,
+  abi: parseAbi(['function bondOf(bytes32) view returns (uint128)']), functionName: 'bondOf', args: [committedId] });
+execFileSync(process.execPath, ['scripts/bots/tick.mjs', '--fork', 'deployments/fork-live.json', 'keeper'], { env, stdio: 'inherit' });
+if (bond === 0n || await guestUsd() !== beforeRefund + bond) throw Error('Keeper did not return the full guest bond.');
+await open();
 await page.waitForFunction(() => document.querySelector('#settle-step').textContent.includes('Settled'));
 console.log(await page.textContent('#settle-step'));
 await open();
