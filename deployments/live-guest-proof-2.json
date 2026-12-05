@@ -1,0 +1,133 @@
+{
+  "page": "https://oathbook-judge-demo.vercel.app/try.html",
+  "startedAt": "2026-12-05T20:52:41.105Z",
+  "keeper": "0x9dF62163d233adC740b000B8682AA4de4Eb39a18",
+  "guests": {
+    "A": {
+      "wallet": "0x992A05E789E662AB9167966bC541827d6A017eB9",
+      "name": "guest-992a05e7.oathbook-agents.eth",
+      "commitment": "0x65abe7c1915381f7ccc59112b7779565db836314f37c72884456570d51f862a8",
+      "bond": "1",
+      "window": {
+        "opensAt": "2026-12-05T20:59:12.000Z",
+        "closesAt": "2026-12-05T21:09:12.000Z"
+      },
+      "bondTx": "0x179fd6c3181df866ae5926ac91acc3c7927b91e3359d2afae97bfdd4d3b73457",
+      "reactiveLp": {
+        "tx": "0x5fd186a9efaf775cdf943fea89f7d499848a19773c23f704e9c9137e8cb14eb0",
+        "beforeWindow": true
+      },
+      "traded": true,
+      "filled": "10",
+      "fillTxs": [
+        "0x40acf3e14d59b93d94b42132a662492c397b6c430d39b26743b64cc12cbf124b"
+      ],
+      "outcome": "Kept",
+      "settledBy": "keeper bot",
+      "settlementTx": "0x5f08866a8f6b9931e7765d2c7688749491a3b89a8393b7868e17bfb297b608eb",
+      "bondReturned": {
+        "amount": "1",
+        "to": "0x992A05E789E662AB9167966bC541827d6A017eB9",
+        "tx": "0x5f08866a8f6b9931e7765d2c7688749491a3b89a8393b7868e17bfb297b608eb"
+      },
+      "panel": {
+        "why": "100% of the promised 10 oUSD was sold in the window, at least the 80% needed, so the promise was kept.",
+        "bondWentTo": "1.00 oUSD returned to guest 0x992a05…7eb9 in the settlement transaction.",
+        "receipts": 8
+      },
+      "guestTransactions": [
+        "0x61295a149c092c883fe0aa13db7c0245f79a26ef9f0713716e1acabcebca246f",
+        "0xa26d68fcc3ec3727e2ac5d0ae750949ba906262b5332f20ba6c695ab6cbc0c52",
+        "0x437fbd1a4ab6516a7ae996cc9f500f06d2d7c5fea6e71a61d69f0c7df11e2ee5",
+        "0x0dad72d65602b53d1c12810196e3e03afc5477c3cb74af0de2cd5e447dbac85c",
+        "0xfdb7704648c299a6eca5f3339d6078e2d30890346f8f104ac9957e377c00ae08",
+        "0x179fd6c3181df866ae5926ac91acc3c7927b91e3359d2afae97bfdd4d3b73457",
+        "0xbd92c0841af39cb7909c0a5a8df697809af7e2573071de193647e3294054146e",
+        "0x40acf3e14d59b93d94b42132a662492c397b6c430d39b26743b64cc12cbf124b"
+      ]
+    },
+    "B": {
+      "wallet": "0xE85b5069dFCEF9200052af41947Bd5c50c43a4A6",
+      "name": "guest-e85b5069.oathbook-agents.eth",
+      "commitment": "0x4a0b85a9168bef21de061a3c9e553a4ae12903a2d44f0259a75e278a27f19d24",
+      "bond": "1",
+      "window": {
+        "opensAt": "2026-12-05T20:59:12.000Z",
+        "closesAt": "2026-12-05T21:09:12.000Z"
+      },
+      "bondTx": "0xeee493388745f539a89f523f8d0b5f360d06c1e010c628535d74867480f0dd63",
+      "reactiveLp": {
+        "tx": "0xc27206ea6baf3d872081fe9bd20596fee0ad57a79a8f8be053e3784c9b900965",
+        "beforeWindow": true
+      },
+      "traded": true,
+      "filled": "10",
+      "fillTxs": [
+        "0x913742d35e6942570423f1d03c3ae24c43d3798631848b71175a03b991df4cc1"
+      ],
+      "outcome": "Kept",
+      "settledBy": "keeper bot",
+      "settlementTx": "0xf639286f93dd51e1b71cc627a7e70350ce2642afdf224c30d090a882d2074db3",
+      "bondReturned": {
+        "amount": "1",
+        "to": "0xE85b5069dFCEF9200052af41947Bd5c50c43a4A6",
+        "tx": "0xf639286f93dd51e1b71cc627a7e70350ce2642afdf224c30d090a882d2074db3"
+      },
+      "panel": {
+        "why": "100% of the promised 10 oUSD was sold in the window, at least the 80% needed, so the promise was kept.",
+        "bondWentTo": "1.00 oUSD returned to guest 0xe85b50…a4a6 in the settlement transaction.",
+        "receipts": 8
+      },
+      "guestTransactions": [
+        "0xf5f1ce2c3106e247070a1e407dfffa248a65d4224bc48da487d5d6b17a0c1c8d",
+        "0xfd384cd5295548f804eb13f72d36b4b149a4cc56362a7046fd9d4a05594f42b6",
+        "0xdb2cfadbd816a8d3d6d167ed8104793540a1ebd7748d5f1ba12911eb1dd86019",
+        "0x14919844635d3f291dd79c67d0e68d4c63a8574b70523d8920687cc1d5226192",
+        "0x23b46bfe8cb2c8543ba2ae3cd7254fd202b4b8cfcedeb677b83fdda68d36ab68",
+        "0xeee493388745f539a89f523f8d0b5f360d06c1e010c628535d74867480f0dd63",
+        "0x246b4e630b0c822d73c2978b487e0ad85bfee685c9035191f584de624b9be9ea",
+        "0x913742d35e6942570423f1d03c3ae24c43d3798631848b71175a03b991df4cc1"
+      ]
+    },
+    "C": {
+      "wallet": "0xB5E1eA3bbfA4E1C220269f02F73fcE980E6f9c5d",
+      "name": "guest-b5e1ea3b.oathbook-agents.eth",
+      "commitment": "0x511a14d5bb68885a688f498c6b5ca5e504992805d3526bf6a87fdd82993b3005",
+      "bond": "1",
+      "window": {
+        "opensAt": "2026-12-05T20:59:12.000Z",
+        "closesAt": "2026-12-05T21:09:12.000Z"
+      },
+      "bondTx": "0x49c6a7e6bb9057b3393dbbec13c031153f19a4363761a42989457e1ffc289840",
+      "reactiveLp": {
+        "tx": "0x12226f26f4048b7d847f279e5120171dfc6ef37057bbfbaa2042f33a1c306582",
+        "beforeWindow": true
+      },
+      "traded": false,
+      "filled": "0",
+      "fillTxs": [],
+      "outcome": "Forfeited",
+      "settledBy": "keeper bot",
+      "settlementTx": "0x2cf6b9fd2b353f6d1c910ad9a609e319843fda31a20b55635b57213f798594c3",
+      "bondReturned": null,
+      "donatedToLps": {
+        "tx": "0xa56b0537e0dd8a82ad35eac7f567189608ba855f44a8802af77687d75f0328af",
+        "amount": "1"
+      },
+      "panel": {
+        "why": "Only 0% of the promised 10 oUSD was sold, below the 80% needed. Chainlink round 18446744073709589901 (the first update at or after the close, published 6 Dec 2026, 02:51:24 (21:21:24 UTC)) put ETH at $1,334.51, not worse than your worst price of $1,354.95; the pool's window average was $1,314.40, not worse than it. An excuse needs both the outside price and the pool average past the limit, so the bond was forfeited.",
+        "bondWentTo": "1.00 oUSD went to the liquidity providers of pool A: queued at settlement, then donated to in-range LPs by the hook (see the timeline).",
+        "receipts": 9
+      },
+      "guestTransactions": [
+        "0xc8a8b8b7c34db86021e928fe6893cab34238297c3739b0db0b6f64cebaf6098a",
+        "0x631499f499553a397416eae73ec37e7653b35142071289568849a7731ef7c424",
+        "0xe9b08c8b4ce9839be0ea77c85afad1b8e280cf2c1ba701e5053f0fcb12d2c493",
+        "0xf1c614cbda2ea0484a0e66be39439eccd71f4552c2e42986d03eeb12f62bcc38",
+        "0xa4a36b0f5e5f0eeb8ec5e2e9668d7517dec1581d891316d51b42ef97e3342969",
+        "0x49c6a7e6bb9057b3393dbbec13c031153f19a4363761a42989457e1ffc289840"
+      ]
+    }
+  },
+  "finishedAt": "2026-12-05T21:27:46.915Z"
+}
