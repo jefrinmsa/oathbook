@@ -324,6 +324,28 @@ contract FleetTest is Test {
         fleet.spawn("payroll", payroll, "", "");
     }
 
+    /// The sandbox spawner may only create names for wallets that have none.
+    function testSpawnerOnlyNamesNewWallets() public {
+        address sandbox = makeAddr("sandbox");
+        _spawn("treasury", treasury);
+        vm.prank(sandbox);
+        vm.expectRevert(OathFleet.Unauthorized.selector);
+        fleet.spawn("judge-1", stranger, "", "");
+        vm.prank(stranger);
+        vm.expectRevert(OathFleet.Unauthorized.selector);
+        fleet.configureSpawner(stranger);
+        fleet.configureSpawner(sandbox);
+        vm.startPrank(sandbox);
+        vm.expectRevert(OathFleet.WalletTaken.selector);
+        fleet.spawn("judge-0", treasury, "", "");
+        bytes32 node = fleet.spawn("judge-1", stranger, "# judge", "");
+        vm.expectRevert(OathFleet.WalletTaken.selector);
+        fleet.spawn("judge-2", stranger, "", "");
+        vm.stopPrank();
+        (bytes32 linked,) = book.traderName(stranger);
+        assertEq(linked, node);
+    }
+
     /// The resolver has no per-name scoping, so the fleet enforces it: only a subname's agent writes its plan.
     function testOnlyTheSubnamesAgentCanPublishItsPlan() public {
         bytes32 treasuryNode = _spawn("treasury", treasury);
