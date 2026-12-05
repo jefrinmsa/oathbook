@@ -43,6 +43,8 @@ The cheater scenarios (tight-limit ghost, split copycat, pool pusher, informed a
 
 The keeper then scores the guest and writes the score to its ENS name.
 
+The guest can fill a bonded plan in several swaps during its window. For a 20 oUSD plan, selling 7.5 oUSD leaves 12.5 oUSD available. Leaving the amount blank selects the remaining balance of the plan. A reverse trade sells oWETH at the promise-breaker fee (100 bps) and contributes zero to the promised fill. Settlement counts a plan as kept at 80% or more filled. MetaMask can wrap the bond call inside another transaction. The keeper matches the embedded plan against the commitment ID emitted by the book.
+
 ## Run it
 
 ```sh

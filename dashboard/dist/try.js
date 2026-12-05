@@ -170,7 +170,10 @@ const loadPlan = () => JSON.parse(localStorage.getItem(storageKey()) ?? 'null', 
 
 async function send(to, data, label) {
   status(`Confirm "${label}" in MetaMask…`);
-  const hash = await ethereum.request({ method: 'eth_sendTransaction', params: [{ from: me, to, data }] });
+  const tx = { from: me, to, data };
+  const estimate = BigInt(await ethereum.request({ method: 'eth_estimateGas', params: [tx] }));
+  tx.gas = '0x' + ((estimate * 125n + 99n) / 100n).toString(16);
+  const hash = await ethereum.request({ method: 'eth_sendTransaction', params: [tx] });
   status(`${label}: waiting for Sepolia (${short(hash)})…`);
   for (let i = 0; i < 90; i++) {
     const receipt = await rpc('eth_getTransactionReceipt', [hash]).catch(() => null);
@@ -190,7 +193,13 @@ async function approveIfNeeded(token, spender, amount, label) {
 async function act(run) {
   if (busy) return;
   busy = true;
-  try { await run(); } catch (error) { status(error.message.split('\n')[0]); } finally { busy = false; await refresh().catch(() => {}); }
+  const controls = document.querySelector('.trade-plan');
+  controls.inert = true;
+  try { await run(); } catch (error) { status(error.message.split('\n')[0]); } finally {
+    await refresh().catch(() => {});
+    busy = false;
+    controls.inert = false;
+  }
 }
 
 async function refresh() {
@@ -210,16 +219,21 @@ async function refresh() {
   const plan = loadPlan();
   const t = await now();
   let stage = 'plan';
+  let available = 0n;
+  $('window-step').textContent = 'A confirmed bond is required before trading.';
   if (plan) {
     const id = `0x${words(await call(cfg.book, SEL.planId + planWords(plan)))[0]}`;
     const bond = big(words(await call(cfg.book, SEL.bondOf + word(id)))[0]);
     const outcome = Number(big(words(await call(cfg.book, SEL.outcomes + word(id)))[0]));
     const remaining = big(words(await call(cfg.book, SEL.remainingInput + planWords(plan)))[0]);
+    available = remaining;
     const committed = bond > 0n || outcome !== 0;
     const opens = new Date(Number(plan.opensAt) * 1000).toLocaleTimeString();
     const closes = new Date(Number(plan.closesAt) * 1000).toLocaleTimeString();
+    if (committed) $('bond-step').textContent = `Bond confirmed for commitment ${short(id)}.`;
     if (outcome !== 0) {
       stage = 'done';
+      $('window-step').textContent = 'This commitment is settled.';
       $('settle-step').textContent = `Settled: ${OUTCOMES[outcome]}. The keeper records the markout about ten minutes after the window and writes your score to ENS (see Agents above).`;
     } else if (!committed) {
       stage = t + BigInt(cfg.notice) <= plan.opensAt ? 'bond' : 'late';
@@ -230,7 +244,8 @@ async function refresh() {
       $('window-step').textContent = `Bonded. Your window is ${opens} to ${closes}.`;
     } else if (t < plan.closesAt) {
       stage = 'window';
-      $('window-step').textContent = `Window open until ${closes}. ${fmt(usd(remaining))} oUSD left to trade.`;
+      $('window-step').textContent = remaining === 0n ? `Plan fully filled. Settlement opens after ${closes}.`
+        : `Window open until ${closes}. Up to ${formatAmount(remaining)} oUSD left to trade.`;
     } else {
       stage = 'closed';
       $('window-step').textContent = `Window closed at ${closes}; ${remaining * 5n <= plan.input ? 'promise kept' : 'plan not filled'}.`;
@@ -238,7 +253,9 @@ async function refresh() {
   }
   $('publish-btn').disabled = !mine || !['plan', 'late', 'done'].includes(stage);
   $('bond-btn').disabled = stage !== 'bond';
-  $('trade-btn').disabled = stage !== 'window';
+  $('trade-btn').disabled = stage !== 'window' || available === 0n;
+  $('slice-amount').disabled = $('trade-btn').disabled;
+  $('reverse-amount').disabled = stage !== 'window';
   $('break-btn').disabled = stage !== 'window';
   $('settle-btn').disabled = stage !== 'closed';
 }
@@ -249,7 +266,8 @@ $('connect').onclick = () => act(async () => {
   if (await ethereum.request({ method: 'eth_chainId' }) !== CHAIN) {
     await ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN }] });
   }
-  ethereum.on?.('accountsChanged', ([account]) => { me = account; mine = undefined; refresh(); });
+  ethereum.on?.('accountsChanged', () => location.reload());
+  ethereum.on?.('chainChanged', () => location.reload());
   $('connect').textContent = 'Connected';
   status('Connected. Follow the steps in order.');
 });
@@ -288,6 +306,7 @@ $('plan-form').onsubmit = event => {
     const record = hexText(bytesAt(await call(cfg.book, SEL.publishedPlan + planWords(plan))));
     await send(cfg.fleet, SEL.publishPlan + word(mine.node) + word(0x40n) + tail(utf8Hex(record)), 'Publish plan in ENS (oath.plan)');
     savePlan(plan);
+    $('slice-amount').value = '';
   });
 };
 
@@ -295,24 +314,60 @@ $('bond-btn').onclick = () => act(async () => {
   const plan = loadPlan();
   const [bond, fee] = words(await call(cfg.book, SEL.checkInCost + planWords(plan))).map(big);
   await approveIfNeeded(cfg.usd, cfg.book, bond + fee, 'Approve oUSD for the bond');
-  await send(cfg.book, SEL.commit + planWords(plan), `Post ${fmt(usd(bond))} oUSD bond`);
+  if (await now() + BigInt(cfg.notice) > plan.opensAt) throw Error('The bond deadline passed. Publish a plan with a later opening time.');
+  const receipt = await send(cfg.book, SEL.commit + planWords(plan), `Post ${fmt(usd(bond))} oUSD bond`);
+  const id = await call(cfg.book, SEL.planId + planWords(plan));
+  if (!receipt.logs.some(log => log.address.toLowerCase() === cfg.book.toLowerCase()
+    && log.topics[0] === TOPIC.Committed && log.topics[1] === id)) {
+    throw Error('Wallet transaction confirmed without a bond event for this plan. Check the bond status before trading.');
+  }
 });
 
 const limitFor = plan => (plan.zeroForOne ? sqrtFor(plan.minOutput * E / plan.input) : sqrtFor(plan.input * E / plan.minOutput));
+function formatAmount(amount) {
+  const fraction = (amount % E).toString().padStart(18, '0').replace(/0+$/, '');
+  return (amount / E).toString() + (fraction ? '.' + fraction : '');
+}
+function tradeAmount(text, fallback) {
+  text = text.trim();
+  if (!text && fallback !== undefined) return fallback;
+  if (!/^(?:\d+(?:\.\d{0,18})?|\.\d{1,18})$/.test(text)) throw Error('Enter a positive token amount with up to 18 decimal places.');
+  const [whole, fraction = ''] = text.split('.');
+  const amount = BigInt(whole || '0') * E + BigInt(fraction.padEnd(18, '0'));
+  if (!amount || amount >= 1n << 128n) throw Error('Enter a valid positive trade amount.');
+  return amount;
+}
+async function checkWindow(plan, amount) {
+  const id = words(await call(cfg.book, SEL.planId + planWords(plan)))[0];
+  const [bond, outcome, remaining, t] = await Promise.all([
+    call(cfg.book, SEL.bondOf + id), call(cfg.book, SEL.outcomes + id),
+    call(cfg.book, SEL.remainingInput + planWords(plan)), now()]);
+  if (!big(words(bond)[0])) throw Error('This plan has no confirmed bond.');
+  if (big(words(outcome)[0]) || t < plan.opensAt || t >= plan.closesAt) throw Error('This plan is outside its active swap window.');
+  if (amount !== undefined && (!amount || amount > big(words(remaining)[0]))) throw Error('Trade amount exceeds the remaining promised amount.');
+}
 $('trade-btn').onclick = () => act(async () => {
   const plan = loadPlan();
   const remaining = big(words(await call(cfg.book, SEL.remainingInput + planWords(plan)))[0]);
   const input = plan.zeroForOne ? cfg.keyA.currency0 : cfg.keyA.currency1;
-  await approveIfNeeded(input, cfg.router, remaining, 'Approve oUSD for the swap');
-  await send(cfg.router, SEL.swapWithAnnouncement + keyWords(cfg.keyA) + planWords(plan) + word(plan.zeroForOne) + word(remaining) + word(limitFor(plan)),
+  const amount = tradeAmount($('slice-amount').value, remaining);
+  await checkWindow(plan, amount);
+  await approveIfNeeded(input, cfg.router, amount, 'Approve oUSD for the swap');
+  await checkWindow(plan, amount);
+  const receipt = await send(cfg.router, SEL.swapWithAnnouncement + keyWords(cfg.keyA) + planWords(plan) + word(plan.zeroForOne) + word(amount) + word(limitFor(plan)),
     'Trade as announced');
+  const lane = receipt.logs.find(log => log.address.toLowerCase() === cfg.hook.toLowerCase() && log.topics[0] === TOPIC.LaneCharged);
+  if (!lane) throw Error('Wallet transaction confirmed without a swap event for this pool. Check the activity feed.');
+  if (BigInt(lane.topics[2]) !== 1n) status('Swap confirmed outside the Oath lane. It did not count toward your promised fill.');
 });
 $('break-btn').onclick = () => act(async () => {
   const plan = loadPlan();
   const against = !plan.zeroForOne;
   const input = against ? cfg.keyA.currency0 : cfg.keyA.currency1;
-  const amount = input.toLowerCase() === cfg.weth.toLowerCase() ? E / 200n : 5n * E;
+  const amount = tradeAmount($('reverse-amount').value);
+  await checkWindow(plan);
   await approveIfNeeded(input, cfg.router, amount, 'Approve the token you sell');
+  await checkWindow(plan);
   await send(cfg.router, SEL.swapWithAnnouncement + keyWords(cfg.keyA) + planWords(plan) + word(against) + word(amount) + word(against ? MIN_SQRT + 1n : MAX_SQRT - 1n),
     'Trade against my plan');
 });
@@ -323,7 +378,10 @@ $('settle-btn').onclick = () => act(async () => {
 
 // ---------------------------------------------------------------- start
 async function loop() {
-  await Promise.allSettled([renderMarket(), renderAgents(), renderActivity(), refresh()]);
+  await Promise.allSettled([renderMarket(), renderAgents(), renderActivity(), refresh().catch(() => {
+    for (const id of ['bond-btn', 'trade-btn', 'break-btn', 'settle-btn']) $(id).disabled = true;
+    $('window-step').textContent = 'Waiting for Sepolia to verify this commitment.';
+  })]);
   setTimeout(loop, 30_000);
 }
 fetch(`./${CONFIG}`).then(response => {

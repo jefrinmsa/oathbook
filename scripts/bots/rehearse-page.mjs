@@ -30,8 +30,11 @@ const mock = (await client.waitForTransactionReceipt({ hash: await ownerW.sendTr
   data: encodeDeployData({ abi: mockA.abi, bytecode: mockA.bytecode.object }) }) })).contractAddress;
 async function round() {
   const { timestamp } = await client.getBlock();
-  await client.waitForTransactionReceipt({ hash: await ownerW.writeContract({ address: mock,
-    abi: parseAbi(['function push(int256,uint256) returns (uint80)']), functionName: 'push', args: [answer, timestamp] }) });
+  const hash = await ownerW.writeContract({ address: mock,
+    abi: parseAbi(['function push(int256,uint256) returns (uint80)']), functionName: 'push', args: [answer, timestamp] });
+  await client.request({ method: 'evm_mine', params: [] });
+  const receipt = await client.getTransactionReceipt({ hash });
+  if (receipt.status !== 'success') throw Error('Test oracle update failed.');
 }
 async function warpTo(time) {
   await client.request({ method: 'evm_setNextBlockTimestamp', params: [`0x${BigInt(time).toString(16)}`] });
@@ -82,7 +85,9 @@ async function click(id, until) {
   await page.waitForSelector(`#${id}:not([disabled])`, { timeout: 30_000 });
   await page.click(`#${id}`);
   await page.waitForFunction(text => !document.querySelector('#status').textContent.includes('waiting')
-    && document.querySelector('#status').textContent.includes(text), until, { timeout: 60_000 });
+    && !document.querySelector('.trade-plan').inert
+    && document.querySelector('#status').textContent.includes(text), until, { timeout: 60_000 })
+    .catch(async error => { throw Error(`${id}: ${await statusText()}`, { cause: error }); });
   console.log(`${id}: ${await statusText()}`);
 }
 
@@ -95,14 +100,33 @@ await click('faucet-btn', 'Claim 1 oWETH: confirmed');
 await page.fill('input[name=opensIn]', '3');
 await page.fill('input[name=length]', '10');
 await click('publish-btn', 'Publish plan in ENS (oath.plan): confirmed');
-await click('bond-btn', 'bond: confirmed');
+if (await page.isEnabled('#trade-btn')) throw Error('Trading enabled before bond confirmation.');
+const stale = await page.evaluate(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.startsWith('oathbook-try-'))[1]));
+await warpTo(BigInt(stale.opensAt.slice(0, -1)) + 1n);
+await open();
+await page.waitForFunction(() => document.querySelector('#bond-step').textContent.includes('Too late'));
+if (await page.isEnabled('#trade-btn') || await page.isEnabled('#bond-btn')) throw Error('Expired unbonded plan still actionable.');
+await page.fill('input[name=opensIn]', '3');
+await page.fill('input[name=length]', '10');
+await click('publish-btn', 'Publish plan in ENS (oath.plan): confirmed');
+await click('bond-btn', 'Post 1.00 oUSD bond: confirmed');
+await page.waitForFunction(() => document.querySelector('#bond-step').textContent.includes('Bond confirmed for commitment'));
 const plan = await page.evaluate(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.startsWith('oathbook-try-'))[1]));
 const opensAt = BigInt(plan.opensAt.slice(0, -1));
 const closesAt = BigInt(plan.closesAt.slice(0, -1));
 await warpTo(opensAt + 30n);
 await open();
+await page.fill('#reverse-amount', '0.001');
 await click('break-btn', 'Trade against my plan: confirmed');
+await page.fill('#slice-amount', '7.5');
 await click('trade-btn', 'Trade as announced: confirmed');
+await page.waitForFunction(() => document.querySelector('#window-step').textContent.includes('12.5 oUSD'));
+await page.fill('#slice-amount', '13');
+await page.click('#trade-btn');
+await page.waitForFunction(() => document.querySelector('#status').textContent.includes('exceeds'));
+await page.fill('#slice-amount', '12.5');
+await click('trade-btn', 'Trade as announced: confirmed');
+await page.waitForFunction(() => document.querySelector('#trade-btn').disabled && document.querySelector('#window-step').textContent.includes('fully filled'));
 await warpTo(closesAt + 5n);
 await open();
 const guestUsd = () => client.readContract({ address: cfg.usd,
