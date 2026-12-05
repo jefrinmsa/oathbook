@@ -11,7 +11,7 @@
 //           bond it and trade it in the window. Treasury sometimes trades from its consented wallet (ENSIP-28).
 // The tick is stateless: it rebuilds everything from chain logs and the plan calldata.
 import { readFileSync } from 'node:fs';
-import { decodeFunctionData, formatEther, getAddress, maxUint256, parseEventLogs } from 'viem';
+import { decodeFunctionData, encodeAbiParameters, formatEther, getAddress, keccak256, maxUint256, parseEventLogs, toFunctionSelector } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { connect, sendTx, signer } from '../v3-common.mjs';
 import { draftPlan } from '../agents/planner.mjs';
@@ -57,11 +57,24 @@ const settled = new Set(settledLogs.map(log => log.args.id));
 const opened = new Set(); const closed = new Set();
 for (const log of parseEventLogs({ abi: abis.hook, logs: checkpointLogs })) (log.args.closing ? closed : opened).add(log.args.id);
 const plans = [];
+const commitAbi = abis.book.find(item => item.name === 'commit');
+const selector = toFunctionSelector(commitAbi).slice(2);
 for (const log of committedLogs) {
   const tx = await client.getTransaction({ hash: log.transactionHash });
-  const call = (() => { try { return decodeFunctionData({ abi: abis.book, data: tx.input }); } catch { return null; } })();
-  if (call?.functionName !== 'commit') { note('keeper', `commitment ${log.args.id} was not a direct commit; skipped`); continue; }
-  plans.push({ id: log.args.id, plan: call.args[0], settled: settled.has(log.args.id) });
+  // Smart wallets can embed multiple calls. Bind the recovered arguments to
+  // the book's emitted ID before letting any bot act on them.
+  let recovered;
+  for (let offset = tx.input.indexOf(selector, 2); offset >= 0; offset = tx.input.indexOf(selector, offset + 1)) {
+    if (offset % 2) continue;
+    try {
+      const { args: [plan] } = decodeFunctionData({ abi: [commitAbi], data: `0x${tx.input.slice(offset)}` });
+      const id = keccak256(encodeAbiParameters([{type:'uint256'}, {type:'address'}, ...commitAbi.inputs],
+        [BigInt(client.chain.id), d.book, plan]));
+      if (id === log.args.id) { recovered = plan; break; }
+    } catch { /* Unrelated bytes can also contain the selector. */ }
+  }
+  if (!recovered) { note('keeper', `Cannot recover plan for ${log.args.id}`); continue; }
+  plans.push({ id: log.args.id, plan: recovered, settled: settled.has(log.args.id) });
 }
 note('tick', `block ${head}, ${plans.length} commitments, ${plans.filter(p => !p.settled).length} open`);
 
@@ -206,7 +219,15 @@ async function runAgent(role) {
     `${Number(window) / 60} min window. ${draft.rationale}`, { planner: { role, ...result } });
   await send(role, fleet, 'publishPlan', [d.nodes[role], await read(book, 'publishedPlan', [plan])]);
   await approveOnce(role, d.usd, d.book);
-  await send(role, book, 'commit', [plan]);
+  for (let attempt = 1; ; attempt++) {
+    try { await send(role, book, 'commit', [plan]); break; }
+    catch (error) {
+      // A load-balanced RPC can simulate against a head behind the ENS receipt.
+      // Retry only the named pre-broadcast simulation failure.
+      if (attempt >= 4 || error.message !== 'commit would revert: NotAnnounced') throw error;
+      await new Promise(resolve => setTimeout(resolve, 6000));
+    }
+  }
   plans.push({ id: await read(book, 'planId', [plan]), plan, settled: false }); // the LP can react this tick
 }
 if (enabled('agents')) for (const role of AGENT_ROLES) await attempt(role, 'agent', () => runAgent(role));

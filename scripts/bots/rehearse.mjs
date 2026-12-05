@@ -3,6 +3,7 @@
 // Chainlink does not advance on a fork, so a mock aggregator (seeded with the real Sepolia ETH/USD answer)
 // stands in and gets a new round whenever the rehearsal moves time forward.
 import { execFileSync } from 'node:child_process';
+import assert from 'node:assert/strict';
 import { readFileSync, rmSync } from 'node:fs';
 import { createPublicClient, createWalletClient, encodeDeployData, http, parseAbi } from 'viem';
 import { sepolia } from 'viem/chains';
@@ -55,14 +56,25 @@ await warp(900); await round();
 tick('markouts, ENS sync and roll-up');
 
 const d = JSON.parse(readFileSync('deployments/fork-live.json'));
+const abi = JSON.parse(readFileSync('deployments/abi-fork-live.json'));
+const settled = await client.getLogs({ address: d.book, fromBlock: BigInt(d.deployBlock),
+  event: abi.book.find(item => item.name === 'Settled') });
 const text = (name, key) => client.getEnsText({ name, key, universalResolverAddress: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe' });
 for (const role of ['treasury', 'payroll', 'dca']) {
   const name = `${role}.oathbook-agents.eth`;
-  console.log(name, await Promise.all(['oath.status', 'oath.tier', 'oath.score', 'oath.markout'].map(key => text(name, key))));
+  const results = settled.filter(log => log.args.trader.toLowerCase() === d[`${role}Wallet`].toLowerCase());
+  assert.equal(results.length, 1, `${role} must have exactly one settlement`);
+  assert.equal(Number(results[0].args.outcome), 1, `${role} must keep its trade`);
+  const records = await Promise.all(['oath.status', 'oath.tier', 'oath.score', 'oath.markout'].map(key => text(name, key)));
+  assert.equal(records[2], '1', `${role} score must reach ENS`);
+  console.log(name, records);
 }
 console.log('oathbook-agents.eth oath.fleet', await text('oathbook-agents.eth', 'oath.fleet'));
 const prepared = await client.getLogs({ address: d.lp, fromBlock: BigInt(d.deployBlock),
   event: parseAbi(['event Prepared(bytes32 indexed commitment,int24 lower,int24 upper,uint128 liquidity)'])[0] });
 console.log(`Reactive LP prepared for ${prepared.length} announced plan(s) on pool A.`);
-if (prepared.length === 0) throw Error('The reactive LP did not react.');
+for (const role of ['treasury', 'payroll']) {
+  const settlement = settled.find(log => log.args.trader.toLowerCase() === d[`${role}Wallet`].toLowerCase());
+  assert.ok(prepared.some(log => log.args.commitment === settlement.args.id), `LP missed the ${role} commitment`);
+}
 console.log(`Rehearsal complete against ${d.book}.`);
