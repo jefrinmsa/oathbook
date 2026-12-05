@@ -57,15 +57,12 @@ contract OathFleet {
     uint256 public activeCount;
     mapping(bytes32 => mapping(address => uint64)) public consentExpiry;
     mapping(bytes32 => address[]) private accounts;
-    /// @notice Optional key that may only spawn subnames for new wallets (the public judge sandbox).
-    address public spawner;
 
     event Spawned(bytes32 indexed node, string label, address indexed wallet, bool locked);
     event Pruned(bytes32 indexed node, string label, uint256 breaks);
     event PlanPublished(bytes32 indexed node, address indexed wallet);
     event AccountAdded(bytes32 indexed node, address indexed account, uint64 expiresAt);
     event PaymentPreferenceSet(bytes32 indexed node);
-    event SpawnerConfigured(address indexed spawner);
 
     constructor(IFleetResolver ensResolver, OathBook oathBook, IFleetScore oathScore, bytes memory parent, bytes32 node) {
         if (address(ensResolver).code.length == 0 || address(oathBook).code.length == 0 || parent.length == 0) {
@@ -81,24 +78,30 @@ contract OathFleet {
 
     // ---------------------------------------------------------------- fleet
 
-    function configureSpawner(address account) external {
-        if (msg.sender != owner) revert Unauthorized();
-        spawner = account;
-        emit SpawnerConfigured(account);
-    }
-
     /// @notice Creates `<label>.<parent>` for `wallet`, writes its agent records and links it in the book.
     function spawn(string calldata label, address wallet, string calldata context, string calldata mcpEndpoint)
         external
+        returns (bytes32)
+    {
+        if (msg.sender != owner) revert Unauthorized();
+        OathFleetLogic.checkLabel(label);
+        return _spawn(label, wallet, context, mcpEndpoint);
+    }
+
+    /// @notice Self-service entry (the public sandbox): any wallet without a name may take `guest-<label>` for
+    ///         itself. It then lives under exactly the same rules as the team's agents, pruning included.
+    function join(string calldata label) external returns (bytes32) {
+        if (bytes(label).length < 7 || bytes6(bytes(label)[:6]) != "guest-") revert InvalidLabel();
+        OathFleetLogic.checkLabel(label);
+        (bytes32 linked,) = book.traderName(msg.sender);
+        if (linked != parentNode) revert WalletTaken();
+        return _spawn(label, msg.sender, "# Guest agent\nA visitor trading through the Oathbook sandbox, under the same rules as every agent.", "");
+    }
+
+    function _spawn(string memory label, address wallet, string memory context, string memory mcpEndpoint)
+        private
         returns (bytes32 node)
     {
-        if (msg.sender != owner) {
-            if (msg.sender != spawner) revert Unauthorized();
-            // The spawner cannot relink a wallet that already trades under a name.
-            (bytes32 linked,) = book.traderName(wallet);
-            if (linked != parentNode) revert WalletTaken();
-        }
-        OathFleetLogic.checkLabel(label);
         node = keccak256(abi.encodePacked(parentNode, keccak256(bytes(label))));
         if (agents[node].wallet != address(0)) revert LabelTaken();
         bytes memory dnsName = bytes.concat(bytes1(uint8(bytes(label).length)), bytes(label), parentDns);

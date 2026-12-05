@@ -324,26 +324,30 @@ contract FleetTest is Test {
         fleet.spawn("payroll", payroll, "", "");
     }
 
-    /// The sandbox spawner may only create names for wallets that have none.
-    function testSpawnerOnlyNamesNewWallets() public {
-        address sandbox = makeAddr("sandbox");
+    /// Any wallet without a name may join as guest-*; it cannot take other labels or a second name.
+    function testWalletsJoinAsGuests() public {
         _spawn("treasury", treasury);
-        vm.prank(sandbox);
-        vm.expectRevert(OathFleet.Unauthorized.selector);
-        fleet.spawn("judge-1", stranger, "", "");
-        vm.prank(stranger);
-        vm.expectRevert(OathFleet.Unauthorized.selector);
-        fleet.configureSpawner(stranger);
-        fleet.configureSpawner(sandbox);
-        vm.startPrank(sandbox);
+        vm.prank(treasury);
         vm.expectRevert(OathFleet.WalletTaken.selector);
-        fleet.spawn("judge-0", treasury, "", "");
-        bytes32 node = fleet.spawn("judge-1", stranger, "# judge", "");
+        fleet.join("guest-treasury");
+        vm.startPrank(stranger);
+        vm.expectRevert(OathFleet.InvalidLabel.selector);
+        fleet.join("treasury2");
+        vm.expectRevert(OathFleet.InvalidLabel.selector);
+        fleet.join("guest-");
+        vm.expectRevert(OathFleet.InvalidLabel.selector);
+        fleet.join("guest-Bad");
+        bytes32 node = fleet.join("guest-1");
         vm.expectRevert(OathFleet.WalletTaken.selector);
-        fleet.spawn("judge-2", stranger, "", "");
+        fleet.join("guest-2");
         vm.stopPrank();
         (bytes32 linked,) = book.traderName(stranger);
         assertEq(linked, node);
+        assertEq(resolver.addrs(keccak256(_dns("guest-1"))), stranger);
+        assertEq(resolver.text(_dns("guest-1"), "oath.status"), "active");
+        vm.prank(market);
+        vm.expectRevert(OathFleet.LabelTaken.selector);
+        fleet.join("guest-1");
     }
 
     /// The resolver has no per-name scoping, so the fleet enforces it: only a subname's agent writes its plan.
