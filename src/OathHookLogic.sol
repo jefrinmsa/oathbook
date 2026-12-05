@@ -13,7 +13,7 @@ import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {OathBook, IPlanRecords} from "./OathBook.sol";
-import {ScriptedReferenceFeed} from "./ScriptedReferenceFeed.sol";
+import {IReferenceFeed} from "./IReferenceFeed.sol";
 
 interface IConsentRegistry {
     function isConsented(bytes32 node, address account) external view returns (bool);
@@ -69,7 +69,7 @@ library OathHookLogic {
     ) external returns (bool) {
         uint256 remaining = book.openFlow(poolId, params.zeroForOne);
         if (remaining == 0) return false;
-        ScriptedReferenceFeed feed = book.referenceFeed();
+        IReferenceFeed feed = book.referenceFeed();
         if (address(feed) == address(0)) return false;
         (uint128 refRate, uint64 observedAt) = feed.latest(poolId, true);
         (,,,, uint64 maxAge) = book.rules();

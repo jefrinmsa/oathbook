@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {ScriptedReferenceFeed} from "./ScriptedReferenceFeed.sol";
+import {IReferenceFeed} from "./IReferenceFeed.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
@@ -112,7 +112,7 @@ contract OathBook {
     mapping(bytes32 => Outcome) public outcomes;
     mapping(address => History) public history;
     mapping(address => TraderName) private traderNames;
-    ScriptedReferenceFeed public referenceFeed;
+    IReferenceFeed public referenceFeed;
     /// @notice Keeper allowed to release LP payouts when the hook cannot donate them (disclosed fallback).
     address public forfeitureRecipient;
     uint64 internal referenceGracePeriod;
@@ -183,7 +183,7 @@ contract OathBook {
         hook = newHook;
     }
 
-    function configureSettlement(ScriptedReferenceFeed feed, address recipient, uint64 gracePeriod) external {
+    function configureSettlement(IReferenceFeed feed, address recipient, uint64 gracePeriod) external {
         if (msg.sender != owner || address(referenceFeed) != address(0) || hasCommitment) revert Unauthorized();
         if (address(feed).code.length == 0 || recipient == address(0) || recipient == address(this) || gracePeriod == 0)
         {

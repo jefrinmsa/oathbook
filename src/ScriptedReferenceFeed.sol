@@ -4,7 +4,9 @@ pragma solidity ^0.8.26;
 /// @notice Team-operated test feed. Quotes are immutable once published.
 /// @dev Stands in for an outside price source (production would use Chainlink). Each quote is keyed by the
 ///      time it describes, so settlement and markouts read a fixed key that no caller can choose.
-contract ScriptedReferenceFeed {
+import {IReferenceFeed} from "./IReferenceFeed.sol";
+
+contract ScriptedReferenceFeed is IReferenceFeed {
     struct Quote {
         uint128 outputPerInput;
         uint64 publishedAt;

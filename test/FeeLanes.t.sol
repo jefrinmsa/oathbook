@@ -51,8 +51,10 @@ contract FeeLanesTest is OathbookCase {
 
     /// Invariant 15: with a stale reference, no swap pays the front-run fee.
     function testStaleReferenceSwitchesTheFrontRunLaneOff() public {
+        // A three-hour window, so the reference (max age 2 hours) goes stale while it is open.
+        plan.closesAt = plan.opensAt + 3 hours;
         _commit();
-        vm.warp(plan.opensAt + 1);
+        vm.warp(vm.getBlockTimestamp() + 2 hours + 1);
         assertEq(_publicSwap(copycat, true, 9 ether), 3000);
     }
 

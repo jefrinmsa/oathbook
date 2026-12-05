@@ -4,7 +4,7 @@ pragma solidity ^0.8.26;
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 import {OathBook, IOathScore} from "./OathBook.sol";
-import {ScriptedReferenceFeed} from "./ScriptedReferenceFeed.sol";
+import {IReferenceFeed} from "./IReferenceFeed.sol";
 
 /// @notice Pool liquidity reader (the hook): lowest of the last per-block readings, in bond-token units.
 interface ILiquidityReader {
@@ -150,7 +150,7 @@ contract OathScore is IOathScore {
                 zeroForOne: plan.zeroForOne,
                 done: false,
                 observeAt: plan.closesAt + params.markoutDelay,
-                vwapRate: Math.mulDiv(filledOutput, ScriptedReferenceFeed(address(book.referenceFeed())).SCALE(), filledInput),
+                vwapRate: Math.mulDiv(filledOutput, IReferenceFeed(address(book.referenceFeed())).SCALE(), filledInput),
                 value: SafeCast.toUint128(keptValue),
                 node: node
             });
@@ -176,7 +176,7 @@ contract OathScore is IOathScore {
     function recordMarkout(bytes32 id) external returns (int256 markoutBps) {
         PendingMarkout storage pending = pendingMarkouts[id];
         if (pending.trader == address(0) || pending.done) revert NoMarkout();
-        ScriptedReferenceFeed feed = book.referenceFeed();
+        IReferenceFeed feed = book.referenceFeed();
         (uint128 rate, uint64 publishedAt) = feed.quotes(pending.poolId, pending.zeroForOne, pending.observeAt);
         uint256 deadline = uint256(pending.observeAt) + params.markoutGrace;
         bytes32 node = pending.node;

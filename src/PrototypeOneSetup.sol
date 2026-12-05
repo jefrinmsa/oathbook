@@ -9,7 +9,7 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {ModifyLiquidityParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {PoolModifyLiquidityTest} from "@uniswap/v4-core/src/test/PoolModifyLiquidityTest.sol";
 import {OathBook, IPlanResolver, IOathScore} from "./OathBook.sol";
-import {ScriptedReferenceFeed} from "./ScriptedReferenceFeed.sol";
+import {IReferenceFeed} from "./IReferenceFeed.sol";
 import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {OathHookFactory} from "./OathHookFactory.sol";
 import {OathRouter} from "./OathRouter.sol";
@@ -56,7 +56,7 @@ contract PrototypeOneSetup {
     }
 
     /// @notice Connects the reference feed, LP-payout keeper and (optionally) the score contract.
-    function configure(ScriptedReferenceFeed feed, address keeper, uint64 grace, IOathScore score) external {
+    function configure(IReferenceFeed feed, address keeper, uint64 grace, IOathScore score) external {
         if (msg.sender != deployer) revert Unauthorized();
         book.configureSettlement(feed, keeper, grace);
         if (address(score) != address(0)) book.configureScore(score);

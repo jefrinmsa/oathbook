@@ -3,7 +3,7 @@ pragma solidity ^0.8.26;
 
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {OathBook, IPlanResolver, IPlanRecords} from "./OathBook.sol";
-import {ScriptedReferenceFeed} from "./ScriptedReferenceFeed.sol";
+import {IReferenceFeed} from "./IReferenceFeed.sol";
 
 /// @notice Linked library holding OathBook's larger checks, so the book stays under Sepolia's
 ///         per-transaction deployment gas cap. Errors share their selectors with OathBook's.
@@ -22,7 +22,7 @@ library OathBookLogic {
     uint16 internal constant CHECK_IN_FEE_BPS = 2;
     uint16 internal constant BOND_BPS = 200;
     uint16 internal constant MIN_FILL_BPS = 8000;
-    uint64 internal constant REFERENCE_MAX_AGE = 1 hours;
+    uint64 internal constant REFERENCE_MAX_AGE = 2 hours; // Chainlink ETH/USD on Sepolia has a 1-hour heartbeat
 
     uint8 internal constant ANNOUNCED = 0;
     uint8 internal constant NOT_NAME_OWNER = 1;
@@ -102,7 +102,7 @@ library OathBookLogic {
         OathBook.Plan calldata plan,
         bytes32 node,
         bytes memory dnsName,
-        ScriptedReferenceFeed feed,
+        IReferenceFeed feed,
         bool inputIsBond,
         uint128 minimumBond,
         bool enforce
@@ -131,7 +131,7 @@ library OathBookLogic {
     ///         needs both the outside reference at window close and the time-weighted pool rate to be
     ///         past the limit; missing reference data refunds without credit.
     function outcome(
-        ScriptedReferenceFeed feed,
+        IReferenceFeed feed,
         OathBook.Plan calldata plan,
         uint64 gracePeriod,
         uint128 filledInput,

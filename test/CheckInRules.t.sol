@@ -56,7 +56,7 @@ contract CheckInRulesTest is OathbookCase {
     }
 
     function testStaleReferenceBlocksCheckIn() public {
-        vm.warp(vm.getBlockTimestamp() + 1 hours + 1);
+        vm.warp(vm.getBlockTimestamp() + 2 hours + 1);
         OathBook.Plan memory p = _newPlan(10 ether, 9 ether, 11);
         vm.startPrank(trader);
         _setText("oath.plan", book.publishedPlan(p));
