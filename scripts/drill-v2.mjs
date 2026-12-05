@@ -78,8 +78,10 @@ if (lpW && getAddress(lpW.account.address) !== lpOwner) throw Error('OATHBOOK_LP
 const copycat = copycatW.account.address;
 console.log(`Mode: ${mode}. Owner ${owner}, agent ${agent}, market ${copycat}${lpW ? `, LP ${lpOwner}` : ''}.`);
 
-const artifact = async (contract, file = contract) =>
-  JSON.parse(await readFile(new URL(`../out/${file}.sol/${contract}.json`, import.meta.url)));
+// The v2 contracts are pinned (deployments/artifacts-v2, built from src at 6c7ed40, matching the Sepolia
+// bytecode), so later source changes in out/ cannot break this drill. Uniswap test routers come from out/.
+const artifact = async (contract, file = contract) => JSON.parse(await readFile(new URL(`../deployments/artifacts-v2/${contract}.json`,
+  import.meta.url)).catch(() => readFile(new URL(`../out/${file}.sol/${contract}.json`, import.meta.url))));
 const [bookA, hookA, scoreA, feedA, routerA, factoryA, tokenA, lpA, swapA, liquidityA] = await Promise.all([
   artifact('OathBook'), artifact('OathHook'), artifact('OathScore'), artifact('ScriptedReferenceFeed'),
   artifact('OathRouter'), artifact('OathHookFactory'), artifact('PrototypeToken', 'PrototypeOneSetup'),
@@ -386,9 +388,9 @@ const tiers = [];
 const recordTier = async label => tiers.push({ after: label, tier: Number(await read(score, 'tier', [agent])),
   rollingMarkoutBps: Number(await read(score, 'rollingMarkout', [agent])) });
 
-// 1. Honest agent: three kept trades at T0 (normal fee), with the LP reacting to the first.
+// 1. Honest agent: three kept trades (T0 on a fresh deployment), with the LP reacting to the first.
 for (let i = 1; i <= 3; i++) {
-  await keptTrade(`Honest trade ${i} (T0)`, 2n * E, { lpReact: i === 1 });
+  await keptTrade(`Honest trade ${i} (T${await read(score, 'tier', [agent])})`, 2n * E, { lpReact: i === 1 });
   await recordTier(`Honest trade ${i}`);
 }
 ensSnapshots.push({ after: 'Three kept trades', records: await syncEns('ENS score sync') });
@@ -403,7 +405,7 @@ ensSnapshots.push({ after: 'Three kept trades', records: await syncEns('ENS scor
 }
 
 // 3. T1 honest trade, with a split copycat, a same-direction arbitrageur and a promise-breaking slice in its window.
-await keptTrade('Honest trade 4 (T1) and market', 4n * E, {
+await keptTrade(`Honest trade 4 (T${await read(score, 'tier', [agent])}) and market`, 4n * E, {
   inWindow: async plan => {
     const scenario = 'Cheater 4: split copycat';
     const slice = { zeroForOne: planDir, amountSpecified: -(6n * E / 10n), sqrtPriceLimitX96: planDir ? MIN_SQRT : MAX_SQRT };
