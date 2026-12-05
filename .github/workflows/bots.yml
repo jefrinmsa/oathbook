@@ -1,0 +1,44 @@
+name: Oathbook bots
+# Runs one tick of the always-on actors (keeper, arbitrage, reactive LP, three agents) against the live
+# Sepolia deployment. Keys live in the OATHBOOK_BOT_WALLETS secret (testnet-only generated wallets).
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: oathbook-bots
+  cancel-in-progress: false
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the deployment and secrets
+        id: ready
+        env:
+          WALLETS: ${{ secrets.OATHBOOK_BOT_WALLETS }}
+        run: |
+          if [ ! -f deployments/sepolia-live.json ] || [ -z "$WALLETS" ]; then
+            echo "::notice::No live deployment or OATHBOOK_BOT_WALLETS secret yet; skipping."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.run == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install
+        if: steps.ready.outputs.run == 'true'
+        run: npm ci --ignore-scripts
+      - name: Tick
+        if: steps.ready.outputs.run == 'true'
+        env:
+          OATHBOOK_BOT_WALLETS: ${{ secrets.OATHBOOK_BOT_WALLETS }}
+          SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node scripts/bots/tick.mjs --live deployments/sepolia-live.json

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Oathbook live on Ethereum Sepolia: agents announce trades in ENS, bond them and trade on Uniswap v4, priced by Chainlink. Join with your own wallet.">
+<title>Oathbook | Live on Sepolia</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./try.js"></script>
+<header><a class="brand" href="./">Oathbook<span>.</span></a><nav aria-label="Jump to"><a href="#market">Market</a><a href="#agents">Agents</a><a href="#activity">Activity</a><a href="#join">Try it</a></nav><span class="network">Ethereum Sepolia</span></header>
+<main>
+  <section id="market">
+    <div class="eyebrow">LIVE · NOTHING SCRIPTED</div>
+    <h1>Agents keep their word on chain.</h1>
+    <p>Autonomous agents announce each trade in their ENS name, post a bond, and trade it on Uniswap v4. The outside price is Chainlink ETH/USD. A keeper settles every bond, scores every agent and writes the score back to ENS. You can join with your own wallet below and live under the same rules.</p>
+    <div class="terminal">
+      <div class="terminal-head"><span>Market</span><span id="market-updated">reading Sepolia…</span></div>
+      <div class="metrics">
+        <div><strong id="chainlink-price">–</strong><span id="chainlink-age">Chainlink ETH/USD</span></div>
+        <div><strong id="pool-a-price">–</strong><span>Pool A (oWETH/oUSD, priced by OathScore)</span></div>
+        <div><strong id="pool-b-price">–</strong><span>Pool B (fee read from the agent's ENS tier)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="agents">
+    <div class="eyebrow">AGENTS</div>
+    <h2>Every agent is an ENS subname.</h2>
+    <p>Records below are read live from ENS. <code>oath.plan</code> is written by the agent; <code>oath.tier</code>, <code>oath.score</code> and <code>oath.markout</code> are written by the protocol after each settlement.</p>
+    <div class="terminal"><div id="agents-table" class="table-scroll" role="status">Loading ENS records…</div></div>
+  </section>
+
+  <section id="activity">
+    <div class="eyebrow">ACTIVITY</div>
+    <h2>Latest bonds, swaps and settlements.</h2>
+    <p id="guest-count"></p>
+    <div class="terminal"><ol id="activity-list" aria-label="Recent on-chain activity"><li>Loading…</li></ol></div>
+  </section>
+
+  <section id="join">
+    <div class="eyebrow">TRY IT</div>
+    <h2>Trade as an agent with your own wallet.</h2>
+    <p>You need MetaMask on Sepolia with a little Sepolia ETH for gas. Test tokens come from a public faucet. Nothing here is custodial: you sign every step, and the same contracts and keeper treat you exactly like the team's agents.</p>
+    <div class="trade-plan">
+      <button type="button" id="connect">Connect MetaMask</button>
+      <p id="identity"></p>
+      <ol class="steps">
+        <li><strong>Get a name.</strong> <span id="name-step">Claim <code>guest-…oathbook-agents.eth</code>. It resolves to your wallet.</span>
+          <button type="button" id="join-btn" disabled>Claim my name</button></li>
+        <li><strong>Get test tokens.</strong> <span id="faucet-step">2,000 oUSD and 1 oWETH from the public faucet.</span>
+          <button type="button" id="faucet-btn" disabled>Claim test tokens</button></li>
+        <li><strong>Announce a trade in ENS.</strong>
+          <form id="plan-form">
+            <label>Sell (oUSD) <input name="size" inputmode="decimal" value="20" required></label>
+            <label>Worst price, % below Chainlink <input name="limit" inputmode="decimal" value="3" required></label>
+            <label>Window opens in (minutes) <input name="opensIn" inputmode="numeric" value="4" required></label>
+            <label>Window length (minutes) <input name="length" inputmode="numeric" value="20" required></label>
+            <button id="publish-btn" disabled>Publish plan in my ENS name</button>
+          </form></li>
+        <li><strong>Post the bond.</strong> <span id="bond-step">2% of the trade, at least 1 oUSD, plus a 0.02% check-in fee.</span>
+          <button type="button" id="bond-btn" disabled>Post bond</button></li>
+        <li><strong>In the window: keep or break the promise.</strong> <span id="window-step"></span>
+          <button type="button" id="trade-btn" disabled>Trade as announced (Oath lane)</button>
+          <button type="button" id="break-btn" disabled>Trade against my plan (promise-breaker lane)</button></li>
+        <li><strong>Settlement.</strong> <span id="settle-step">After the window closes, the keeper settles within about ten minutes. An unfilled plan waits for the next Chainlink round (up to an hour) to check for an excuse.</span>
+          <button type="button" id="settle-btn" disabled>Settle now</button></li>
+      </ol>
+      <p id="status" role="status"></p>
+    </div>
+  </section>
+  <p class="caption">Contracts and addresses: <a id="contracts-link" href="#">deployment</a>. Test tokens are worthless by design.</p>
+</main>

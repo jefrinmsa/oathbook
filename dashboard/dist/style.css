@@ -61,3 +61,5 @@ summary{cursor:pointer;padding:.75rem 0}
 #drill-body code{font-size:12px;color:var(--muted)}
 @media(max-width:560px){#drill-body .metrics{grid-template-columns:1fr}#drill-body li{grid-template-columns:1fr}}
 #drill-body .table-scroll{overflow-x:auto;max-width:100%}
+.steps{display:grid;gap:1rem;padding-left:1.2rem}.steps li>span{display:block;color:var(--muted);margin:.25rem 0 .5rem}.steps button{margin:.25rem .5rem .25rem 0}.steps button:disabled{opacity:.45;cursor:not-allowed}#plan-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.6rem;margin:.5rem 0}#plan-form label{display:grid;gap:.25rem;font-size:13px;color:var(--muted)}#plan-form input{background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:6px 8px;font:inherit}#plan-form button{align-self:end}#activity-list{display:grid;gap:.45rem;font-size:14px;padding-left:1.2rem}#identity{overflow-wrap:anywhere;color:var(--muted);font-size:13px}
+.steps li,#activity-list li{display:block}.steps li>strong{display:block}@media(max-width:640px){#market .metrics{grid-template-columns:1fr}}

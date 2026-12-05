@@ -4,8 +4,8 @@ import { getAddress, parseAbi } from 'viem';
 
 /** Chainlink ETH/USD on Ethereum Sepolia. */
 export const AGGREGATOR = '0x694AA1769357215DE4FAC081bf1f309aDC325306';
-/** One generated wallet per actor. The sandbox wallet may only spawn subnames for new wallets. */
-export const BOT_ROLES = ['treasury', 'payroll', 'dca', 'consent', 'keeper', 'arb', 'lp', 'sandbox'];
+/** One generated wallet per actor. */
+export const BOT_ROLES = ['treasury', 'payroll', 'dca', 'consent', 'keeper', 'arb', 'lp'];
 export const AGENT_ROLES = ['treasury', 'payroll', 'dca'];
 
 export const PLAN = '(address trader,bytes32 poolId,bool zeroForOne,uint128 input,uint128 minOutput,uint64 opensAt,uint64 closesAt,uint256 nonce)';

@@ -89,8 +89,9 @@ if (enabled('keeper')) {
     const ok = await attempt('keeper', `settle ${id.slice(0, 10)}`, () => send('keeper', book, 'settle', [plan]));
     if (ok) { entry.settled = true; touched.add(plan.trader); }
   }
-  for (const { id, settled: done } of plans) {
-    if (!done) continue;
+  // Markouts are due within the markout delay plus the grace after the window closes: look back six hours.
+  for (const { id, plan, settled: done } of plans) {
+    if (!done || plan.closesAt + 6n * 3600n < now) continue;
     const pending = await read(score, 'pendingMarkouts', [id]);
     const [trader, poolId, , finished, observeAt] = pending;
     if (trader === '0x0000000000000000000000000000000000000000' || finished || now < observeAt) continue;
@@ -133,15 +134,6 @@ if (enabled('arb')) {
         { takeClaims: false, settleUsingBurn: false }, '0x']);
       note('arb', `moved pool ${poolId.slice(0, 10)} from ${driftBps} bps toward Chainlink`);
     });
-  }
-}
-
-// ---------------------------------------------------------------- reactive LP
-if (enabled('lp')) {
-  for (const { id, plan, settled: done } of plans) {
-    if (done || plan.poolId !== d.poolA || now >= plan.opensAt) continue;
-    if (await read(lp, 'prepared', [id])) continue;
-    await attempt('lp', `react ${id.slice(0, 10)}`, () => send('lp', lp, 'react', [plan, 100n * E]));
   }
 }
 
@@ -215,7 +207,18 @@ async function runAgent(role) {
   await send(role, fleet, 'publishPlan', [d.nodes[role], await read(book, 'publishedPlan', [plan])]);
   await approveOnce(role, d.usd, d.book);
   await send(role, book, 'commit', [plan]);
+  plans.push({ id: await read(book, 'planId', [plan]), plan, settled: false }); // the LP can react this tick
 }
 if (enabled('agents')) for (const role of AGENT_ROLES) await attempt(role, 'agent', () => runAgent(role));
+
+// ---------------------------------------------------------------- reactive LP
+if (enabled('lp')) {
+  for (const { id, plan, settled: done } of plans) {
+    if (done || plan.poolId !== d.poolA || now >= plan.opensAt) continue;
+    if (await read(lp, 'prepared', [id])) continue;
+    await attempt('lp', `react ${id.slice(0, 10)}`, () => send('lp', lp, 'react', [plan, 100n * E]));
+  }
+}
+
 
 console.log(JSON.stringify({ block: Number(head), time: Number(now), actions: report.filter(r => r.hash).length }));

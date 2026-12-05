@@ -4,9 +4,10 @@
 // Differences from deploy-v3 (the scripted drill deployment):
 // - the reference price R is Chainlink ETH/USD on Sepolia, read by ChainlinkReferenceFeed;
 // - fresh faucet tokens (oUSD, oWETH) anyone can claim, and pools that start at the Chainlink price;
-// - every actor has its own generated wallet (treasury, payroll, dca, consent, keeper, arb, lp, sandbox), kept in
+// - every actor has its own generated wallet (treasury, payroll, dca, consent, keeper, arb, lp), kept in
 //   bot-wallets.local.json (git-ignored, testnet only) and run by .github/workflows/bots.yml;
-// - the sandbox wallet may only spawn subnames for new wallets (OathFleet.configureSpawner).
+// - anyone can join as guest-*.oathbook-agents.eth (OathFleet.join) and claim faucet tokens: the sandbox page
+//   needs no server or key.
 // Progress is saved after every step; rerunning resumes.
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -136,7 +137,6 @@ await tx('configureSettlement', ownerW, bookC, 'configureSettlement', [feed, OWN
 await tx('configureScore', ownerW, bookC, 'configureScore', [score]);
 await tx('configureRegistrar', ownerW, bookC, 'configureRegistrar', [fleet]);
 await tx('configureFleet', ownerW, at(score, scoreA), 'configureFleet', [fleet]);
-await tx('configureSpawner', ownerW, at(fleet, fleetA), 'configureSpawner', [addressOf('sandbox')]);
 
 // ---------------------------------------------------------------- pools at the Chainlink price
 const [, answer] = await client.readContract({ address: aggregator, abi: aggregatorAbi, functionName: 'latestRoundData' });
@@ -232,6 +232,19 @@ await writeFile(mode === 'live' ? 'deployments/abi-live.json' : 'deployments/abi
   feed: abiOnly(feedA), router: abiOnly(routerA), swapRouter: abiOnly(swapA), lp: abiOnly(lpA), token: abiOnly(tokenA),
 })}
 `);
+
+// Public addresses for the dashboard's live page (dashboard/dist/try.html).
+const dashboardFile = mode === 'live' ? 'dashboard/dist/live.json' : process.env.OATHBOOK_WRITE_DASHBOARD;
+if (dashboardFile) {
+  const agents = Object.fromEntries(['treasury', 'payroll', 'dca'].map(role => [role, {
+    name: `${role}.${PARENT}`, node: state.nodes[role], dns: toHex(packetToBytes(`${role}.${PARENT}`)), wallet: addressOf(role) }]));
+  await writeFile(dashboardFile, `${JSON.stringify({
+    network: state.network, book, hook, score, sync, fleet, feed, router, usd, weth, aggregator, poolA: state.poolA,
+    poolB: state.poolB, keyA, keyB, wethIs0, parent: PARENT, parentNode: namehash(PARENT), parentDns, resolver: resolverAddress,
+    deployBlock: state.deployBlock, notice: 120, agents,
+  }, null, 2)}
+`);
+}
 
 state.complete = true;
 await save();

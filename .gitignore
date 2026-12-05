@@ -17,3 +17,5 @@ deployments/fork-*.json
 bot-wallets*.local.json
 deployments/fork-live.json
 deployments/abi-fork-live.json
+dashboard/dist/live-fork.json
+try-page.png

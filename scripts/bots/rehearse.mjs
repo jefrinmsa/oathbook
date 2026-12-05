@@ -61,4 +61,8 @@ for (const role of ['treasury', 'payroll', 'dca']) {
   console.log(name, await Promise.all(['oath.status', 'oath.tier', 'oath.score', 'oath.markout'].map(key => text(name, key))));
 }
 console.log('oathbook-agents.eth oath.fleet', await text('oathbook-agents.eth', 'oath.fleet'));
+const prepared = await client.getLogs({ address: d.lp, fromBlock: BigInt(d.deployBlock),
+  event: parseAbi(['event Prepared(bytes32 indexed commitment,int24 lower,int24 upper,uint128 liquidity)'])[0] });
+console.log(`Reactive LP prepared for ${prepared.length} announced plan(s) on pool A.`);
+if (prepared.length === 0) throw Error('The reactive LP did not react.');
 console.log(`Rehearsal complete against ${d.book}.`);

@@ -18,7 +18,12 @@
     "drill:live": "node --env-file=.env scripts/drill-v2.mjs --live deployments/sepolia-v2.json",
     "deploy:v3": "node --env-file=.env scripts/deploy-v3.mjs --live",
     "drill:v3": "node --env-file=.env scripts/drill-v3.mjs --live deployments/sepolia-v3.json",
-    "test:js": "node --test test/trade-window.test.mjs test/treasury-agent.test.mjs test/planner.test.mjs"
+    "test:js": "node --test test/trade-window.test.mjs test/treasury-agent.test.mjs test/planner.test.mjs",
+    "deploy:live": "node --env-file=.env scripts/deploy-live.mjs --live",
+    "bots:tick": "node --env-file=.env scripts/bots/tick.mjs --live deployments/sepolia-live.json",
+    "bots:secrets": "node --env-file=.env scripts/bots/set-secrets.mjs",
+    "rehearse:live": "node scripts/bots/rehearse.mjs",
+    "rehearse:page": "node scripts/bots/rehearse-page.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "1.17.0",
