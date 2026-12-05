@@ -30,6 +30,7 @@ function render(r) {
     ['Pre-window drift on an unhooked pool', '—', `${n(leakBps, 3)} bps`, 'Controlled'],
     ...(live ? [
       ['Live bonded plans', '—', `${live.plans.total}: ${live.plans.Kept} kept, ${live.plans.Forfeited} forfeited, ${live.plans['Neutral refund']} neutral, ${live.plans.Pending} pending`, 'Live Sepolia'],
+      ...(live.honestCost.sinceArbitrageFix?.n ? [['Live kept plans since the arbitrage fixes: cost vs Chainlink at fill', '—', `mean ${n(live.honestCost.sinceArbitrageFix.meanBps)} bps over ${live.honestCost.sinceArbitrageFix.n} (the T0 fee is 30 bps)`, 'Live Sepolia']] : []),
       ...(live.honestCost.n ? [['Live kept plans: cost vs Chainlink at each fill', '—', `mean ${n(live.honestCost.atFill.meanBps)} bps over ${live.honestCost.n} (high values: the pool had not yet followed a Chainlink move; see the full tables)`, 'Live Sepolia']] : []),
       ['Live bonded flow to LPs: fees + donations - markout cost', '—', `${n(live.lp.bondedNetUsd, 4)} oUSD`, 'Live Sepolia'],
     ] : []),

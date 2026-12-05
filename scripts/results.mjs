@@ -14,6 +14,7 @@ import { sepolia } from 'viem/chains';
 import { AGGREGATOR, aggregatorAbi, getLogsChunked } from './bots/common.mjs';
 
 const live = !process.argv.includes('--no-live');
+const ARBITRAGE_FIXED_AT = '2026-12-05T19:35:00.000Z';
 const LANES = ['Normal', 'Oath', 'Promise-breaker', 'Front-run'];
 const OUTCOMES = ['Pending', 'Kept', 'Excused', 'Forfeited', 'Neutral refund'];
 const round = (value, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
@@ -175,7 +176,10 @@ if (live) {
     honestCost: { n: costs.length,
       atFill: costs.length ? { meanBps: round(mean(costs.map(c => c.atFillBps))), minBps: Math.min(...costs.map(c => c.atFillBps)), maxBps: Math.max(...costs.map(c => c.atFillBps)) } : null,
       atCheckIn: costs.length ? { meanBps: round(mean(costs.map(c => c.atCheckInBps))), minBps: Math.min(...costs.map(c => c.atCheckInBps)), maxBps: Math.max(...costs.map(c => c.atCheckInBps)) } : null,
-      each: costs },
+      each: costs,
+      // Fills after both arbitrage fixes were live (every 2 minutes with restocking, from about 19:35 UTC on 5 December).
+      sinceArbitrageFix: (() => { const after = costs.filter(c => c.filledAt >= ARBITRAGE_FIXED_AT);
+        return { since: ARBITRAGE_FIXED_AT, n: after.length, meanBps: after.length ? round(mean(after.map(c => c.atFillBps))) : null }; })() },
     markout: { n: withMarkout.length, meanBps: withMarkout.length ? round(mean(withMarkout.map(p => p.markoutBps))) : null },
     lanes: [...laneStats.values()].map(s => ({ lane: s.lane, swaps: s.swaps, averageGas: Math.round(s.totalGas / s.swaps),
       feeBps: [...s.fees].sort((a, b) => a - b), feesUsd: round(s.feesUsd, 4) })),
@@ -237,7 +241,9 @@ md.push(rows(['Measure', 'Without Oathbook', 'With Oathbook', 'Source'], [
   ['Pre-window drift on an unhooked pool (leakBps)', '—', n(leakBps, 3), 'Controlled'],
   ...(liveResults ? [
     ...(liveResults.honestCost.n ? [
-      ['Kept plans: execution cost vs Chainlink at each fill (bps)', '—', `mean ${n(liveResults.honestCost.atFill.meanBps)} over ${liveResults.honestCost.n} plans (range ${n(liveResults.honestCost.atFill.minBps)} to ${n(liveResults.honestCost.atFill.maxBps)})`, 'Live'],
+      ...(liveResults.honestCost.sinceArbitrageFix.n ? [['Kept plans filled after the arbitrage fixes: cost vs Chainlink at fill (bps)', '—',
+        `mean ${n(liveResults.honestCost.sinceArbitrageFix.meanBps)} over ${liveResults.honestCost.sinceArbitrageFix.n} (the T0 fee is 30)`, 'Live']] : []),
+      ['Kept plans, all fills: execution cost vs Chainlink at each fill (bps)', '—', `mean ${n(liveResults.honestCost.atFill.meanBps)} over ${liveResults.honestCost.n} plans (range ${n(liveResults.honestCost.atFill.minBps)} to ${n(liveResults.honestCost.atFill.maxBps)})`, 'Live'],
       ['Kept plans: cost vs Chainlink at check-in, incl. market moves (bps)', '—', `mean ${n(liveResults.honestCost.atCheckIn.meanBps)} (range ${n(liveResults.honestCost.atCheckIn.minBps)} to ${n(liveResults.honestCost.atCheckIn.maxBps)})`, 'Live'],
     ] : []),
     ['Bonded flow: LP fees + donations - markout cost (oUSD)', '—', `${n(liveResults.lp.oathLaneFeesUsd, 4)} + ${n(liveResults.lp.donatedUsd, 4)} - (${n(liveResults.lp.bondedMarkoutCostUsd, 4)}) = ${n(liveResults.lp.bondedNetUsd, 4)}`, 'Live'],

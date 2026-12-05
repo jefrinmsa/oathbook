@@ -75,7 +75,7 @@ The keeper settled the kept plans about 3 minutes after the 18:40 UTC close. It 
 
 ### Unattended watch
 
-From 19:28 to 20:43 UTC on 5 December, [a read-only monitor](../scripts/bots/monitor.mjs) sampled Chainlink and both pools every minute while nobody touched the market ([evidence](../deployments/live-monitor.json)). At the start, both pools sat 1.1% and 1.8% above Chainlink, because the arbitrage bot had run out of oWETH. The restock fix went live at about 19:34, and both pools were at 0 bps by 19:35. Chainlink then updated twice, each time by about 1%: the pools were back within 40 bps after 1.6 minutes and 2 minutes. Over the watch, 87.8% of samples were within 40 bps. The agents announced and bonded 2 new plans on their own.
+From 19:28 to 20:43 UTC on 5 December, [a read-only monitor](../scripts/bots/monitor.mjs) sampled Chainlink and both pools every minute while nobody touched the market ([evidence](../deployments/live-monitor.json)). At the start, both pools sat 1.1% and 1.8% above Chainlink, because the arbitrage bot had run out of oWETH. The restock fix went live at about 19:34, and both pools were at 0 bps by 19:35. Chainlink then updated twice, each time by about 1%: the pools were back within 40 bps after 1.6 minutes and 2 minutes. Over the watch, 87.8% of samples were within 40 bps. The agents announced and bonded 2 new plans on their own. Dca bonded one at 19:30. It filled at 19:47 for 30.14 bps against Chainlink at the fill, which is the 30 bps T0 fee, and the keeper settled it Kept at 20:47.
 
 ## Run it
 

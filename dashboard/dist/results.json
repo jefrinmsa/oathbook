@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T20:45:19.301Z",
+  "generatedAt": "2026-12-05T20:49:51.754Z",
   "reproduce": "npm run results",
   "assumptions": [
     "Controlled runs value tokens at the scripted reference price (1 output per input) and charge 0.0000001 test tokens per gas unit.",
@@ -91,16 +91,16 @@
         "savingBps": 15,
         "controlledFlat": 85.77661538461538,
         "controlledWithLeak": 139.13690141969812,
-        "l1WithLeakUsd": 66396.02898040772,
-        "l2WithLeakUsd": 33.19801449020386
+        "l1WithLeakUsd": 65834.9442776609,
+        "l2WithLeakUsd": 32.917472138830455
       },
       {
         "tier": "T2",
         "savingBps": 25,
         "controlledFlat": 48.4824347826087,
         "controlledWithLeak": 61.900326294882206,
-        "l1WithLeakUsd": 29538.791051371183,
-        "l2WithLeakUsd": 14.769395525685592
+        "l1WithLeakUsd": 29289.171246526388,
+        "l2WithLeakUsd": 14.644585623263193
       }
     ]
   },
@@ -260,8 +260,8 @@
   },
   "live": {
     "asOf": {
-      "block": 12278095,
-      "time": "2026-12-05T20:45:00.000Z"
+      "block": 12278113,
+      "time": "2026-12-05T20:49:24.000Z"
     },
     "since": {
       "block": 12274600
@@ -271,22 +271,22 @@
     "plans": {
       "total": 12,
       "guests": 5,
-      "Pending": 2,
-      "Kept": 7,
+      "Pending": 1,
+      "Kept": 8,
       "Excused": 0,
       "Forfeited": 3,
       "Neutral refund": 0
     },
     "honestCost": {
-      "n": 7,
+      "n": 8,
       "atFill": {
-        "meanBps": 194.64,
+        "meanBps": 174.08,
         "minBps": 4.26,
         "maxBps": 320.93
       },
       "atCheckIn": {
-        "meanBps": 221.8,
-        "minBps": 4.26,
+        "meanBps": 183.67,
+        "minBps": -83.28,
         "maxBps": 533.2
       },
       "each": [
@@ -331,8 +331,19 @@
           "filledAt": "2026-12-05T18:31:36.000Z",
           "atFillBps": 147.92,
           "atCheckInBps": 30.13
+        },
+        {
+          "who": "dca",
+          "filledAt": "2026-12-05T19:47:48.000Z",
+          "atFillBps": 30.14,
+          "atCheckInBps": -83.28
         }
-      ]
+      ],
+      "sinceArbitrageFix": {
+        "since": "2026-12-05T19:35:00.000Z",
+        "n": 1,
+        "meanBps": 30.14
+      }
     },
     "markout": {
       "n": 7,
@@ -350,24 +361,24 @@
       },
       {
         "lane": "Oath",
-        "swaps": 9,
-        "averageGas": 562230,
+        "swaps": 10,
+        "averageGas": 558397,
         "feeBps": [
           30
         ],
-        "feesUsd": 0.3
+        "feesUsd": 0.315
       }
     ],
     "lp": {
-      "oathLaneFeesUsd": 0.3,
-      "allFeesUsd": 323.6295,
+      "oathLaneFeesUsd": 0.315,
+      "allFeesUsd": 323.6445,
       "donatedUsd": 3.028,
       "bondedMarkoutCostUsd": -2.499,
-      "bondedNetUsd": 5.827
+      "bondedNetUsd": 5.842
     },
     "gas": {
       "commit": 878357,
-      "settle": 1146002
+      "settle": 1128895
     }
   }
 }
