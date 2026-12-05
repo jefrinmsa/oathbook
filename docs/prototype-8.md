@@ -24,6 +24,8 @@ The cheater scenarios (tight-limit ghost, split copycat, pool pusher, informed a
 
 [`scripts/bots/tick.mjs`](../scripts/bots/tick.mjs) runs once every 10 minutes in [GitHub Actions](../.github/workflows/bots.yml). It is stateless: it rebuilds every commitment from chain logs and the `commit` calldata.
 
+GitHub never fired this repository's 10-minute cron in the first nine hours live. So each workflow run ticks every 10 minutes for about 5h40m and then dispatches the next run itself. The cron stays as a backup that restarts the chain if it stops. To pause the market, cancel the running workflow. A cancelled run does not start another.
+
 | Actor | Wallet | What it does |
 |---|---|---|
 | treasury, payroll, dca | Own subname and wallet | Draft a plan (Claude, or the labelled rule-based fallback), publish it in `oath.plan`, bond it, trade it in the window. Treasury rebalances in both directions and sends half of each trade from its ENSIP-28 consented wallet with a signed slice. DCA trades on the ENS-priced pool B |
@@ -68,5 +70,5 @@ Both need `anvil --fork-url <sepolia rpc> --port 8545 --chain-id 11155111` runni
 ## Limits
 
 - Test tokens are worthless by design. The Chainlink price is real, but nobody outside trades oWETH/oUSD, so the arbitrage bot's "profit" is against Chainlink, not another market.
-- GitHub's scheduler can delay runs, so agent windows are 60 to 120 minutes long and open 15 minutes after the announcement.
+- A tick can start up to a minute or two late (runner start-up between runs), so agent windows are 60 to 120 minutes long and open 15 minutes after the announcement.
 - The keeper rescans every commitment since deployment on each tick. That is fine for weeks, not years.

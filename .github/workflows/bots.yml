@@ -1,19 +1,29 @@
 name: Oathbook bots
-# Runs one tick of the always-on actors (keeper, arbitrage, reactive LP, three agents) against the live
-# Sepolia deployment. Keys live in the OATHBOOK_BOT_WALLETS secret (testnet-only generated wallets).
+# Runs the always-on actors (keeper, arbitrage, reactive LP, three agents) against the live Sepolia deployment.
+# Keys live in the OATHBOOK_BOT_WALLETS secret (testnet-only generated wallets).
+#
+# GitHub does not guarantee scheduled runs (this repo's 10-minute schedule never fired), so each run ticks every
+# 10 minutes for about 5h40m and then dispatches the next run itself. The schedule stays as a backup that restarts
+# the chain if it ever stops; the concurrency group keeps at most one run active and one queued.
+# To stop the market, cancel the running workflow: a cancelled run does not dispatch a successor.
 on:
   schedule:
     - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
+    inputs:
+      ticks:
+        description: Ticks in this run (10 minutes apart)
+        default: '34'
 permissions:
   contents: read
+  actions: write
 concurrency:
   group: oathbook-bots
   cancel-in-progress: false
 jobs:
   tick:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Check the deployment and secrets
@@ -35,10 +45,30 @@ jobs:
       - name: Install
         if: steps.ready.outputs.run == 'true'
         run: npm ci --ignore-scripts
-      - name: Tick
+      - name: Tick every 10 minutes
         if: steps.ready.outputs.run == 'true'
         env:
           OATHBOOK_BOT_WALLETS: ${{ secrets.OATHBOOK_BOT_WALLETS }}
           SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: node scripts/bots/tick.mjs --live deployments/sepolia-live.json
+          TICKS: ${{ github.event_name == 'workflow_dispatch' && inputs.ticks || '34' }}
+        run: |
+          failed=0
+          for i in $(seq 1 "$TICKS"); do
+            started=$(date +%s)
+            echo "::group::Tick $i of $TICKS ($(date -u +%H:%M) UTC)"
+            if ! timeout 9m node scripts/bots/tick.mjs --live deployments/sepolia-live.json; then
+              failed=$((failed + 1))
+              echo "::warning::Tick $i failed; the next tick retries from chain state."
+            fi
+            echo "::endgroup::"
+            wait=$(( 600 - ($(date +%s) - started) ))
+            if [ "$i" -lt "$TICKS" ] && [ "$wait" -gt 0 ]; then sleep "$wait"; fi
+          done
+          echo "$failed of $TICKS ticks failed."
+          [ "$failed" -lt "$TICKS" ]
+      - name: Start the next run
+        if: steps.ready.outputs.run == 'true' && (success() || failure())
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run bots.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
