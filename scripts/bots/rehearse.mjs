@@ -9,7 +9,8 @@ import { createPublicClient, createWalletClient, encodeDeployData, http, parseAb
 import { sepolia } from 'viem/chains';
 import { AGGREGATOR, aggregatorAbi } from './common.mjs';
 
-const rpc = 'http://127.0.0.1:8545';
+const rpc = process.env.OATHBOOK_DRILL_RPC || 'http://127.0.0.1:8545';
+if (!/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(rpc)) throw Error('The rehearsal only runs against a loopback Anvil fork.');
 const transport = http(rpc);
 const client = createPublicClient({ chain: sepolia, transport, pollingInterval: 200 });
 const OWNER = '0x571d2B2d3568B9D25c629c0C223a15fEC31b9756';
@@ -35,7 +36,7 @@ async function warp(seconds) {
   await client.request({ method: 'evm_increaseTime', params: [`0x${seconds.toString(16)}`] });
   await client.request({ method: 'evm_mine', params: [] });
 }
-const env = { ...process.env, OATHBOOK_AGGREGATOR: mock, OATHBOOK_PLANNER: process.env.OATHBOOK_PLANNER ?? 'rules' };
+const env = { ...process.env, OATHBOOK_DRILL_RPC: rpc, OATHBOOK_AGGREGATOR: mock, OATHBOOK_PLANNER: process.env.OATHBOOK_PLANNER ?? 'rules' };
 const node = (...args) => execFileSync(process.execPath, args, { env, stdio: 'inherit' });
 const tick = (label, ...roles) => { console.log(`\n==== tick: ${label}`); node('scripts/bots/tick.mjs', '--fork', 'deployments/fork-live.json', ...roles); };
 
