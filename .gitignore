@@ -24,3 +24,4 @@ try-page.png
 .env*
 guest-wallets*.local.json
 .cache/
+scene-wallets*.local.json

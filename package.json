@@ -26,7 +26,9 @@
     "rehearse:page": "node scripts/bots/rehearse-page.mjs",
     "results": "node scripts/results.mjs",
     "revoke:roles:rehearse": "node scripts/revoke-legacy-roles.mjs --fork",
-    "revoke:roles": "node --env-file=.env scripts/revoke-legacy-roles.mjs --live"
+    "revoke:roles": "node --env-file=.env scripts/revoke-legacy-roles.mjs --live",
+    "scenes:rehearse": "node scripts/bots/live-scenes.mjs --fork",
+    "scenes:live": "node scripts/bots/live-scenes.mjs --live"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "1.17.0",
