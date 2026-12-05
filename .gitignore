@@ -14,3 +14,6 @@ lp-p5.local.json
 # Generated testnet fleet wallets and fork deployments
 fleet-wallets*.local.json
 deployments/fork-*.json
+bot-wallets*.local.json
+deployments/fork-live.json
+deployments/abi-fork-live.json

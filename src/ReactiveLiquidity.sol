@@ -49,7 +49,9 @@ contract ReactiveLiquidity is IUnlockCallback {
 
     function seed(uint128 amount) external onlyOwner {
         if (liquidity != 0 || amount == 0) revert InvalidPosition();
-        _add(-600, 600, amount);
+        // Ten spacings either side of the current price (tick 0 in the 1:1 demo pools).
+        int24 center = _center();
+        _add(center - 600, center + 600, amount);
     }
 
     function react(OathBook.Plan calldata plan, uint128 amount) external onlyOwner {
@@ -60,16 +62,20 @@ contract ReactiveLiquidity is IUnlockCallback {
                 || plan.poolId != PoolId.unwrap(PoolIdLibrary.toId(poolKey))
                 || !book.matchesAnnouncement(plan)
         ) revert InvalidAnnouncement();
-        (, int24 tick,,) = StateLibrary.getSlot0(manager, PoolIdLibrary.toId(poolKey));
-        // Use floor division so negative ticks map to the correct range.
-        int24 center = tick / 60 * 60;
-        if (tick < 0 && tick % 60 != 0) center -= 60;
+        int24 center = _center();
         int24 nextLower = center - (plan.zeroForOne ? int24(120) : int24(60));
         int24 nextUpper = center + (plan.zeroForOne ? int24(60) : int24(120));
         prepared[id] = true;
         _close();
         _add(nextLower, nextUpper, amount);
         emit Prepared(id, nextLower, nextUpper, amount);
+    }
+
+    /// @dev Current tick rounded down to the spacing (floor division, so negative ticks map correctly).
+    function _center() private view returns (int24 center) {
+        (, int24 tick,,) = StateLibrary.getSlot0(manager, PoolIdLibrary.toId(poolKey));
+        center = tick / 60 * 60;
+        if (tick < 0 && tick % 60 != 0) center -= 60;
     }
 
     function close() external onlyOwner {
