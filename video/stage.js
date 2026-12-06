@@ -535,7 +535,7 @@ scene('demo', (g, s) => {
     { img: 'es-limit', url: 'sepolia.etherscan.io/tx/0x23a50ec6…53e7', a: [60, 420, 2300], b: [60, 560, 2000], f: [0.63, 0.72], hl: [[780, 915, 500, 72]], cap: 'Cheater 1: a limit only 1% from Chainlink is refused on chain (LimitTooClose).' },
     { img: 'es-copier', url: 'sepolia.etherscan.io/tx/0xeeec3a1c…068c', a: [60, 380, 2300], b: [60, 520, 2100], f: [0.72, 0.79], hl: [[440, 1098, 1700, 92]], cap: 'Cheater 2: a copier lands in the front-run lane. Fee 6000 = 0.60%.' },
     { img: 'es-breaker', url: 'sepolia.etherscan.io/tx/0x9d3be6fe…dd91', a: [60, 380, 2300], b: [60, 520, 2100], f: [0.79, 0.85], hl: [[440, 1098, 1700, 92]], cap: 'Cheater 3: trading against its own plan. Fee 10000 = 1.00%.' },
-    { img: 'es-forfeit', url: 'sepolia.etherscan.io/tx/0x690228ef…1e04', a: [60, 380, 2300], b: [60, 620, 2100], f: [0.85, 0.94], hl: [[440, 960, 1720, 90], [440, 1530, 1720, 130]], cap: 'Cheater 4: pool pushed, Chainlink unmoved. The keeper forfeits the bond (outcome 3) and queues it for LPs.' },
+    { img: 'es-forfeit', url: 'sepolia.etherscan.io/tx/0x690228ef…1e04', a: [60, 380, 2300], b: [60, 620, 2100], f: [0.85, 0.94], hl: [[440, 960, 1720, 90], [440, 1530, 1720, 130]], cap: 'Cheater 4: a pushed pool is no excuse. Bond forfeited (outcome 3), queued for LPs.' },
     { img: 'ev-benefits', url: 'oathbook-judge-demo.vercel.app/evidence.html#benefits', a: [0, 0, 1811], b: [300, 0, 1700], f: [0.94, 1.2], cap: 'Every number is labelled Live, Fork or Sim, with its source.' },
   ].map(sh => {
     let node = null;
