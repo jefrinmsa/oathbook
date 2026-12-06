@@ -1,5 +1,7 @@
 # AI usage
 
+- Submission documentation (Codex): updated the README, Uniswap feedback, and demo guide using the project's public Sepolia receipts and GitHub Actions logs. The team supplied the project direction and signed the wallet demonstrations.
+
 Codex reviewed the supplied Oathbook design archive, adapted its repository guidance, helped refine scope and milestones, and prepared this documentation. The imported design material retains its original attribution where known.
 
 Record the tool, affected files, contribution, and human review as work proceeds. Preserve prompts and planning artifacts relevant to the submission under the applicable event rules.

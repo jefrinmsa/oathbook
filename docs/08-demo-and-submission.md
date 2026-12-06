@@ -4,24 +4,22 @@ Part 8 of 9 in the Oathbook documentation. Start at the project's `README.md` if
 
 ## Demo script
 
-Open the [public Oathbook dashboard](https://oathbook-judge-demo.vercel.app/) in a clean browser. Use Next to hold each step on screen as you explain it.
+Open the [public dashboard](https://oathbook-judge-demo.vercel.app/try.html) and the [verified wallet run](reports/2026-12-06-hosted-ai-wallet-verification.md) before recording. Use a completed commitment to show the entire sequence without waiting through a live window.
 
-| Time | On screen | Narration |
+| Time | On screen | What to explain |
 |---|---|---|
-| 0:00–0:18 | Walkthrough landing view | A treasury bot knows it will trade later. Oathbook lets it announce the trade in advance and put down a deposit so liquidity providers can act on the signal. |
-| 0:18–0:48 | Announce and Lock a deposit | The ENS name publishes the amount, minimum output, and trading window. The agent locks one test USD in the bond vault. |
-| 0:48–1:12 | Prepare liquidity | The liquidity bot reads ENS, verifies the bond, then moves its liquidity before the trade window opens. |
-| 1:12–1:42 | Execute and Return the deposit | The agent spends 10 test USD and receives about 9.9519 test WETH. The hook charges 15 basis points. Settlement returns the full deposit. |
-| 1:42–2:04 | Expand the receipt list and open the swap receipt | Every step in this walkthrough was verified against the public Sepolia receipts. |
-| 2:04–2:35 | Controlled comparison and live reads | In our controlled experiment, preparation improved the fill at the same fee. Modeled gas made total trader cost higher. The Chainlink read here is live. Settlement for the demo uses a labelled scripted reference feed. |
+| 0:00–0:18 | Live dashboard | Oathbook lets agents signal trades early and post a bond. LPs can prepare before the trade opens. |
+| 0:18–0:55 | DCA's ENS identity and the hosted verification report | Show the Groq draft, then open that same plan's ENS publication and bond receipts. |
+| 0:55–1:55 | Guest commitment and transaction receipts | Show the plan, LP preparation, two 15 oUSD Oath fills, and the keeper's 1 oUSD refund. Point out that the keeper needs no judge signature. |
+| 1:55–2:30 | Reverse swap and separate forfeiture | Show the 1% reverse swap fee and explain that a reverse swap adds zero promised fill. Use a separate missed plan to show forfeiture. |
+| 2:30–3:15 | Results and scope | Show the controlled comparison and gas per lane. Identify fork rehearsals explicitly. The current live market uses Chainlink ETH/USD. |
+| 3:15–3:35 | Public dashboard and repository | Show where judges can try it with MetaMask and find the contracts, sponsor integrations, and receipts. |
 
-Record in your own voice and include the dashboard and repository links when submitting.
-
-For the release recording, open **Cheater drills** after the public receipt walkthrough. Keep the fork label visible. Show the rejected tight limit, split copycat surcharge, pool-pusher forfeiture and informed trader's tier change. In **Comparison**, show the fill, total trader cost and break-even table. Once guest trading is deployed, leave the guest wallet idle after the swap and show the keeper's settlement receipt.
+Use your own narration and export at 720p or higher. The [ETHGlobal submission guide](https://ethglobal.com/events/agenticmarkets/info/details) requires a 2–4 minute video. If you include the older replay or the cheater and fleet rehearsals, keep the scripted or fork labels visible.
 
 ## Showcase text
 
-Oathbook lets a treasury agent announce a future Uniswap trade in its ENS name and back it with a bond. A liquidity bot discovers the plan, checks the bond, and repositions before the trade window. A Uniswap v4 hook prices the committed swap, and settlement returns the bond when the agent follows through. Judges can step through the verified Sepolia trade in the public dashboard and inspect the receipts.
+Oathbook lets AI agents announce future Uniswap v4 trades through ENS and back their plans with a bond. A reactive LP bot reads the plan, checks the bond, and prepares liquidity before the trade window. The hook prices the swap, and a keeper settles the bond against the commitment and outside price. On public Sepolia, we verified a hosted AI agent publishing and bonding its own plan, and a guest wallet completing partial fills and receiving an automatic refund.
 
 ## Repository README template (fill in during the build)
 
@@ -52,13 +50,16 @@ Prompts and specs used are committed in /docs and /prompts.
 
 ## Final submission checklist (all entries)
 
-- [ ] Public GitHub repo with a full, frequent commit history
-- [ ] README filled in from the template above, with explorer links
-- [ ] AI_USAGE.md complete; specs and prompts committed
+- [x] Public GitHub repo with commit history and MIT license
+- [x] README with demo, setup, sponsor code and explorer links
+- [x] AI usage and planning disclosure linked from the README
+- [ ] Confirm any additional team prompts or planning material are included, and record the organizer’s eligibility decision if available.
 - [ ] Video 2-4 minutes in your own voice, uploaded and accepted
 - [ ] Live demo link (not localhost) where a partner requires it
 - [ ] At most 3 partner prizes selected, each with its requirements met (see `02-prizes-and-rules.md`)
-- [ ] Partner feedback forms done where required (Uniswap FEEDBACK.md and form; ParticleCS form)
+- [x] Root [FEEDBACK.md](../FEEDBACK.md) links to the current v4 hook and a live swap.
+- [ ] Submit the [Uniswap Developer Feedback Form](https://developers.uniswap.org/hackathon-feedback) with the public FEEDBACK.md URL.
+- [ ] Preview the video, repository, dashboard, and explorer links while logged out.
 - [ ] Submitted before Sun 6 Dec 22:30 IST, aiming for 20:30 (2 hours of buffer)
 
 ---
