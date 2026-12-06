@@ -290,7 +290,8 @@ async function send(to, data, label) {
 }
 async function approveIfNeeded(token, spender, amount, label) {
   const allowance = big(words(await call(token, SEL.allowance + word(me) + word(spender)))[0]);
-  if (allowance < amount) await send(token, SEL.approve + word(spender) + word((1n << 256n) - 1n), label);
+  // Exact amounts, never an unlimited cap: wallets' security scanners flag unlimited approvals from new sites.
+  if (allowance < amount) await send(token, SEL.approve + word(spender) + word(amount), label);
 }
 async function act(run) {
   if (busy) return;

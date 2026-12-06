@@ -1,0 +1,144 @@
+{
+  "mode": "live",
+  "deployment": "0x13930b8D5879C9394D2ac689B1Dfa499936feE71",
+  "startedAt": "2026-12-06T07:11:05.511Z",
+  "scenes": {
+    "limitTooClose": {
+      "guest": "guest-d8934e6e.oathbook-agents.eth",
+      "limitBps": 100,
+      "dMinBps": 150,
+      "revertedTx": "0x23a50ec6907f74d419b6ee94ce74d127cbd3242d3d6f543047f7bc369d0053e7",
+      "reason": "LimitTooClose"
+    },
+    "splitCopycat": {
+      "copier": "0x9931d54240EF087282b77a92456fDd5812A91745",
+      "of": "guest-519cd816.oathbook-agents.eth",
+      "sizeShare": "30% of all open announced flow in that direction",
+      "openFlow": "100",
+      "tx": "0xeeec3a1c8fce366f2eadc3c54d1806d8b5fb4ee7277268229a05b75c4981068c",
+      "lanes": [
+        {
+          "lane": "Front-run",
+          "feeBps": 60
+        }
+      ]
+    },
+    "promiseBreaker": {
+      "guest": "guest-519cd816.oathbook-agents.eth",
+      "tx": "0x9d3be6fe4d54c8a1282fb31464f5a4e5b426177e477693d3771bca90fa4bdd91",
+      "lanes": [
+        {
+          "lane": "Promise-breaker",
+          "feeBps": 100
+        }
+      ],
+      "remainingAfter": "20",
+      "settled": {
+        "outcome": "Kept",
+        "tx": "0x98680ff91757acc1f7e8a3907e29919e59626d92112b237f945707f26fffec45",
+        "settledBy": "keeper bot"
+      }
+    },
+    "poolBFromEns": {
+      "guest": "guest-519cd816.oathbook-agents.eth",
+      "tierInScore": 0,
+      "fillTx": "0x44a67e65a1c124d00d85528f860d67d1e9e9e983793418f365138beed8b8423d",
+      "lanes": [
+        {
+          "lane": "Oath",
+          "feeBps": 30
+        }
+      ],
+      "poolAFillTx": "0x5b0e8877c050e7fe0f3a69d7dda5aefe6d7fab8bcfda4a42bec3a76fdc568b57",
+      "poolALanes": [
+        {
+          "lane": "Oath",
+          "feeBps": 30
+        }
+      ],
+      "settled": {
+        "outcome": "Kept",
+        "tx": "0xb03585a40e07891583be181b27d175efa53180912514d9d990bf2c5866782c17",
+        "settledBy": "keeper bot"
+      }
+    },
+    "poolPusher": {
+      "guest": "guest-c3e6ef4d.oathbook-agents.eth",
+      "accomplice": "0x798137fc3fe0f01A77f28eABa24a1c67Fe006421",
+      "pushTx": "0x398ec81745b61010d305628e1ebbad8d5907fbf0693aaa0621f4a6ba38f38bc2",
+      "lanes": [
+        {
+          "lane": "Front-run",
+          "feeBps": 60
+        }
+      ],
+      "worstPrice": 1408.42,
+      "poolAfterPush": 1412.65,
+      "settled": {
+        "outcome": "Forfeited",
+        "tx": "0x690228efda68b167ec13eb4aeb90f7b1a509de625ceeea8d58a4be50c5511e04",
+        "settledBy": "keeper bot"
+      }
+    },
+    "arbitrage": {
+      "tx": "0x94c1b64e5d2a6bf855fa1b8faf3f6e265da7c411e1d123365007659a9a86317c",
+      "lane": "Normal",
+      "feeBps": 30,
+      "restoredFrom": 1412.65
+    },
+    "pruning": {
+      "misses": [
+        {
+          "guest": "guest-b73e7167.oathbook-agents.eth",
+          "pool": "A",
+          "outcome": "Forfeited",
+          "tx": "0x906b831f65a6d4c6e593c39ee4c41c42e1494fd7ac42a1a696ff3212f619b8dc",
+          "settledBy": "keeper bot"
+        },
+        {
+          "guest": "guest-b73e7167.oathbook-agents.eth",
+          "pool": "B",
+          "outcome": "Forfeited",
+          "tx": "0x1dac213bfa8420d2749af8fa5a7de9b7f6a100a721595198f56e77b6ec9312fd",
+          "settledBy": "keeper bot"
+        },
+        {
+          "guest": "guest-cc8f1269.oathbook-agents.eth",
+          "pool": "A",
+          "outcome": "Forfeited",
+          "tx": "0x2c0fceb627e9f28317caeb6c6eed3b84abdbed848e92c9e259225791de512e49",
+          "settledBy": "keeper bot"
+        },
+        {
+          "guest": "guest-cc8f1269.oathbook-agents.eth",
+          "pool": "B",
+          "outcome": "Forfeited",
+          "tx": "0x59ccc17d4f9dc5c6fdfeaed73e1835fa32e80904922e7e81e366ec6b64f6e16c",
+          "settledBy": "keeper bot"
+        }
+      ],
+      "pruned": [
+        {
+          "guest": "guest-b73e7167.oathbook-agents.eth",
+          "breaks": 2,
+          "tx": "0xe4a98fa8c57ba6245bc94ba0a5a762e6eb113a3e029bc1d3c6a417f6786688c1",
+          "by": "keeper bot"
+        },
+        {
+          "guest": "guest-cc8f1269.oathbook-agents.eth",
+          "breaks": 2,
+          "tx": "0xe09f5451dfe5b28e8d9e035f488d8ac04e352b8ff84eece7f42f1a124233ecca",
+          "by": "keeper bot"
+        }
+      ],
+      "recentPrunes": 5
+    },
+    "lockedRespawn": {
+      "guest": "guest-931038f8.oathbook-agents.eth",
+      "locked": true,
+      "lockedAnnouncements": 5,
+      "recentPrunes": 5
+    }
+  },
+  "finishedAt": "2026-12-06T08:57:39.421Z"
+}

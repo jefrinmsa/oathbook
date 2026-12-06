@@ -1,10 +1,10 @@
 # Results
 
-Generated 2026-12-05T21:31:17.725Z by `npm run results` ([script](../scripts/results.mjs)). Every number is labelled by its source:
+Generated 2026-12-06T09:08:10.137Z by `npm run results` ([script](../scripts/results.mjs)). Every number is labelled by its source:
 
 - **Controlled**: Foundry runs with the same order, price path and liquidity, with and without Oathbook ([test/Results.t.sol](../test/Results.t.sol), [test/LiquidityComparison.t.sol](../test/LiquidityComparison.t.sol)).
 - **Fork drill**: the published drills on a Sepolia fork, with a labelled scripted reference price.
-- **Live**: the always-on Sepolia market priced by Chainlink, read at block 12278295 (2026-12-05T21:30:48.000Z).
+- **Live**: the always-on Sepolia market priced by Chainlink, read at block 12281374 (2026-12-06T09:07:00.000Z).
 
 ## Summary
 
@@ -18,10 +18,10 @@ Generated 2026-12-05T21:31:17.725Z by `npm run results` ([script](../scripts/res
 | LP net after markout, before gas (bps of LP capital) | 1.98 | 1.67 | Controlled |
 | LP net after markout and modelled gas (bps of LP capital) | 1.72 | -0.4 | Controlled |
 | Pre-window drift on an unhooked pool (leakBps) | — | 4.986 | Controlled |
-| Kept plans filled after the arbitrage fixes: cost vs Chainlink at fill (bps) | — | mean 30.32 over 3 (the T0 fee is 30) | Live |
-| Kept plans, all fills: execution cost vs Chainlink at each fill (bps) | — | mean 145.35 over 10 plans (range 4.26 to 320.93) | Live |
-| Kept plans: cost vs Chainlink at check-in, incl. market moves (bps) | — | mean 153.02 (range -83.28 to 533.2) | Live |
-| Bonded flow: LP fees + donations - markout cost (oUSD) | — | 0.39 + 4.034 - (-2.146) = 6.57 | Live |
+| Kept plans filled after the arbitrage fixes: cost vs Chainlink at fill (bps) | — | mean 30.77 over 19 (the T0 fee is 30) | Live |
+| Kept plans, all fills: execution cost vs Chainlink at each fill (bps) | — | mean 74.89 over 26 plans (range 4.26 to 320.93) | Live |
+| Kept plans: cost vs Chainlink at check-in, incl. market moves (bps) | — | mean 78.23 (range -83.28 to 533.2) | Live |
+| Bonded flow: LP fees + donations - markout cost (oUSD) | — | 1.041 + 19.122 - (-1.0334) = 21.1964 | Live |
 
 Reading the front-run rows: the front-run lane charges a same-direction copy 60 bps instead of 30, and buying back toward the reference pays the normal 30. That costs the front-runner the extra fee on every attempt. When an announced trade moves a thin pool by about 2%, front-running still pays, just less. In a pool about 3x deeper it turns from a small profit into a loss. The surcharge is a fee, not a ban.
 
@@ -51,10 +51,10 @@ Announcing improves the fill (the reactive LP prepares and the Oath lane is chea
 | Tier | Fee saving | Controlled, flat outside price (tokens) | Controlled, with measured leak (tokens) | Live gas at 20 gwei, with leak (USD) | Live gas at 0.01 gwei, with leak (USD) |
 |---|---|---|---|---|---|
 | T0 | 0 bps | never | never | never | never |
-| T1 | 15 bps | 86 | 139 | 66,484 | 33.24 |
-| T2 | 25 bps | 48 | 62 | 29,578 | 14.79 |
+| T1 | 15 bps | 86 | 139 | 62,012 | 31.01 |
+| T2 | 25 bps | 48 | 62 | 27,589 | 13.79 |
 
-S* = extra gas cost / (fee saving - 2 bps check-in - leak). Controlled extra gas: 1,115,096 units. Live commit + settle gas: 1,996,336 units; ETH at $1,334.51 (Chainlink). T0 has no discount, so announcing at T0 always costs money.
+S* = extra gas cost / (fee saving - 2 bps check-in - leak). Controlled extra gas: 1,115,096 units. Live commit + settle gas: 1,776,150 units; ETH at $1,399.07 (Chainlink). T0 has no discount, so announcing at T0 always costs money.
 
 ## Gas and fee per lane
 
@@ -68,8 +68,10 @@ S* = extra gas cost / (fee saving - 2 bps check-in - leak). Controlled extra gas
 | Fork drill v3 | Normal | 3 | 30 bps | 241,546 |
 | Fork drill v3 | Front-run | 2 | 60 bps | 225,900 |
 | Fork drill v3 | Promise-breaker | 1 | 100 bps | 184,766 |
-| Live | Normal | 30 | 30 bps | 310,778 |
-| Live | Oath | 13 | 30 bps | 518,014 |
+| Live | Normal | 55 | 30 bps | 292,540 |
+| Live | Oath | 31 | 15 / 30 bps | 500,076 |
+| Live | Promise-breaker | 4 | 100 bps | 335,911 |
+| Live | Front-run | 2 | 60 bps | 547,411 |
 
 Gas is per transaction and includes the router and, for agents, the window checkpoint where it happens in the same call.
 
@@ -109,12 +111,28 @@ Settled bonds only. Scenes that never reach settlement (the tight limit rejected
 | guest | 2026-12-05 18:32 | 148.18 bps | 30.4 bps |
 | guest | 2026-12-05 18:31 | 147.92 bps | 30.13 bps |
 | dca | 2026-12-05 19:47 | 30.14 bps | -83.28 bps |
+| treasury | 2026-12-05 20:48 | 10.59 bps | 30.41 bps |
 | guest | 2026-12-05 21:00 | 30.55 bps | 30.55 bps |
 | guest | 2026-12-05 21:00 | 30.27 bps | 30.27 bps |
+| dca | 2026-12-05 23:15 | 30.14 bps | -72.7 bps |
+| payroll | 2026-12-06 00:36 | 30.95 bps | 130.06 bps |
+| guest | 2026-12-06 00:29 | 30.41 bps | 30.41 bps |
+| treasury | 2026-12-06 01:01 | 31.14 bps | 31.14 bps |
+| dca | 2026-12-06 02:30 | 30.13 bps | 30.13 bps |
+| guest | 2026-12-06 02:39 | 30.23 bps | 30.23 bps |
+| treasury | 2026-12-06 05:21 | 30.13 bps | -78.98 bps |
+| guest | 2026-12-06 05:31 | 30.53 bps | 30.53 bps |
+| dca | 2026-12-06 05:51 | 30.13 bps | 30.13 bps |
+| guest | 2026-12-06 05:49 | 31.06 bps | 31.06 bps |
+| guest | 2026-12-06 06:07 | 31.6 bps | 31.6 bps |
+| guest | 2026-12-06 06:24 | 15.27 bps | 15.27 bps |
+| guest | 2026-12-06 07:42 | 51.31 bps | 51.31 bps |
+| guest | 2026-12-06 07:42 | 49.93 bps | 49.93 bps |
+| payroll | 2026-12-06 07:58 | 30.13 bps | 133.31 bps |
 
 A cost far above the pool fee means the pool had not yet followed a Chainlink move when the plan filled. Before the always-on loop started (5 December, about 17:10 UTC) the bots ran only when started by hand, and until about 18:15 UTC each arbitrage swap was capped at 3 oWETH, so pools lagged Chainlink by a few percent. The two guest fills at 18:31 came 12 seconds after Chainlink published a 1.5% move, before the next arbitrage run: against Chainlink at check-in they cost about the 30 bps fee. Since about 19:00 UTC arbitrage runs every 2 minutes.
 
-Live market since block 12274600: 15 bonded plans (8 by guests): 10 kept, 4 forfeited, 0 excused, 0 neutral refunds, 1 pending. 10 markouts recorded, mean -113.2 bps. Forfeits and check-in fees donated to LPs: 4.034 oUSD.
+Live market since block 12274600: 47 bonded plans (32 by guests): 26 kept, 19 forfeited, 0 excused, 0 neutral refunds, 2 pending. 25 markouts recorded, mean -7.44 bps. Forfeits and check-in fees donated to LPs: 19.122 oUSD.
 
 ## Assumptions
 
