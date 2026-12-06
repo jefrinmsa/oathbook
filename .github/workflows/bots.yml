@@ -70,7 +70,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           # Free-tier planners (OpenAI-compatible); without any key the agents use the labelled rule-based plans.
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # Accept the existing repository secret's legacy spelling as a fallback.
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.ROQ_API_KEY }}
           MINUTES: ${{ github.event_name == 'workflow_dispatch' && inputs.minutes || (github.event_name == 'push' && '4' || '330') }}
         run: |
           deadline=$(( $(date +%s) + MINUTES * 60 ))

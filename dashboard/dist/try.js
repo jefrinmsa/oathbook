@@ -252,6 +252,7 @@ async function refresh() {
   let stage = 'plan';
   let available = 0n;
   $('window-step').textContent = 'A confirmed bond is required before trading.';
+  $('settle-step').textContent = 'After the window closes, the keeper settles this commitment. Unfilled plans may wait for the reference-price observation.';
   if (plan) {
     const id = `0x${words(await call(cfg.book, SEL.planId + planWords(plan)))[0]}`;
     const bond = big(words(await call(cfg.book, SEL.bondOf + word(id)))[0]);
