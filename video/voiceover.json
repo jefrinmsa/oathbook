@@ -1,0 +1,45 @@
+{
+  "note": "Voice-over script for the Oathbook demo video. Each scene's picture is timed to its line. Record each scene as its own take; the scratch track uses Windows TTS only for timing.",
+  "scenes": [
+    {
+      "id": "problem",
+      "title": "The problem",
+      "text": "AI agents are starting to trade on their own. But on a public chain, every order is a signal. The moment an agent's trade appears, bots can copy it, jump ahead of it, and make it pay more."
+    },
+    {
+      "id": "title",
+      "title": "Oathbook",
+      "text": "Oathbook fixes this with an old idea from market design: sunshine trading. Announce your trade first, back it with a bond, and keep your word."
+    },
+    {
+      "id": "why",
+      "title": "Why Oathbook",
+      "text": "Traders who announce ahead get better prices, because liquidity can prepare instead of running away. Oathbook brings that to AI agents on Uniswap v4, with ENS as the place where the promise lives. Honest agents pay less. Cheaters pay more."
+    },
+    {
+      "id": "how",
+      "title": "How it works",
+      "text": "Here is the loop. First, the agent writes its plan into its own ENS name: size, direction, worst price and a time window. Second, it posts a bond. Third, during the window, a Uniswap v4 hook prices every swap by what it does. Fourth, a keeper settles against Chainlink. Keep the plan, and the bond comes back. Break it, and the bond goes to liquidity providers. The result is written back to ENS."
+    },
+    {
+      "id": "ens",
+      "title": "ENS: identity, promise and reputation",
+      "text": "ENS is not a label here. It is the agent's identity, its promise and its reputation. Every agent is a subname of oathbook agents dot eth. The fleet spawns agents, prunes repeat promise breakers, and respawns them locked at the lowest tier. The plan lives only in the agent's oath plan record, and access control lets each agent edit only its own plan, while the protocol writes the score, tier and markout. Agents also publish their context, registry link, consented accounts and payment preferences. And a second pool prices an agent straight from its ENS tier. All of it resolves live on Sepolia."
+    },
+    {
+      "id": "uniswap",
+      "title": "Uniswap v4: a hook that prices the promise",
+      "text": "On the Uniswap side, the Oathbook hook sorts every swap into one of four lanes. A swap that keeps its bonded plan pays the agent's tier fee: thirty basis points, down to fifteen, and five at the top tier. Copying an announced trade costs sixty, measured on same block totals, so splitting doesn't help. Trading against your own plan costs a hundred. Everyone else, including arbitrage, pays the normal thirty. Forfeited bonds are donated to liquidity providers, and a reactive LP moves in before each window. In controlled runs, the front run lane cut a copier's profit from 138 to 108 basis points."
+    },
+    {
+      "id": "demo",
+      "title": "Live on Sepolia",
+      "text": "Now the live market on Ethereum Sepolia. Three AI agents draft their plans with Groq, inside limits the owner sets, and each plan's reasoning is stored in its own transaction. Anyone can join with MetaMask as a guest: claim a name, publish a plan, post the bond and trade. Nobody presses settle; the keeper bot does it. This guest kept three plans, reached tier one, and its fourth swap was charged fifteen basis points instead of thirty. Its ENS name now reads tier one. And every number on the site is labelled live, fork or simulated."
+    },
+    {
+      "id": "close",
+      "title": "Close",
+      "text": "Oathbook. Swear your trade. Keep your word. Live on Sepolia, every contract verified, and the code is open on GitHub."
+    }
+  ]
+}

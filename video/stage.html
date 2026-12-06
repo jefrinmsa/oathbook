@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Oathbook demo video stage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=block">
+<script>
+  // Virtual clock: every frame of the video is rendered at an exact time, whatever the render speed.
+  // performance.now, Date.now and requestAnimationFrame follow window.__vt (milliseconds), advanced by the renderer.
+  (() => {
+    window.__vt = 0;
+    const base = Date.UTC(2026, 11, 6, 9, 0, 0);
+    performance.now = () => window.__vt;
+    Date.now = () => base + window.__vt;
+    let queue = [], id = 0;
+    window.requestAnimationFrame = cb => { queue.push({ id: ++id, cb }); return id; };
+    window.cancelAnimationFrame = handle => { queue = queue.filter(q => q.id !== handle); };
+    window.__flushRaf = () => { const run = queue; queue = []; for (const q of run) q.cb(window.__vt); };
+  })();
+</script>
+<script type="importmap">{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/node_modules/three/examples/jsm/"
+} }</script>
+<style>
+  :root { --paper: #f1f0eb; --surface: #e9e7e0; --ink: #101113; --ink-2: #2b2d31; --muted: #6b6d72; --line: #d3d1ca;
+    --blue: #2f48e6; --blue-soft: #e4e8fd; --green: #1d7a4a; --red: #c0392b; --amber: #b7791f;
+    --serif: "Newsreader", Georgia, serif; --sans: "Inter", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+  body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  #bg { position: absolute; inset: 0; }
+  #gl, #model { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+  #model { pointer-events: none; }
+  #ui { position: absolute; inset: 0; pointer-events: none; }
+  .abs { position: absolute; will-change: opacity, transform; }
+  .chrome { position: absolute; left: 72px; right: 72px; top: 52px; display: flex; align-items: center; justify-content: space-between; }
+  .wordmark { font: 500 30px/1 var(--serif); letter-spacing: .01em; }
+  .chapter { display: flex; align-items: center; gap: 14px; font: 500 15px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+  .chapter b { display: inline-grid; place-items: center; min-width: 40px; height: 28px; padding: 0 8px; background: var(--ink); color: #fff; font-weight: 500; letter-spacing: 0; }
+  .sponsor { font: 600 15px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; padding: 11px 16px; border: 1.5px solid currentColor; }
+  .h1 { font: 400 92px/1.0 var(--serif); letter-spacing: -.02em; }
+  .h2 { font: 400 66px/1.04 var(--serif); letter-spacing: -.02em; }
+  .h3 { font: 500 38px/1.1 var(--serif); letter-spacing: -.01em; }
+  .body { font: 400 30px/1.45 var(--sans); color: var(--ink-2); }
+  .small { font: 400 24px/1.45 var(--sans); color: var(--ink-2); }
+  .label { font: 500 17px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .mono { font: 500 22px/1.5 var(--mono); }
+  .blue { color: var(--blue); } .green { color: var(--green); } .red { color: var(--red); } .amber { color: var(--amber); } .muted { color: var(--muted); }
+  .dark .wordmark, .dark .chapter, .dark .h1, .dark .h2, .dark .h3 { color: #f4f3ee; }
+  .dark .body, .dark .small { color: #c9cbd2; } .dark .label { color: #9aa0ad; }
+  .dark .chapter b { background: #f4f3ee; color: var(--ink); }
+  .card { background: #fff; border: 1.5px solid var(--ink); box-shadow: 10px 10px 0 rgba(16,17,19,.08); }
+  .pill { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border: 1.5px solid var(--ink); background: #fff; font: 500 20px/1 var(--mono); }
+  .step { display: flex; gap: 22px; align-items: flex-start; }
+  .step .n { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border: 2px solid var(--ink); font: 500 22px/1 var(--mono); background: #fff; }
+  .step.on .n { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .browser { position: absolute; background: #fff; border: 1.5px solid var(--ink); box-shadow: 18px 18px 0 rgba(16,17,19,.09); overflow: hidden; }
+  .browser .bar { height: 54px; display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1.5px solid var(--ink); background: var(--surface); font: 500 19px/1 var(--mono); color: var(--ink-2); }
+  .browser .bar i { width: 12px; height: 12px; border: 1.5px solid var(--ink); display: inline-block; }
+  .browser .bar .url { margin-left: 10px; padding: 8px 14px; background: #fff; border: 1px solid var(--line); flex: 1; }
+  .browser .view { position: absolute; left: 0; right: 0; top: 54px; bottom: 0; overflow: hidden; background: #fff; }
+  .browser .view img { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .hl { position: absolute; border: 4px solid var(--blue); box-shadow: 0 0 0 9999px rgba(16,17,19,.18); }
+  .tag { position: absolute; padding: 10px 14px; background: var(--blue); color: #fff; font: 600 20px/1.2 var(--mono); letter-spacing: .02em; white-space: nowrap; }
+  .terminal { background: #fff; border: 1.5px solid var(--ink); box-shadow: 10px 10px 0 rgba(16,17,19,.08); padding: 26px 30px; }
+  .terminal .head { display: flex; justify-content: space-between; font: 500 16px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--blue); padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .kv { display: grid; grid-template-columns: 290px 1fr; gap: 10px 20px; font: 400 23px/1.4 var(--mono); }
+  .kv span:nth-child(odd) { color: var(--muted); }
+  .metric { font: 400 72px/1 var(--serif); letter-spacing: -.02em; }
+  .lanecard { display: flex; align-items: baseline; gap: 18px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .lanecard .fee { font: 500 34px/1 var(--mono); min-width: 170px; }
+  .lanecard .name { font: 600 22px/1.2 var(--sans); }
+  .lanecard .what { font: 400 20px/1.35 var(--sans); color: var(--ink-2); }
+  .source { display: inline-block; font: 600 14px/1.6 var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 2px 9px; }
+  .source.live { background: #e3f3ea; color: var(--green); } .source.sim { background: #f2ece0; color: #8a5a12; } .source.fork { background: var(--blue-soft); color: var(--blue); }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="gl" width="1920" height="1080"></canvas>
+<canvas id="model" width="1920" height="1080"></canvas>
+<div id="ui"></div>
+<script type="module" src="./stage.js"></script>
+</body>
+</html>
