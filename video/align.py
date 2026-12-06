@@ -51,6 +51,7 @@ def main():
         for w in s.words or []:
             for t in norm(w.word): words.append({"w": t, "s": w.start, "e": w.end})
     print(f"transcribed {len(words)} words from {audio.name}")
+    (HERE / "voice" / "parts" / "_transcript.txt").write_text(chr(10).join(f"{w['s']:8.2f} {w['w']}" for w in words), encoding="utf8")
     toks = [w["w"] for w in words]
     # section markers: "section" followed by a number word
     marks = {}
