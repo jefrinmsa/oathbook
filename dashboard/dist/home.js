@@ -162,6 +162,15 @@ async function start() {
     const best = agents.filter(a => order.includes(a.tier)).sort((x, y) => order.indexOf(x.tier) - order.indexOf(y.tier))[0];
     if (best) chip('chip-tier', `Top tier: ${best.tier} (${TIER_FEE[best.tier]})`, 'dot');
     else chip('chip-tier', 'Top tier: none yet', 'dot');
+    // Guests earn tiers too: check the fleet's recent subnames and show whoever holds the top tier, read from ENS.
+    blockRead.then(head => fleetNames(cfg, head)).then(async names => {
+      const team = new Set(Object.values(cfg.agents).map(a => a.wallet.toLowerCase()));
+      const guests = names.filter(n => !team.has(n.wallet.toLowerCase())).slice(-40);
+      const tiers = await Promise.all(guests.map(g => ensText(cfg.resolver, dnsEncode(`${g.label}.${cfg.parent}`), g.node, 'oath.tier').catch(() => '')));
+      const all = [...agents.map(a => ({ tier: a.tier, label: a.name.split('.')[0] })), ...guests.map((g, i) => ({ tier: tiers[i], label: g.label }))];
+      const top = all.filter(a => order.includes(a.tier)).sort((x, y) => order.indexOf(x.tier) - order.indexOf(y.tier))[0];
+      if (top && top.tier !== 'T0') chip('chip-tier', `Top tier: ${top.tier} (${TIER_FEE[top.tier]}) · ${top.label}`, 'dot');
+    }).catch(() => {});
     const treasury = agents.find(a => a.name.startsWith('treasury.'));
     const markout = treasury?.markout;
     if (markout) chip('chip-markout', `Treasury markout: <span class="num">${Number(markout) > 0 ? '+' : ''}${markout} bps</span>`, 'pulse');

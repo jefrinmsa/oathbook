@@ -25,7 +25,7 @@ try {
     // The four cards are filled from chain data, not placeholders.
     await page.waitForFunction(() => document.querySelectorAll('.chip .skeleton').length === 0, null, { timeout: 60_000 });
     const chips = await page.$$eval('.chip', els => els.map(el => el.textContent.trim()));
-    assert.match(chips[0], /^Top tier: (T[012] \(0\.\d{2}%\)|none yet)$/);
+    assert.match(chips[0], /^Top tier: (T[012] \(0\.\d{2}%\)( · [a-z0-9-]+)?|none yet)$/);
     assert.match(chips[1], /^2% bonds kept: (\d+% \(\d+\/\d+\)|none settled yet)$/);
     assert.match(chips[2], /^Treasury markout: ([+-]?\d+ bps|not yet recorded)$/);
     assert.match(chips[3], /^Breaks forfeited: \d+\/\d+$/);
