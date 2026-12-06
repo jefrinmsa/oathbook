@@ -46,7 +46,7 @@ Pool A prices its Oath lane from the agent's tier in OathScore; pool B reads the
 
 The bots are run by the team, each from its own wallet, using only public functions. Anyone could run the keeper. The workflow loops for about 5h40m, then starts its next run itself.
 
-**Planner.** Agents draft plans with an LLM when a key is configured: Claude (`ANTHROPIC_API_KEY`), or the free tiers of Google Gemini (`GEMINI_API_KEY`) or Groq (`GROQ_API_KEY`). Every draft must pass deterministic checks (size, distance from Chainlink, window length) before it is published. Without a key, or when a draft fails the checks, the labelled rule-based draft is used. The planner that wrote each plan is recorded in the Actions job summary. GitHub Models was retired on 30 July 2026, so it is not an option.
+**Planner.** Agents draft plans with an LLM when a key is configured: Claude (`ANTHROPIC_API_KEY`), or the free tiers of Google Gemini (`GEMINI_API_KEY`) or Groq (`GROQ_API_KEY`). Every draft must pass deterministic checks (size, distance from Chainlink, window length) before it is published. Without a key, or when a draft fails the checks, the labelled rule-based draft is used. The live agents use Groq (`openai/gpt-oss-20b`). The planner that wrote each plan, and the model's reason, are appended to the plan's own `publishPlan` transaction after the contract arguments (the contract ignores them), and the [live market](https://oathbook-judge-demo.vercel.app/try.html#agents) decodes them; the Actions job summary records them too. GitHub Models was retired on 30 July 2026, so it is not an option.
 
 ## Evidence
 
@@ -66,7 +66,8 @@ The bots are run by the team, each from its own wallet, using only public functi
 - Settlement of an unfilled plan waits for the next Chainlink round (Sepolia updates about hourly). Kept plans settle within minutes.
 - The bots run on GitHub Actions. Runs can start a minute or two late, and a push restarts the loop.
 - The keeper caches scanned events per deployment and re-reads the last 64 blocks each tick.
-- Earlier prototypes left `oath.plan` writer roles on the resolver. [scripts/revoke-legacy-roles.mjs](../scripts/revoke-legacy-roles.mjs) removes them (`npm run revoke:roles`, owner key).
+- Earlier prototypes left `oath.plan` writer roles on the resolver. They were revoked on Sepolia on 6 December with [scripts/revoke-legacy-roles.mjs](../scripts/revoke-legacy-roles.mjs) ([record](../deployments/revoked-roles.json)); each now reads 0 from `roles()`.
+- Wallet security scanners may warn about a newly deployed site. The live page asks only for exact token approvals (never an unlimited cap), and every contract it calls is verified on Etherscan.
 - The 2 bps check-in fee and the gas of check-in and settlement mean announcing pays only above a break-even size, and never at T0 ([results](results.md#break-even-trade-size)).
 
 ## Reproduce

@@ -50,7 +50,7 @@ Status checked on 6 December (Live = public Sepolia, Fork = recorded run on a Se
 - [x] AI_USAGE.md, FEEDBACK.md, Uniswap developer feedback form. Both files exist, and the team submitted the form on 6 December.
 - [ ] Video 2-4 min, own voice, at least 720p. **Open.**
 - [ ] Partner picks: Uniswap, ENS. **Open:** chosen in the submission form.
-- [x] Every link checked while logged out: the 66 README links and the 46 links on the live site's three pages all returned 200 on 6 December.
+- [x] Every link checked while logged out: all 81 README links returned 200 in a final check on 6 December; the live site's links were checked the same day.
 
 
 ## ETHGlobal event rules that apply to every entry

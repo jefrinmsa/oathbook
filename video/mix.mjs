@@ -12,7 +12,7 @@ const here = p => fileURLToPath(new URL(p, import.meta.url));
 const SCENES = [
   { id: 'problem', dur: 16.5, vo: 0.8, len: 14.0 }, { id: 'title', dur: 13.5, vo: 1.2, len: 10.3 }, { id: 'why', dur: 19.5, vo: 0.6, len: 18.5 },
   { id: 'how', dur: 34, vo: 0.6, len: 32.6 }, { id: 'ens', dur: 45, vo: 0.8, len: 43.8 }, { id: 'uniswap', dur: 44, vo: 0.8, len: 42.8 },
-  { id: 'demo', dur: 55.5, vo: 0.6, len: 54.5 }, { id: 'close', dur: 12, vo: 0.8, len: 9.3 },
+  { id: 'demo', dur: 55.5, vo: 0.6, len: 53.0 }, { id: 'close', dur: 12, vo: 0.8, len: 9.3 },
 ];
 let acc = 0; for (const s of SCENES) { s.start = acc; acc += s.dur; }
 const TOTAL = acc;

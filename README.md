@@ -76,7 +76,7 @@ npm test
 npm run compare:lp
 ```
 
-The tests and comparison require no wallet key. Size (non-blank lines, 6 December): contracts 2,016 in `src/`, tests 2,431 (91 Foundry and 14 JS tests), bots and scripts 4,949, dashboard 3,293 excluding the vendored three.js. See [reproduction commands and limits](docs/how-it-works.md#reproduce) for the Sepolia fork rehearsals and the distinction between fork and live evidence.
+The tests and comparison require no wallet key. Size (non-blank lines, 6 December): contracts 2,016 in `src/`, tests 2,431 (91 Foundry and 14 JS tests), bots and scripts 5,199, dashboard 3,368 excluding the vendored three.js, video tooling 1,144 (`video/`). See [reproduction commands and limits](docs/how-it-works.md#reproduce) for the Sepolia fork rehearsals and the distinction between fork and live evidence.
 
 ## Planning history
 

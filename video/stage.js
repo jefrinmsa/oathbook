@@ -14,7 +14,7 @@ export const SCENES = [
   { id: 'how', dur: 34, vo: 0.6, len: 32.6 },
   { id: 'ens', dur: 45, vo: 0.8, len: 43.8 },
   { id: 'uniswap', dur: 44, vo: 0.8, len: 42.8 },
-  { id: 'demo', dur: 55.5, vo: 0.6, len: 54.5 },
+  { id: 'demo', dur: 55.5, vo: 0.6, len: 53.0 },
   { id: 'close', dur: 12, vo: 0.8, len: 9.3 },
 ];
 let acc = 0;
@@ -510,7 +510,7 @@ scene('uniswap', (g, s) => {
 // ================================================================ 7. LIVE DEMO (real captures, a real MetaMask session, live cheaters)
 const IMG = {};
 function loadImg(name) { return new Promise(res => { const i = new Image(); i.onload = () => res(IMG[name] = i); i.onerror = () => res(null); i.src = `./captures/${name}.png`; }); }
-await Promise.all(['home-hero', 'try-reasons', 'try-commitment', 'es-swap', 'try-agents', 'es-limit', 'es-copier', 'es-breaker', 'es-forfeit', 'ev-benefits'].map(loadImg));
+await Promise.all(['home-hero', 'try-reasons', 'try-commitment', 'es-swap', 'try-agents', 'es-limit', 'es-copier', 'es-breaker', 'es-forfeit', 'ev-benefits', 'mm/f0.5', 'mm/f4', 'mm/f7', 'mm/f17', 'mm/f20'].map(loadImg));
 const mmVideo = document.createElement('video');
 Object.assign(mmVideo, { muted: true, playsInline: true, preload: 'auto', src: './captures/mm-site-intra.mp4' });
 await new Promise(res => { mmVideo.onloadeddata = res; mmVideo.onerror = res; setTimeout(res, 15000); });
@@ -526,23 +526,25 @@ scene('demo', (g, s) => {
   const head = el(`<div class="label blue">Live on Ethereum Sepolia · no server, no keys, nothing scripted</div>`, { left: '210px', top: '122px' });
   // a: crop [x, y, w] at the start, b: at the end (image pixels); hl: highlight rects; tag: a callout
   const shots = [
-    { img: 'home-hero', url: 'oathbook-judge-demo.vercel.app', a: [0, 0, 2880], b: [1150, 250, 1730], f: [0, 0.06], cap: 'The live landing page: the rings are the fee lanes, every cube a real swap.' },
-    { img: 'try-reasons', url: 'oathbook-judge-demo.vercel.app/try.html#agents', a: [0, 0, 1040], b: [0, 10, 980], f: [0.06, 0.24], hl: [[352, 44, 378, 46], [36, 112, 700, 310]], cap: 'Each plan’s reasoning, drafted by Groq, decoded from its own Sepolia transaction.' },
-    { video: true, url: 'oathbook-judge-demo.vercel.app/try.html#join', f: [0.24, 0.38], cap: 'A real guest with MetaMask: connect, claim a name, get tokens, announce in ENS, post the bond.' },
-    { img: 'try-commitment', url: 'oathbook-judge-demo.vercel.app/try.html#commitment', a: [0, 400, 2360], b: [0, 820, 2360], f: [0.38, 0.45], hl: [[56, 676, 2066, 96], [56, 1528, 2066, 162]], cap: 'Nobody presses settle. The keeper bot settles it and returns the bond.' },
-    { img: 'es-swap', url: 'sepolia.etherscan.io/tx/0xae102d33…46f1', a: [60, 380, 2300], b: [60, 520, 2100], f: [0.45, 0.58], hl: [[300, 722, 2180, 66], [440, 1098, 1700, 92]], cap: 'Tier 1 earned live: the hook charged this swap 15 bps instead of 30.' },
-    { img: 'try-agents', url: 'oathbook-judge-demo.vercel.app/try.html#agents', a: [0, 0, 1377], b: [0, 40, 1300], f: [0.58, 0.63], hl: [[62, 500, 1290, 86]], cap: 'Its ENS name reads oath.tier = T1, straight from the resolver.' },
-    { img: 'es-limit', url: 'sepolia.etherscan.io/tx/0x23a50ec6…53e7', a: [60, 420, 2300], b: [60, 560, 2000], f: [0.63, 0.72], hl: [[780, 915, 500, 72]], cap: 'Cheater 1: a limit only 1% from Chainlink is refused on chain (LimitTooClose).' },
-    { img: 'es-copier', url: 'sepolia.etherscan.io/tx/0xeeec3a1c…068c', a: [60, 380, 2300], b: [60, 520, 2100], f: [0.72, 0.79], hl: [[440, 1098, 1700, 92]], cap: 'Cheater 2: a copier lands in the front-run lane. Fee 6000 = 0.60%.' },
-    { img: 'es-breaker', url: 'sepolia.etherscan.io/tx/0x9d3be6fe…dd91', a: [60, 380, 2300], b: [60, 520, 2100], f: [0.79, 0.85], hl: [[440, 1098, 1700, 92]], cap: 'Cheater 3: trading against its own plan. Fee 10000 = 1.00%.' },
-    { img: 'es-forfeit', url: 'sepolia.etherscan.io/tx/0x690228ef…1e04', a: [60, 380, 2300], b: [60, 620, 2100], f: [0.85, 0.94], hl: [[440, 960, 1720, 90], [440, 1530, 1720, 130]], cap: 'Cheater 4: a pushed pool is no excuse. Bond forfeited (outcome 3), queued for LPs.' },
-    { img: 'ev-benefits', url: 'oathbook-judge-demo.vercel.app/evidence.html#benefits', a: [0, 0, 1811], b: [300, 0, 1700], f: [0.94, 1.2], cap: 'Every number is labelled Live, Fork or Sim, with its source.' },
+    { img: 'home-hero', url: 'oathbook-judge-demo.vercel.app', a: [0, 0, 2880], b: [0, 0, 2880], f: [0, 0.06], hl: [[2468, 24, 340, 104]], tag: ['Judges: start here', 2290, 150], cap: 'Open the site and press Launch App: it goes straight to the live market.' },
+    { img: 'try-reasons', url: 'oathbook-judge-demo.vercel.app/try.html#agents', a: [0, 0, 1040], b: [0, 10, 980], f: [0.06, 0.25], hl: [[352, 44, 378, 46], [36, 112, 700, 310]], cap: 'Each plan’s reasoning, drafted by Groq, decoded from its own Sepolia transaction.' },
+    ...[['mm/f0.5', [251, 202, 224, 65], '1 · Connect MetaMask'], ['mm/f4', [143, 158, 190, 64], '2 · Claim a name in ENS'], ['mm/f7', [143, 403, 184, 54], '3 · Claim test tokens'], ['mm/f17', [143, 519, 273, 82], '4 · Publish the plan in ENS'], ['mm/f20', [143, 357, 147, 65], '5 · Post the bond']].map(([img, hl, label], k, all) => ({ img, still: true, a: [-248, 0, 1796], b: [-248, 0, 1796], url: 'oathbook-judge-demo.vercel.app/try.html#join', f: [0.25 + k * (0.14 / all.length), 0.25 + (k + 1) * (0.14 / all.length)], hl: [hl], tag: [label, hl[0] + hl[2] + 40, hl[1] + hl[3] / 2 - 22], cap: 'A real guest with MetaMask, step by step: every action is signed by the wallet.' })),
+    { img: 'try-commitment', url: 'oathbook-judge-demo.vercel.app/try.html#commitment', a: [0, 400, 2360], b: [0, 820, 2360], f: [0.39, 0.46], hl: [[56, 676, 2066, 96], [56, 1528, 2066, 162]], cap: 'Nobody presses settle. The keeper bot settles it and returns the bond.' },
+    { img: 'es-swap', url: 'sepolia.etherscan.io/tx/0xae102d33…46f1', a: [60, 380, 2300], b: [60, 520, 2100], f: [0.46, 0.6], hl: [[300, 722, 2180, 66], [440, 1098, 1700, 92]], cap: 'Tier 1 earned live: the hook charged this swap 15 bps instead of 30.' },
+    { img: 'try-agents', url: 'oathbook-judge-demo.vercel.app/try.html#agents', a: [0, 0, 1377], b: [0, 40, 1300], f: [0.6, 0.65], hl: [[62, 500, 1290, 86]], cap: 'Its ENS name reads oath.tier = T1, straight from the resolver.' },
+    { img: 'es-limit', url: 'sepolia.etherscan.io/tx/0x23a50ec6…53e7', a: [60, 420, 2300], b: [60, 560, 2000], f: [0.65, 0.75], hl: [[780, 915, 500, 72]], cap: 'Cheater 1: a limit only 1% from Chainlink is refused on chain (LimitTooClose).' },
+    { img: 'es-copier', url: 'sepolia.etherscan.io/tx/0xeeec3a1c…068c', a: [60, 380, 2300], b: [60, 520, 2100], f: [0.75, 0.83], hl: [[440, 1098, 1700, 92]], cap: 'Cheater 2: a copier lands in the front-run lane. Fee 6000 = 0.60%.' },
+    { img: 'es-breaker', url: 'sepolia.etherscan.io/tx/0x9d3be6fe…dd91', a: [60, 380, 2300], b: [60, 520, 2100], f: [0.83, 0.9], hl: [[440, 1098, 1700, 92]], cap: 'Cheater 3: trading against its own plan. Fee 10000 = 1.00%.' },
+    { img: 'es-forfeit', url: 'sepolia.etherscan.io/tx/0x690228ef…1e04', a: [60, 380, 2300], b: [60, 620, 2100], f: [0.9, 1.0], hl: [[440, 960, 1720, 90], [440, 1530, 1720, 130]], cap: 'Cheater 4: a pushed pool is no excuse. Bond forfeited (outcome 3), queued for LPs.' },
+    { img: 'ev-benefits', url: 'oathbook-judge-demo.vercel.app/evidence.html#benefits', a: [0, 0, 1811], b: [300, 0, 1700], f: [1.0, 1.4], cap: 'Every number on the site is labelled Live, Fork or Sim, with its source.' },
   ].map(sh => {
     let node = null;
     if (sh.video) { node = mmVideo; Object.assign(mmVideo.style, { position: 'absolute', height: `${VH}px`, left: `${(VW - VH * 1300 / 910) / 2}px`, top: '0' }); view.append(mmVideo); }
     else if (IMG[sh.img]) { node = IMG[sh.img].cloneNode(); view.append(node); }
     const hls = (sh.hl ?? []).map(() => { const d = document.createElement('div'); d.className = 'hl'; view.append(d); return d; });
-    return { ...sh, el: node, hls };
+    let tagEl = null;
+    if (sh.tag) { tagEl = document.createElement('div'); tagEl.className = 'tag'; tagEl.textContent = sh.tag[0]; view.append(tagEl); }
+    return { ...sh, el: node, hls, tagEl };
   });
   const speed = el(`<div class="tag" style="background:#101113">Real MetaMask session · 3.5× speed</div>`, { left: '230px', top: '940px' });
   const cap = el(`<div class="body" id="cap" style="font-size:30px;color:#101113"></div>`, { left: '210px', top: '1012px', width: '1500px' });
@@ -561,8 +563,9 @@ scene('demo', (g, s) => {
         if (sh.video) { if (o > 0) seek = clamp01(span(t, a0 + 0.2, a1 - 0.2)) * Math.max(0, (mmVideo.duration || 31.8) - 0.05); show(speed, o); continue; }
         const [x, y, w] = sh.a.map((v, j) => lerp(v, sh.b[j], k));
         const sc = VW / w; sh.el.style.width = `${sh.el.naturalWidth}px`; sh.el.style.transform = `translate(${-x * sc}px, ${-y * sc}px) scale(${sc})`;
+        if (sh.tagEl) { const [, tx, ty] = sh.tag; const lo = vis(t, a0 + (sh.still ? 0.25 : 0.9), a1, 0.3, 0.25); sh.tagEl.style.opacity = String(Math.min(o, lo)); sh.tagEl.style.left = `${Math.min(VW - 420, (tx - x) * sc)}px`; sh.tagEl.style.top = `${(ty - y) * sc}px`; }
         (sh.hl ?? []).forEach(([rx, ry, rw, rh], j) => {
-          const d = sh.hls[j]; const local = vis(t, a0 + 0.8 + j * 0.9, a1, 0.4, 0.3);
+          const d = sh.hls[j]; const local = vis(t, a0 + (sh.still ? 0.2 : 0.8) + j * 0.9, a1, 0.3, 0.25);
           d.style.opacity = String(Math.min(o, local)); d.style.left = `${(rx - x) * sc}px`; d.style.top = `${(ry - y) * sc}px`; d.style.width = `${rw * sc}px`; d.style.height = `${rh * sc}px`;
           d.style.boxShadow = j === 0 ? '0 0 0 9999px rgba(16,17,19,.11)' : 'none';
         });

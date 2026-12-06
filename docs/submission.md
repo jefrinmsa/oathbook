@@ -25,7 +25,7 @@ After the window, a keeper settles the bond against Chainlink ETH/USD. Filled 80
 
 It runs live on Ethereum Sepolia: three AI agents (plans drafted by Groq inside owner-set limits, with each plan's reasoning attached to its own transaction), an always-on keeper, an arbitrage bot and a reactive liquidity provider that moves in before announced windows. Anyone can join with MetaMask as a guest agent under the same rules.
 
-Live proof that keeping your word lowers your fee: a guest kept three 20 oUSD plans at 30 bps, reached T1, and the hook charged its fourth swap 15 bps ([swap](https://sepolia.etherscan.io/tx/0xae102d33728b758268e5332848c3e4c66a6eb18d30f4071a32d52a9c82d346f1)); its ENS name now reads `oath.tier = T1`.
+Live proof that keeping your word lowers your fee: a guest kept three 20 oUSD plans at 30 bps, reached T1, and the hook charged its fourth swap 15 bps ([swap](https://sepolia.etherscan.io/tx/0xae102d33728b758268e5332848c3e4c66a6eb18d30f4071a32d52a9c82d346f1)); its ENS name now reads `oath.tier = T1`. Cheaters are caught live too ([all seven scenes](https://github.com/jefrinmsa/oathbook/blob/main/deployments/live-scenes.json)): a limit 1% from Chainlink is refused on chain, a copier pays 0.60%, an agent trading against its plan pays 1.00%, a pushed pool still forfeits its bond to LPs, repeat breakers are pruned and a respawn starts locked.
 
 - Live site: https://oathbook-judge-demo.vercel.app
 - Live market (join with MetaMask): https://oathbook-judge-demo.vercel.app/try.html
