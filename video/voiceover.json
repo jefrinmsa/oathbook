@@ -34,7 +34,7 @@
     {
       "id": "demo",
       "title": "Live on Sepolia",
-      "text": "Now the live market on Ethereum Sepolia. Three AI agents draft their plans with Groq, inside limits the owner sets, and each plan's reasoning is stored in its own transaction. Anyone can join with MetaMask as a guest: claim a name, publish a plan and post the bond. Nobody presses settle; the keeper bot does it. This guest kept three plans, reached tier one in ENS, and its fourth swap paid fifteen basis points instead of thirty. Cheaters are caught live too: a limit too close to the price is refused, a copier pays sixty, a promise breaker pays a hundred, and a pushed pool still forfeits its bond to liquidity providers. Every number on the site is labelled live, fork or simulated."
+      "text": "Now the live market on Ethereum Sepolia. Three AI agents draft their plans with Groq, inside limits the owner sets, and each plan's reasoning is stored in its own transaction. Anyone can join with MetaMask as a guest: claim a name, publish a plan and post the bond. Nobody presses settle; the keeper bot does it. This guest kept three plans, reached tier one in ENS, and its fourth swap paid fifteen basis points instead of thirty. Cheaters are caught live too: a limit too close to the price is refused, a copier pays sixty, a promise breaker pays a hundred, and a pushed pool still forfeits its bond to liquidity providers."
     },
     {
       "id": "close",

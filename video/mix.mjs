@@ -10,9 +10,9 @@ const FF = 'C:/Users/msaje/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_M
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 // Must match SCENES in video/stage.js.
 const SCENES = [
-  { id: 'problem', dur: 16.5, vo: 0.8, len: 14.0 }, { id: 'title', dur: 13.5, vo: 1.2, len: 10.3 }, { id: 'why', dur: 19.5, vo: 0.6, len: 18.5 },
-  { id: 'how', dur: 34, vo: 0.6, len: 32.6 }, { id: 'ens', dur: 45, vo: 0.8, len: 43.8 }, { id: 'uniswap', dur: 44, vo: 0.8, len: 42.8 },
-  { id: 'demo', dur: 55.5, vo: 0.6, len: 53.0 }, { id: 'close', dur: 12, vo: 0.8, len: 9.3 },
+  { id: 'problem', dur: 14.5, vo: 0.8, len: 12.3 }, { id: 'title', dur: 13, vo: 1.2, len: 8.9 }, { id: 'why', dur: 17.5, vo: 0.6, len: 16.0 },
+  { id: 'how', dur: 31, vo: 0.6, len: 30.4 }, { id: 'ens', dur: 42.5, vo: 0.8, len: 41.0 }, { id: 'uniswap', dur: 38, vo: 0.8, len: 37.1 },
+  { id: 'demo', dur: 44, vo: 0.6, len: 42.7 }, { id: 'close', dur: 12.5, vo: 0.8, len: 8.9 },
 ];
 let acc = 0; for (const s of SCENES) { s.start = acc; acc += s.dur; }
 const TOTAL = acc;
