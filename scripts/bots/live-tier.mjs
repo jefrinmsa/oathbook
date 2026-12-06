@@ -58,8 +58,15 @@ if (cap !== null) assert.ok(cap >= parseEther(String(SIZE)), `${SIZE} oUSD is ab
 assert.ok(SIZE * 3 >= 50, 'three rounds must reach the 50 USD kept value that T1 needs');
 if (CHECK) process.exit(0);
 
-const funder = createWalletClient({ account: privateKeyToAccount(loadWallets('bot-wallets.local.json').arb), chain: sepolia, transport });
+// The arbitrage bot pays by default; OATHBOOK_FUNDER=consent (or keeper, lp) uses another bot wallet if arb runs low.
+const FUNDER = process.env.OATHBOOK_FUNDER || 'arb';
+const funderKey = loadWallets('bot-wallets.local.json')[FUNDER];
+assert.ok(funderKey, `no bot wallet named ${FUNDER}`);
+const funder = createWalletClient({ account: privateKeyToAccount(funderKey), chain: sepolia, transport });
+const funderBalance = await client.getBalance({ address: funder.account.address });
+log(`funder: ${FUNDER} bot ${funder.account.address} with ${formatEther(funderBalance)} ETH`);
 if (await client.getBalance({ address: me }) < FUND / 2n) {
+  assert.ok(funderBalance > FUND + parseEther('0.0005'), `the ${FUNDER} bot has only ${formatEther(funderBalance)} ETH; top it up or set OATHBOOK_FUNDER to another bot wallet (consent, keeper, lp)`);
   const hash = await funder.sendTransaction({ to: me, value: FUND });
   assert.equal((await client.waitForTransactionReceipt({ hash })).status, 'success', 'funding the guest failed');
   log(`funded ${me} with ${formatEther(FUND)} ETH: ${hash}`);
