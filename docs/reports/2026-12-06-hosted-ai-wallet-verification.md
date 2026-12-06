@@ -42,3 +42,14 @@ The trade form retained the prior commitment's `Settled: Forfeited` label while 
 ## Remaining completion gate
 
 Match a hosted bot's accepted AI planner log to its successful ENS publication and bond receipt. The hosted fixture check alone is insufficient for this gate. Preserve normal agent cadence and do not relabel historical rule-based commitments as AI-generated.
+
+## Completion evidence
+
+The remaining gate was subsequently verified against hosted job `145893646904`, run `47589923030`. At 02:11:00 UTC its DCA log recorded `planner (groq, openai/gpt-oss-20b): 10 USD, limit 9600 bps of R, 60 min window`. The same job then logged:
+
+- ENS publication: `0x77f072ecefd77185f002620fae5af04e5df96d962d2070dc8d7b4ff9af2b39fe`.
+- Bond: `0xfa65ff0378c8b91bac5653706b679dee14ecb3b566d7afb15bc130c3d33c93a4`.
+
+Both receipts were independently verified successful on public Sepolia, signed by DCA `0x885A64D31A46344d36FE80a36d5982E96872fE79`. Decoded bond input confirms 10 oUSD input, a 60-minute window and commitment `0xbf9591d9532c4a31bb8756d78c4c80b64ac0e68074146d7b6298ce07b13d171a`. This proves a hosted accepted AI draft progressed through real ENS publication and bonding. It does not claim every historical plan used AI, or that this newly opened DCA trade has already settled.
+
+Codex also added the planner source to the bot workflow push paths so planner changes restart the hosted process. This normal replacement finalized the previous job logs; the previous run is therefore cancelled by deployment, not a trading failure.
