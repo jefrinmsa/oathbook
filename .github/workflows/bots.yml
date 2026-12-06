@@ -16,6 +16,7 @@ on:
     paths:
       - '.github/workflows/bots.yml'
       - 'scripts/bots/**'
+      - 'scripts/agents/planner.mjs'
       - 'deployments/sepolia-live.json'
   schedule:
     - cron: '3,13,23,33,43,53 * * * *'
