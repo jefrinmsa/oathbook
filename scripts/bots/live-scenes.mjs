@@ -14,7 +14,7 @@
 // Evidence: deployments/live-scenes.json (live) or the console (fork).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createWalletClient, encodeDeployData, formatEther, getAddress, http, maxUint256, parseAbi, parseEther, parseEventLogs } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { sepolia } from 'viem/chains';
@@ -94,6 +94,13 @@ async function until(label, check, timeoutMs) {
 
 // ---------------------------------------------------------------- wallets
 const walletFile = 'scene-wallets.local.json';
+// A live run that stopped part-way leaves wallets that already hold guest names (join would revert WalletTaken)
+// and may hold bonded plans. Re-running starts clean: the old keys are kept, git-ignored, under a dated name.
+if (live && existsSync(walletFile) && !existsSync('deployments/live-scenes.json')) {
+  const archived = `scene-wallets.aborted-${new Date().toISOString().replace(/[:.]/g, '-')}.local.json`;
+  renameSync(walletFile, archived);
+  console.log(`An earlier live run did not finish; its wallets were moved to ${archived} and this run uses fresh ones.`);
+}
 const keys = live && existsSync(walletFile) ? JSON.parse(readFileSync(walletFile, 'utf8')) : {};
 const funder = live ? createWalletClient({ account: privateKeyToAccount(loadWallets('bot-wallets.local.json').arb), chain: sepolia, transport: http(process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com', { retryCount: 5 }) }) : null;
 let forkIndex = 0x5ce0;

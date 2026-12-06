@@ -1,0 +1,84 @@
+{
+  "page": "https://oathbook-judge-demo.vercel.app/try.html",
+  "wallet": "0x300cfb276DAb6D9237cD11BA1439167B78D3d6A8",
+  "startedAt": "2026-12-06T05:23:50.753Z",
+  "rounds": [
+    {
+      "round": 1,
+      "name": "guest-300cfb27.oathbook-agents.eth",
+      "commitment": "0xf9fef87d17da8e221545e69c167bed84a6750c76327b1e087fb1fe7830f4ab96",
+      "sizeUsd": 20,
+      "swap": {
+        "tx": "0x567d437ca3361af39582b7c03bfbc55a7080275c000818c783235fbb474681d7",
+        "lane": "Oath",
+        "feeBps": 30
+      },
+      "settlement": "0x5deeb91b924e1e528b11d3ec5e0ab4e6be6ab4d137d1082ae0789dbcb8fc331c",
+      "tierAfter": 0,
+      "markoutAfterBps": 0
+    },
+    {
+      "round": 2,
+      "name": "guest-300cfb27.oathbook-agents.eth",
+      "commitment": "0xfe7ba1518e6d96a1dc819cc18ba1927fc36a2276e44c73b2b56b91e5c9877e88",
+      "sizeUsd": 20,
+      "swap": {
+        "tx": "0xaab25483d9d8f0b01e7ca97097979305188e3f4d9c99eede66b9736ce5f87904",
+        "lane": "Oath",
+        "feeBps": 30
+      },
+      "settlement": "0xe21a3ee1533f3e6c3a368d80259bd24f5e2b95106bc3e8222976b14a2e77217e",
+      "tierAfter": 0,
+      "markoutAfterBps": 0
+    },
+    {
+      "round": 3,
+      "name": "guest-300cfb27.oathbook-agents.eth",
+      "commitment": "0x9fd101c58c93d6f7c578e7d46ad85cb60060e1302d907899d7c6c4cebba1b0d3",
+      "sizeUsd": 20,
+      "swap": {
+        "tx": "0x73a2f2f79e38b4d6cc2ccf5adb4a518d057bb6df9c50138c41442d6883cee10b",
+        "lane": "Oath",
+        "feeBps": 30
+      },
+      "settlement": "0x66c553d5493332e4da04a76900ee63c5937af630f63ffc116147d3b02d00d978",
+      "tierAfter": 1,
+      "markoutAfterBps": 28
+    },
+    {
+      "round": 4,
+      "name": "guest-300cfb27.oathbook-agents.eth",
+      "commitment": "0xc1ef0301a6a1a8f45a8ccd964382ae25e8a34ea78a2cfe11e3a13cf195072703",
+      "sizeUsd": 20,
+      "swap": {
+        "tx": "0xae102d33728b758268e5332848c3e4c66a6eb18d30f4071a32d52a9c82d346f1",
+        "lane": "Oath",
+        "feeBps": 15
+      },
+      "settlement": "0xa3b290b9c9cc6f58f0a532f6142e3790f8eb55d1b97db36405b8bfd5adbd8056",
+      "tierAfter": 1,
+      "markoutAfterBps": 28
+    }
+  ],
+  "result": "T1 earned live: round 4's Oath-lane swap paid 15 bps instead of 30.",
+  "finishedAt": "2026-12-06T06:36:52.216Z",
+  "guestTransactions": [
+    "0x8de4a276898fc01ac8b3baa68effe30ece6453db21ce3b4fbc6a35ae3b325ba2",
+    "0x52f4992d0c16a8d9ea6e5d3607b43578b860f70ffecf4332c752d2be966f3e66",
+    "0x79d03ad6dead24208188b6c4426accbc368b3e201456f1384823ed0e98abab45",
+    "0xd5bc8f51cf15a63cf70519efb5adbd6a367a521a2344ab7e9b278695a128ae2b",
+    "0x22d514024da964c7db28d70e39bc09f5d3cbfeb3e86a2f497f94051b9f291611",
+    "0x007a61077a43879225d60f81da50db058d28dfed7f78142b2e0c0a120ce4b69a",
+    "0xab85a18dff88974ad568e92bee150edc5cb294285bba192e302e35cc18399516",
+    "0x567d437ca3361af39582b7c03bfbc55a7080275c000818c783235fbb474681d7",
+    "0x74090100026c6878bbf1c434c549fb4b1f9dbe4f33f328f0e3c2862f34c3f588",
+    "0xa1bd157bddfa1f2458aa005d8b3196e64d7542fbc0f91d62f65e777c1e7cec6e",
+    "0xaab25483d9d8f0b01e7ca97097979305188e3f4d9c99eede66b9736ce5f87904",
+    "0x92b8a949688f6afe78968f8bf1425a2944b806d033c21af57656428983119077",
+    "0xd8d27b81443b183e3f9f907a60ecb74b3afed873ba2eef6b3e25d5e2758cbd2c",
+    "0x73a2f2f79e38b4d6cc2ccf5adb4a518d057bb6df9c50138c41442d6883cee10b",
+    "0x56d340eb682647df39915f0b8215990287c56974cb808b6c328f2c8619d5f30f",
+    "0x1a8df6605dd3ba3b3c5d4bd5fc7b8058d56fd9796ec302deb1b08e1a6c63aad7",
+    "0xae102d33728b758268e5332848c3e4c66a6eb18d30f4071a32d52a9c82d346f1"
+  ]
+}
