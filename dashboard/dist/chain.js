@@ -1,7 +1,8 @@
 // Minimal read-only Sepolia access for the static pages: JSON-RPC, hand-encoded calls, ENS records and logs.
 // No keys, no server. Test hooks: ?rpc=<loopback anvil> and ?config=<file>.json, as on the live page.
 const query = new URLSearchParams(location.search);
-export const RPC = /^http:\/\/127\.0\.0\.1:\d+$/.test(query.get('rpc') ?? '') ? query.get('rpc') : 'https://ethereum-sepolia-rpc.publicnode.com';
+import { ENDPOINTS, rpcRequest } from './rpc.js';
+export const RPC = ENDPOINTS[0];
 export const CONFIG = /^[\w-]+\.json$/.test(query.get('config') ?? '') ? query.get('config') : 'live.json';
 export const E = 10n ** 18n;
 export const SEL = { latestRoundData: '0xfeaf968c', poolRate: '0xd9ffbf28', resolve: '0x9061b923', text: '0x59d1d43c' };
@@ -35,13 +36,8 @@ function bytesAt(hex, index = 0) {
 }
 export const hexText = hex => new TextDecoder().decode(new Uint8Array((hex.match(/.{2}/g) ?? []).map(b => parseInt(b, 16))));
 
-export async function rpc(method, params) {
-  const response = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-  const body = await response.json();
-  if (body.error) throw Error(body.error.message);
-  return body.result;
-}
+// Spread over the public endpoints, with failover on rate limits (rpc.js).
+export const rpc = (method, params) => rpcRequest(method, params);
 export const call = (to, data) => rpc('eth_call', [{ to, data }, 'latest']);
 export const blockNumber = async () => BigInt(await rpc('eth_blockNumber', []));
 

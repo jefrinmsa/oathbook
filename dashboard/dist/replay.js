@@ -5,7 +5,7 @@ const node = (tag, text, cls) => {
   return item;
 };
 const $ = (id) => document.getElementById(id);
-const rpcUrl = 'https://ethereum-sepolia-rpc.publicnode.com';
+import { rpcRequest } from './rpc.js';
 const feed = '0x694AA1769357215DE4FAC081bf1f309aDC325306';
 const staleAfterSeconds = 7200;
 let replay;
@@ -13,12 +13,8 @@ let stopPlayback = () => {};
 let observeGraph = () => {};
 let requestId = 0;
 async function call(to, data) {
-  const response = await fetch(rpcUrl, { method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({jsonrpc:'2.0',id:++requestId,method:'eth_call',params:[{to,data},'latest']}),
-    signal:AbortSignal.timeout(9000) });
-  if (!response.ok) throw Error('RPC unavailable');
-  const { result, error } = await response.json();
-  if (error || !/^0x[0-9a-f]+$/i.test(result)) throw Error('RPC did not return a reading');
+  const result = await rpcRequest('eth_call', [{to,data},'latest'], { timeout: 9000 });
+  if (!/^0x[0-9a-f]+$/i.test(result ?? '')) throw Error('RPC did not return a reading');
   return result.slice(2);
 }
 const word = (hex, n) => BigInt('0x' + hex.slice(n*64, (n+1)*64));

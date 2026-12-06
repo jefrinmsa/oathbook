@@ -78,7 +78,7 @@ try {
         await page.waitForFunction(()=>/\$|unavailable/.test(document.querySelector('#price').textContent));
       });
       console.log('Live browser read:',await page.locator('#price').textContent(), await page.locator('#ens').textContent());
-      await page.route('https://ethereum-sepolia-rpc.publicnode.com/', route=>{
+      await page.route(/ethereum-sepolia-rpc.publicnode.com|sepolia.gateway.tenderly.co/, route=>{
         const request=route.request().postDataJSON();
         const sig=request.params[0].data;
         const stale=Math.floor(Date.now()/1000)-10000;
@@ -90,7 +90,7 @@ try {
       await page.getByRole('button',{name:'Refresh reads'}).click();
       await page.getByText('Stale · $1,500.00',{exact:true}).waitFor();
       await page.unrouteAll({behavior:'wait'});
-      await page.route('https://ethereum-sepolia-rpc.publicnode.com/',route=>route.abort());
+      await page.route(/ethereum-sepolia-rpc.publicnode.com|sepolia.gateway.tenderly.co/,route=>route.abort());
       await page.getByRole('button',{name:'Refresh reads'}).click();
       await page.getByText('Live price unavailable',{exact:true}).waitFor();
       assert.equal(await page.locator('#timeline li').count(),5);

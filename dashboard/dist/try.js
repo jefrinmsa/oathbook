@@ -4,7 +4,7 @@
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 // Test hooks: a loopback fork RPC and a local config file (for rehearsals only).
-const RPC = /^http:\/\/127\.0\.0\.1:\d+$/.test(query.get('rpc') ?? '') ? query.get('rpc') : 'https://ethereum-sepolia-rpc.publicnode.com';
+import { rpcRequest } from './rpc.js'; // public endpoints with failover; ?rpc=<loopback> pins a fork
 const CONFIG = /^[\w-]+\.json$/.test(query.get('config') ?? '') ? query.get('config') : 'live.json';
 const CHAIN = '0xaa36a7';
 const E = 10n ** 18n;
@@ -77,13 +77,7 @@ function isqrt(value) {
 const sqrtFor = price1Per0 => isqrt(price1Per0 * 2n ** 192n / E);
 
 // ---------------------------------------------------------------- reads
-async function rpc(method, params) {
-  const response = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-  const body = await response.json();
-  if (body.error) throw Error(body.error.message);
-  return body.result;
-}
+const rpc = (method, params) => rpcRequest(method, params);
 const call = (to, data, from) => rpc('eth_call', [{ to, data, ...(from ? { from } : {}) }, 'latest']);
 async function ensText(dns, node, key) {
   const inner = strip(SEL.text) + word(node) + word(0x40n) + tail(utf8Hex(key));
