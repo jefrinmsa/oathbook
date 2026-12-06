@@ -15,7 +15,7 @@ import { dirname } from 'node:path';
 import { decodeFunctionData, encodeAbiParameters, formatEther, getAddress, keccak256, maxUint256, parseEventLogs, toFunctionSelector } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { connect, sendTx, signer } from '../v3-common.mjs';
-import { draftPlan } from '../agents/planner.mjs';
+import { draftPlan, plannerNote } from '../agents/planner.mjs';
 import { AGENT_ROLES, BOT_ROLES, firstRoundAtOrAfter, getLogsChunked, loadDeployment, loadWallets, sqrtFor } from './common.mjs';
 
 const E = 10n ** 18n;
@@ -289,7 +289,10 @@ async function runAgent(role) {
       `${result.source === 'rules' ? 'the rule-based fallback' : `${result.source} (${result.model})`}: ${draft.sizeUsd} USD, limit ${draft.minRateBps} bps, ${Number(window) / 60} min window
 `);
   }
-  await send(role, fleet, 'publishPlan', [d.nodes[role], await read(book, 'publishedPlan', [plan])]);
+  // The planner's verdict rides on the plan's own transaction after the ABI arguments (the contract ignores the
+  // extra bytes), so anyone can read who drafted the plan and why straight from Sepolia.
+  await send(role, fleet, 'publishPlan', [d.nodes[role], await read(book, 'publishedPlan', [plan])],
+    { dataSuffix: plannerNote(result) });
   await approveOnce(role, d.usd, d.book);
   for (let attempt = 1; ; attempt++) {
     try { await send(role, book, 'commit', [plan]); break; }

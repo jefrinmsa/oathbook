@@ -386,3 +386,60 @@ details > summary:hover::before { transform: rotate(90deg); }
 }
 .subpage main .replay-progress button { overflow: visible; }
 .replay-progress li { border: 0 !important; padding: 0 !important; margin: 0 !important; display: block !important; } .subpage main .replay-progress button { margin: 0; box-sizing: border-box; }
+
+/* Section menu on tablets and phones: a second row that scrolls sideways instead of disappearing. */
+.topnav a { position: relative; padding: 6px 0; }
+.topnav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--blue); transform: scaleX(0); transform-origin: right; transition: transform .35s var(--ease); }
+.topnav a:hover::after { transform: scaleX(1); transform-origin: left; }
+@media (max-width: 900px) {
+  .topbar .topnav { display: flex; grid-row: 2; grid-column: 1 / -1; gap: 20px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--pad) * -1); padding: 4px var(--pad) 0; border-top: 1px solid var(--line);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--pad), #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 var(--pad), #000 calc(100% - 28px), transparent 100%); }
+  .topbar .topnav::-webkit-scrollbar { display: none; }
+  .topnav a { padding: 10px 0 12px; font-size: 13px; }
+  .subpage main > section { scroll-margin-top: 120px; }
+}
+
+/* Live market: why each agent planned its trade. */
+.subpage .reasons-title { margin: 34px 0 6px; font: 500 24px/1.2 "Newsreader", Georgia, serif; }
+.subpage .reasons-lede { max-width: 72ch; color: var(--ink-2); font-size: 15px; line-height: 1.6; margin: 0 0 16px; }
+.reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.reason { display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--raised); border: 1px solid var(--line-strong); border-top: 3px solid var(--blue); box-shadow: 4px 4px 0 rgba(16,17,19,.05); animation: scene-up .5s var(--ease) both; }
+.reason header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.reason header a { font: 500 20px/1 "Newsreader", Georgia, serif; color: var(--ink); text-decoration: none; }
+.reason header a:hover { color: var(--blue); }
+.reason-by { font: 500 10.5px/1.6 var(--mono); letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border: 1px solid currentColor; }
+.reason-by.ai { color: var(--blue); background: var(--blue-soft); }
+.reason-by.plain { color: var(--muted); }
+.reason blockquote { margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--line-strong); font: 400 17px/1.5 "Newsreader", Georgia, serif; color: var(--ink); }
+.reason footer { margin-top: auto; font: 400 12px/1.5 var(--mono); color: var(--muted); }
+.reason footer a { color: var(--ink-2); }
+
+/* Evidence: who benefits. */
+.benefits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.benefit { display: flex; flex-direction: column; padding: 22px; background: var(--raised); border: 1px solid var(--line-strong); border-top: 4px solid var(--green); box-shadow: 5px 5px 0 rgba(16,17,19,.05); }
+.benefit:nth-child(2) { border-top-color: var(--blue); }
+.benefit.pays { border-top-color: var(--red); }
+.subpage .benefit h3 { margin: 0 0 14px; font: 500 12px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.benefit .big { margin: 0; font: 400 clamp(30px, 3vw, 42px)/1.05 "Newsreader", Georgia, serif; color: var(--ink); }
+.benefit .sub { margin: 6px 0 16px; font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.benefit ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.benefit li { padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.benefit li .source { margin-left: 4px; }
+@media (max-width: 900px) { .benefits { grid-template-columns: minmax(0, 1fr); } }
+/* Evidence: what is new. */
+.subpage table.novelty th[scope="row"] { font: 500 14px/1.4 var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink); text-align: left; min-width: 230px; }
+.subpage table.novelty th[scope="row"] small { display: block; margin-top: 3px; font: 400 10.5px/1.4 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.subpage table.novelty td { text-align: center; color: var(--faint); font-size: 13.5px; }
+.subpage table.novelty td.yes { color: var(--ink-2); font-weight: 500; }
+.subpage table.novelty tr.old td, .subpage table.novelty tr.old th { opacity: .62; }
+.subpage table.novelty .us { background: var(--blue-soft) !important; color: var(--blue); border-left: 2px solid var(--blue); border-right: 2px solid var(--blue); }
+.subpage table.novelty thead .us { color: var(--blue); font-weight: 600; }
+.subpage table.novelty td.us.new { font-weight: 600; }
+.subpage table.novelty tbody tr:last-child .us { border-bottom: 2px solid var(--blue); }
+/* Reason cards: their own header and footer, not the page's. */
+.reason header, .reason footer { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; padding: 0; border: 0; background: none; max-width: none; width: auto; box-shadow: none; }
+.reason header { justify-content: space-between; }
+.reason footer { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+/* A long section menu never squeezes the main button. */
+.pill { white-space: nowrap; flex: none; }
+.topnav { min-width: 0; gap: clamp(12px, 1.6vw, 22px); }

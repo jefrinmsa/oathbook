@@ -366,6 +366,18 @@ contract FleetTest is Test {
         assertEq(resolver.text(_dns("treasury"), "oath.plan"), "");
     }
 
+    /// The bots append the planner's note ("OATHAI1:" + JSON) after the ABI arguments of publishPlan. The extra
+    /// bytes must be ignored: the call succeeds and only the plan reaches ENS.
+    function testPlannerNoteAfterTheArgumentsIsIgnored() public {
+        bytes32 node = _spawn("treasury", treasury);
+        bytes memory call = abi.encodeCall(OathFleet.publishPlan, (node, "treasury plan"));
+        bytes memory note = bytes('OATHAI1:{"by":"groq","model":"openai/gpt-oss-20b","why":"small, wide limit"}');
+        vm.prank(treasury);
+        (bool ok,) = address(fleet).call(bytes.concat(call, note));
+        assertTrue(ok);
+        assertEq(resolver.text(_dns("treasury"), "oath.plan"), "treasury plan");
+    }
+
     /// Prune after two unexcused breaks in ten; a pruned name can no longer check in. Invariant 13: with two
     /// recent prunes, a new child is locked at T0 for five announcements.
     function testPruneAndRespawnLock() public {

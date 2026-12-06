@@ -19,7 +19,7 @@ const runs = new Map();
 const publicAssets = new Map([
   // The container runs the fork demo behind /api, so its home is the evidence page with the demo trade button.
   ['/', ['evidence.html','text/html']], ['/evidence.html', ['evidence.html','text/html']], ['/style.css',['style.css','text/css']], ['/theme.css',['theme.css','text/css']],
-  ['/results.js',['results.js','text/javascript']], ['/results.json',['results.json','application/json']],
+  ['/results.js',['results.js','text/javascript']], ['/benefits.js',['benefits.js','text/javascript']], ['/results.json',['results.json','application/json']],
   ['/drill-v3.json',['drill-v3.json','application/json']],
   ['/replay.js',['replay.js','text/javascript']], ['/replay.json',['replay.json','application/json']],
   ['/judge-live.js',['judge-live.js','text/javascript']],

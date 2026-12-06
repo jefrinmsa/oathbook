@@ -142,6 +142,63 @@ async function renderAgents() {
   $('agents-table').replaceChildren(table);
 }
 
+// ---------------------------------------------------------------- planner notes
+// The bots append "OATHAI1:" + JSON {by, model, why} after the ABI arguments of publishPlan (scripts/agents/planner.mjs).
+const NOTE_HEX = utf8Hex('OATHAI1:');
+function plannerNote(input) {
+  const hex = strip(input ?? '').toLowerCase();
+  const at = hex.indexOf(NOTE_HEX);
+  if (at < 0 || at % 2) return null;
+  try { return JSON.parse(hexText(hex.slice(at + NOTE_HEX.length))); } catch { return null; }
+}
+const PROVIDERS = { groq: 'Groq', gemini: 'Gemini', claude: 'Claude' };
+const ago = seconds => seconds < 90 ? 'just now' : seconds < 5400 ? `${Math.round(seconds / 60)} min ago` : seconds < 129600 ? `${Math.round(seconds / 3600)} h ago` : `${Math.round(seconds / 86400)} days ago`;
+async function latestPlanTx(agent, head, deploy) {
+  // Newest first, 5,000 blocks at a time, at most about three days back.
+  for (let to = head, n = 0; to >= deploy && n < 4; to -= 5000n, n++) {
+    const from = to - 4999n > deploy ? to - 4999n : deploy;
+    const found = await logs(cfg.fleet, [TOPIC.PlanPublished, agent.node], from, to);
+    if (found.length) return found.at(-1);
+  }
+  return null;
+}
+async function renderReasons() {
+  const head = BigInt(await rpc('eth_blockNumber', []));
+  const deploy = BigInt(cfg.deployBlock);
+  const t = await now();
+  const cards = await Promise.all(Object.values(cfg.agents).map(async agent => {
+    const card = document.createElement('article');
+    card.className = 'reason';
+    const label = agent.name.split('.')[0];
+    const log = await latestPlanTx(agent, head, deploy).catch(() => null);
+    const tx = log ? await rpc('eth_getTransactionByHash', [log.transactionHash]).catch(() => null) : null;
+    const block = log ? await rpc('eth_getBlockByNumber', [log.blockNumber, false]).catch(() => null) : null;
+    const note = plannerNote(tx?.input);
+    const by = !log ? 'No plan in the last three days' : !note ? 'Published before planner notes were attached'
+      : note.by === 'rules' ? 'Rule-based fallback' : `${PROVIDERS[note.by] ?? note.by} · ${note.model ?? 'model'}`;
+    const head_ = document.createElement('header');
+    const name = document.createElement('a');
+    name.href = `https://sepolia.app.ens.domains/${agent.name}`; name.textContent = label;
+    const badge = document.createElement('span');
+    badge.className = `reason-by ${note && note.by !== 'rules' ? 'ai' : 'plain'}`;
+    badge.textContent = by;
+    head_.append(name, badge);
+    const why = document.createElement('blockquote');
+    why.textContent = note?.why || (log ? 'No reason recorded for this plan.' : 'This agent has not announced a trade recently.');
+    const foot = document.createElement('footer');
+    if (log) {
+      foot.append(`Plan published ${block ? ago(Number(t - BigInt(block.timestamp))) : ''} · `);
+      const a = document.createElement('a');
+      a.href = etherscan(log.transactionHash); a.textContent = `${short(log.transactionHash)} ↗`;
+      a.title = 'The note is in this transaction\'s input data, after the publishPlan arguments';
+      foot.append(a);
+    }
+    card.append(head_, why, foot);
+    return card;
+  }));
+  $('agent-reasons').replaceChildren(...cards);
+}
+
 async function logs(address, topics, fromBlock, toBlock) {
   const out = [];
   for (let from = fromBlock; from <= toBlock; from += 5000n) {
@@ -643,8 +700,11 @@ $('commitment-form').onsubmit = event => {
 };
 
 // ---------------------------------------------------------------- start
+let loops = 0;
 async function loop() {
-  await Promise.allSettled([renderMarket(), renderAgents(), renderActivity(), renderCommitment().catch(error => {
+  // Plans change every few minutes at most: the reasons are re-read every second minute, not on every pass.
+  const reasons = loops++ % 4 === 0 ? renderReasons().catch(error => { $('agent-reasons').textContent = `Could not read the plan transactions: ${error.message}`; }) : null;
+  await Promise.allSettled([reasons, renderMarket(), renderAgents(), renderActivity(), renderCommitment().catch(error => {
     $('commitment-view').textContent = `Could not read this commitment: ${error.message.split('\n')[0]}`;
   }), refresh().catch(() => {
     for (const id of ['bond-btn', 'trade-btn', 'break-btn', 'settle-btn']) $(id).disabled = true;

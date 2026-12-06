@@ -70,10 +70,10 @@ export function serial(wallet, task) {
 }
 
 /** Simulates first to surface the custom error, then sends. With expectRevert, mines the failing call as evidence. */
-export async function sendTx(ctx, wallet, contract, functionName, args, { gas, expectRevert, value } = {}) {
+export async function sendTx(ctx, wallet, contract, functionName, args, { gas, expectRevert, value, dataSuffix } = {}) {
   let reason;
   try {
-    await ctx.client.simulateContract({ ...contract, functionName, args, account: wallet.account.address, value });
+    await ctx.client.simulateContract({ ...contract, functionName, args, account: wallet.account.address, value, dataSuffix });
   } catch (error) {
     reason = error.walk?.(cause => cause instanceof ContractFunctionRevertedError)?.data?.errorName ?? error.shortMessage;
     if (!expectRevert) throw Error(`${functionName} would revert: ${reason}`);
@@ -81,10 +81,10 @@ export async function sendTx(ctx, wallet, contract, functionName, args, { gas, e
   if (expectRevert && reason !== expectRevert) throw Error(`${functionName}: expected ${expectRevert}, simulation gave ${reason ?? 'success'}`);
   // Headroom over the estimate: the hook's guarded payout makes tight estimates fragile.
   const limit = expectRevert ? 1_500_000n : gas ?? (await ctx.client.estimateContractGas({
-    ...contract, functionName, args, value, account: wallet.account.address,
+    ...contract, functionName, args, value, dataSuffix, account: wallet.account.address,
   })) * 13n / 10n + 50_000n;
   return serial(wallet, async () => {
-    const hash = await wallet.writeContract({ ...contract, functionName, args, value, gas: limit });
+    const hash = await wallet.writeContract({ ...contract, functionName, args, value, dataSuffix, gas: limit });
     const receipt = await confirm(ctx, hash);
     if (receipt.status !== (expectRevert ? 'reverted' : 'success')) throw Error(`${functionName} ${receipt.status}: ${hash}`);
     return receipt;

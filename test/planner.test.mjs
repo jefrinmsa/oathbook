@@ -79,3 +79,17 @@ test('JSON mode refused (HTTP 400) is retried without it; other HTTP errors fall
   assert.equal(fallback.source, 'rules');
   assert.throws(() => parseDraft('no json here'), /no JSON/);
 });
+
+test('the planner note appended to publishPlan round-trips, and plain calls carry none', async () => {
+  const { plannerNote, readPlannerNote } = await import('../scripts/agents/planner.mjs');
+  const { encodeFunctionData, parseAbi } = await import('viem');
+  const call = encodeFunctionData({ abi: parseAbi(['function publishPlan(bytes32 node,string plan)']), functionName: 'publishPlan',
+    args: ['0x' + '11'.repeat(32), 'oath plan v1'] });
+  const suffix = plannerNote({ source: 'groq', model: 'openai/gpt-oss-20b', draft: { rationale: '  Small size,\n wide limit. ' + 'x'.repeat(400) } });
+  const note = readPlannerNote(call + suffix.slice(2));
+  assert.equal(note.by, 'groq');
+  assert.equal(note.model, 'openai/gpt-oss-20b');
+  assert.ok(note.why.startsWith('Small size, wide limit.') && note.why.length === 280);
+  assert.deepEqual(readPlannerNote(call + plannerNote({ source: 'rules', model: 'm', draft: { rationale: 'r' } }).slice(2)), { by: 'rules', model: null, why: 'r' });
+  assert.equal(readPlannerNote(call), null);
+});

@@ -131,6 +131,22 @@ Reply with one JSON object with exactly these fields: ${JSON.stringify(SCHEMA.pr
   return { draft: parseDraft(text), model: json.model || model, source: provider };
 }
 
+/** Marks the planner's verdict appended to a publishPlan transaction: "OATHAI1:" then compact JSON. */
+export const NOTE_MARKER = 'OATHAI1:';
+/** Hex suffix naming who drafted a plan, the model and its reason (trimmed), for its publishPlan transaction. */
+export function plannerNote({ source, model, draft }) {
+  const why = String(draft?.rationale ?? '').replace(/\s+/g, ' ').trim().slice(0, 280);
+  const note = NOTE_MARKER + JSON.stringify({ by: source, model: source === 'rules' ? null : model ?? null, why });
+  return '0x' + Buffer.from(note, 'utf8').toString('hex');
+}
+/** Reads a planner note back out of a transaction's input, or null when there is none. */
+export function readPlannerNote(input) {
+  const hex = String(input).toLowerCase().replace(/^0x/, '');
+  const at = hex.indexOf(Buffer.from(NOTE_MARKER, 'utf8').toString('hex'));
+  if (at < 0 || at % 2) return null;
+  try { return JSON.parse(Buffer.from(hex.slice(at), 'hex').toString('utf8').slice(NOTE_MARKER.length)); } catch { return null; }
+}
+
 /** The planner to use: the first provider with credentials, or null for the rule-based draft. */
 export function selectPlanner(env = process.env) {
   if (env.OATHBOOK_PLANNER === 'rules') return null;

@@ -27,9 +27,10 @@
 <script type="module" src="./judge-live.js"></script>
 <script type="module" src="./drill.js"></script>
 <script type="module" src="./results.js"></script>
+<script type="module" src="./benefits.js"></script>
 </head>
 <body class="subpage">
-<header class="topbar"><a class="wordmark" href="./">OATHBOOK</a><nav class="topnav" aria-label="Jump to"><a href="#replay">Trade</a><a href="#comparison">Comparison</a><a href="#measured">Results</a><a href="#drills">Cheater drills</a><a href="#fleet-drill">Fleet drill</a><a href="#reference">Live reads</a></nav><a class="pill" href="./try.html">Launch App</a></header>
+<header class="topbar"><a class="wordmark" href="./">OATHBOOK</a><nav class="topnav" aria-label="Jump to"><a href="#replay">Trade</a><a href="#benefits">Benefits</a><a href="#new">New</a><a href="#comparison">Comparison</a><a href="#measured">Results</a><a href="#drills">Cheater drills</a><a href="#fleet-drill">Fleet drill</a><a href="#reference">Live reads</a></nav><a class="pill" href="./try.html">Launch App</a></header>
 <main>
   <section id="replay" data-enter>
     <div class="eyebrow">TRADE REPLAY</div>
@@ -96,6 +97,66 @@
       <details><summary>View verified transaction receipts</summary><ol id="timeline" aria-label="Verified transaction sequence"></ol></details>
       <p class="caption" id="lp-status"></p>
     </div>
+  </section>
+  <section id="benefits">
+    <div class="eyebrow">WHO BENEFITS</div>
+    <h2>Honest traders and LPs gain. Copiers and breakers pay.</h2>
+    <p>Announcing a trade is not free: the bond and the extra transactions cost gas. Below, what each side gets, measured. Every figure is read from <a href="./results.json">results.json</a> (<code>npm run results</code>) and labelled by source.</p>
+    <div class="benefits" id="benefits-body" role="status">
+      <article class="benefit">
+        <h3>The honest trader</h3>
+        <p class="big" data-b="tierFee">–</p>
+        <p class="sub">Fee once the agent's tier rises with kept, harmless trades</p>
+        <ul>
+          <li><span data-b="frontRunCut">–</span> <span class="source sim">Sim</span></li>
+          <li><span data-b="frontRunFlip">–</span> <span class="source sim">Sim</span></li>
+          <li><span data-b="breakEven">–</span> <span class="source sim">Sim</span></li>
+        </ul>
+      </article>
+      <article class="benefit">
+        <h3>Liquidity providers</h3>
+        <p class="big" data-b="lpNet">–</p>
+        <p class="sub">Net to LPs from bonded plans on the live market</p>
+        <ul>
+          <li><span data-b="lpParts">–</span> <span class="source live">Live</span></li>
+          <li><span data-b="lpWarning">–</span> <span class="source live">Live</span></li>
+          <li><span data-b="lpDiscount">–</span> <span class="source sim">Sim</span></li>
+        </ul>
+      </article>
+      <article class="benefit pays">
+        <h3>Copiers and promise-breakers</h3>
+        <p class="big" data-b="penaltyFees">–</p>
+        <p class="sub">Front-run lane and promise-breaker lane fees, against 0.30% for everyone else</p>
+        <ul>
+          <li><span data-b="forfeits">–</span> <span class="source live">Live</span></li>
+          <li>A copier who splits its trade inside a block still lands in the front-run lane. <span class="source fork">Fork</span></li>
+          <li>Two unexcused breaks in ten announcements prune the agent's ENS name. <span class="source fork">Fork</span></li>
+        </ul>
+      </article>
+    </div>
+    <p class="caption" id="benefits-asof"></p>
+  </section>
+  <section id="new">
+    <div class="eyebrow">WHAT IS NEW</div>
+    <h2>Bonds and markouts exist. A bonded promise of a future trade did not.</h2>
+    <p>The closest prior work already prices agents by bonded identity and checks trades after the fact. Oathbook does not claim those as new. Its new piece is a dated, bonded, public promise of a specific future trade, which gives liquidity time to move in, plus a record in ENS that a second pool reads.</p>
+    <div class="terminal">
+      <div class="table-scroll">
+      <table class="novelty"><caption class="sr-only">Oathbook compared with the closest prior work</caption>
+        <thead><tr><th scope="col">Capability</th><th scope="col">Amino Hooks</th><th scope="col">ToxicFlow Passport</th><th scope="col">ProofOfPool</th><th scope="col">Strategies in ENS records</th><th scope="col" class="us">Oathbook</th></tr></thead>
+        <tbody>
+          <tr class="old"><th scope="row">Bond behind the agent <small>not claimed as new</small></th><td class="yes">Yes</td><td>–</td><td>–</td><td>–</td><td class="us yes">Yes, per announcement</td></tr>
+          <tr class="old"><th scope="row">Check after the swap (markout) <small>not claimed as new</small></th><td class="yes">Yes</td><td class="yes">Yes</td><td>–</td><td>–</td><td class="us yes">Yes</td></tr>
+          <tr class="old"><th scope="row">Fee tiers from past behaviour <small>not claimed as new</small></th><td class="yes">Yes</td><td>–</td><td class="yes">Yes</td><td>–</td><td class="us yes">Yes</td></tr>
+          <tr><th scope="row">Dated, public promise of a specific future trade</th><td>–</td><td>–</td><td>–</td><td>Preferences, not commitments</td><td class="us yes new">Yes, in <code>oath.plan</code></td></tr>
+          <tr><th scope="row">Liquidity repositions before the trade</th><td>–</td><td>–</td><td>–</td><td>–</td><td class="us yes new">Yes, the reactive LP</td></tr>
+          <tr><th scope="row">Bond forfeited to LPs for a broken promise, judged against Chainlink</th><td>–</td><td>–</td><td>–</td><td>–</td><td class="us yes new">Yes</td></tr>
+          <tr><th scope="row">Reputation in ENS that a second pool prices from</th><td>–</td><td>–</td><td>–</td><td>–</td><td class="us yes new">Yes, <code>oath.tier</code> → pool B</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+    <p class="caption">From each project's public description, checked 3–4 December 2026; not exhaustive. "–" means the description does not mention it. Full comparison: <a href="https://github.com/jefrinmsa/oathbook/blob/main/docs/03-design.md">docs/03-design.md</a>.</p>
   </section>
   <section id="comparison">
     <div class="eyebrow">CONTROLLED EXPERIMENT · SIMULATED</div>
