@@ -16,6 +16,7 @@ Oathbook lets a treasury agent publish a future trade plan through ENS, back it 
 - [Live Sepolia dashboard](https://oathbook-judge-demo.vercel.app/try.html) for current ENS plans, pool prices, and transaction receipts. You can inspect activity without connecting a wallet.
 - [Try it with MetaMask](https://oathbook-judge-demo.vercel.app/try.html#join). Connect on Ethereum Sepolia, claim a guest ENS subname and test tokens, publish a plan, post a bond, and swap during your window. Sepolia ETH pays gas. The keeper settles once the trade is eligible, even if you close the page.
 - [Deployment manifest](deployments/sepolia-live.json), [measured results](docs/results.md), and [demo and submission guide](docs/08-demo-and-submission.md).
+- All 13 live contracts are verified on Etherscan, including the [hook](https://sepolia.etherscan.io/address/0xC603a57A47Ef1feE13570Ba2Ae56A706284E00C0#code), the [bond book](https://sepolia.etherscan.io/address/0x13930b8D5879C9394D2ac689B1Dfa499936feE71#code), the [score](https://sepolia.etherscan.io/address/0x05488C44b16443D2cA027418056912772d9C12D5#code) and the [fleet](https://sepolia.etherscan.io/address/0x8Df3d4167e3Fa0837ca650Ec52D32a9606482A63#code) ([full list](deployments/etherscan-verification.json); `node --env-file=.env scripts/verify-etherscan.mjs` repeats it).
 
 | What to verify | Public evidence |
 |---|---|

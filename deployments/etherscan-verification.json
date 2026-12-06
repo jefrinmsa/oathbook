@@ -1,0 +1,83 @@
+{
+  "checkedAt": "2026-12-06T07:17:53.933Z",
+  "results": [
+    {
+      "contract": "OathBookLogic",
+      "address": "0xaC5aE37D27b6DE6AefEd0650149a3A4D0a5eb30C",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0xaC5aE37D27b6DE6AefEd0650149a3A4D0a5eb30C#code"
+    },
+    {
+      "contract": "OathHookLogic",
+      "address": "0x8b928B9bD47416372F0208c5955A317DB19E0247",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0x8b928B9bD47416372F0208c5955A317DB19E0247#code"
+    },
+    {
+      "contract": "OathFleetLogic",
+      "address": "0x22C066E147A642F1BD142b9168E7c968DA38f30B",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0x22C066E147A642F1BD142b9168E7c968DA38f30B#code"
+    },
+    {
+      "contract": "OathBook",
+      "address": "0x13930b8D5879C9394D2ac689B1Dfa499936feE71",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0x13930b8D5879C9394D2ac689B1Dfa499936feE71#code"
+    },
+    {
+      "contract": "OathHook",
+      "address": "0xC603a57A47Ef1feE13570Ba2Ae56A706284E00C0",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0xC603a57A47Ef1feE13570Ba2Ae56A706284E00C0#code"
+    },
+    {
+      "contract": "OathScore",
+      "address": "0x05488C44b16443D2cA027418056912772d9C12D5",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0x05488C44b16443D2cA027418056912772d9C12D5#code"
+    },
+    {
+      "contract": "OathScoreSync",
+      "address": "0x73304318d5edC3A36070DC0E17Acf55E61c672A0",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0x73304318d5edC3A36070DC0E17Acf55E61c672A0#code"
+    },
+    {
+      "contract": "OathFleet",
+      "address": "0x8Df3d4167e3Fa0837ca650Ec52D32a9606482A63",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0x8Df3d4167e3Fa0837ca650Ec52D32a9606482A63#code"
+    },
+    {
+      "contract": "ChainlinkReferenceFeed",
+      "address": "0x6aB0143107C7F545DdC250A9598fCEF0c49a02C5",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0x6aB0143107C7F545DdC250A9598fCEF0c49a02C5#code"
+    },
+    {
+      "contract": "OathRouter",
+      "address": "0x67AD9951A822085d7aE440F6DdF7a9a78d24509E",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0x67AD9951A822085d7aE440F6DdF7a9a78d24509E#code"
+    },
+    {
+      "contract": "ReactiveLiquidity",
+      "address": "0x9D4cb15cFCE260a23C78bdD76381ba0276A6138e",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0x9D4cb15cFCE260a23C78bdD76381ba0276A6138e#code"
+    },
+    {
+      "contract": "FaucetToken (oUSD)",
+      "address": "0xdb0cf5c5a71F1209b31401b38752c86d49B505d6",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0xdb0cf5c5a71F1209b31401b38752c86d49B505d6#code"
+    },
+    {
+      "contract": "FaucetToken (oWETH)",
+      "address": "0x432480C59643e2a72056049E2e628c6Cf7324393",
+      "verified": true,
+      "url": "https://sepolia.etherscan.io/address/0x432480C59643e2a72056049E2e628c6Cf7324393#code"
+    }
+  ]
+}

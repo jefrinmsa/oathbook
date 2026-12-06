@@ -20,21 +20,34 @@ const targets = [
   { name: 'OathBookLogic', address: d.bookLogic },
   { name: 'OathHookLogic', address: d.hookLogic },
   { name: 'OathFleetLogic', address: d.fleetLogic },
-  { name: 'OathBook', address: d.book, extra: lib('OathBookLogic', d.bookLogic) },
+  { name: 'OathBook', address: d.book, extra: lib('OathBookLogic', d.bookLogic), fromCreation: true },
   { name: 'OathHook', address: d.hook, extra: lib('OathHookLogic', d.hookLogic),
     args: encodeAbiParameters(parseAbiParameters('address,address,address'), [d.poolManager, d.book, d.router]) },
   { name: 'OathScore', address: d.score },
   { name: 'OathScoreSync', address: d.sync },
-  { name: 'OathFleet', address: d.fleet, extra: lib('OathFleetLogic', d.fleetLogic) },
+  { name: 'OathFleet', address: d.fleet, extra: lib('OathFleetLogic', d.fleetLogic), fromCreation: true },
   { name: 'ChainlinkReferenceFeed', address: d.feed },
   { name: 'OathRouter', address: d.router },
   { name: 'ReactiveLiquidity', address: d.lp },
   { name: 'FaucetToken', address: d.usd, label: 'oUSD' },
   { name: 'FaucetToken', address: d.weth, label: 'oWETH' },
 ];
+// Contracts that link a library: forge's --guess-constructor-args compares unlinked bytecode and fails, so the
+// arguments are cut from the creation transaction (linked and unlinked bytecode have the same length).
+async function creationArgs(name, address) {
+  const found = await (await fetch(`https://api.etherscan.io/v2/api?chainid=11155111&module=contract&action=getcontractcreation&contractaddresses=${address}&apikey=${key}`)).json();
+  const hash = found.result?.[0]?.txHash;
+  if (!hash) throw Error(`no creation transaction for ${name}`);
+  const tx = await (await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionByHash', params: [hash] }) })).json();
+  const code = JSON.parse(readFileSync(`out/${name}.sol/${name}.json`, 'utf8')).bytecode.object.replace(/^0x/, '');
+  const input = tx.result.input.replace(/^0x/, '');
+  if (input.slice(0, 200) !== code.slice(0, 200)) throw Error(`${name}: the creation code does not start with the local bytecode`);
+  return `0x${input.slice(code.length)}`;
+}
 const only = process.argv.slice(2).filter(arg => !arg.startsWith('-'));
 const results = [];
 for (const t of targets.filter(t => !only.length || only.includes(t.name))) {
+  if (t.fromCreation) t.args = await creationArgs(t.name, t.address);
   const label = t.label ? `${t.name} (${t.label})` : t.name;
   const argv = ['verify-contract', t.address, t.name, '--chain', 'sepolia', '--watch', '--rpc-url', RPC,
     ...(t.args ? ['--constructor-args', t.args] : ['--guess-constructor-args']), ...(t.extra ?? [])];
