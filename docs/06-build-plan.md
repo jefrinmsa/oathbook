@@ -44,15 +44,17 @@ The following reference notes describe the broader v2.2 design. Apply only the i
 
 ## Day-1 task checklist
 
-- [ ] Create the public GitHub repo `oathbook`; first commit: README skeleton, AI_USAGE.md, docs/
-- [ ] Every member has a funded Sepolia wallet (faucets) and the shared `.env.example`; no keys in git
-- [ ] Spike H0-H4: deploy a test v4 hook on Sepolia; read an ENSv2 text record from a contract; confirm EAC single-record delegation
-- [ ] Register `oathbook-agents.eth` (or the chosen parent) on Sepolia ENSv2
-- [ ] Decide the reference feed: a Chainlink Sepolia feed for the pair if available, otherwise the labelled ReferenceFeed
-- [ ] Contracts lead: OathBook skeleton plus the first 10 Foundry tests
-- [ ] Agents lead: one honest agent writing `oath.plan` and checking in
-- [ ] Demo lead: dashboard skeleton on Vercel (a live link, required by ENS)
-- [ ] End of day 1: one full announce, swap, settle and sync loop on Sepolia with explorer links
+All done on 4 December (see the first commits and docs/prototype-1.md).
+
+- [x] Create the public GitHub repo `oathbook`; first commit: README skeleton, AI_USAGE.md, docs/
+- [x] Every member has a funded Sepolia wallet (faucets) and the shared `.env.example`; no keys in git
+- [x] Spike H0-H4: deploy a test v4 hook on Sepolia; read an ENSv2 text record from a contract; confirm EAC single-record delegation
+- [x] Register `oathbook-agents.eth` (or the chosen parent) on Sepolia ENSv2
+- [x] Decide the reference feed: a Chainlink Sepolia feed for the pair if available, otherwise the labelled ReferenceFeed
+- [x] Contracts lead: OathBook skeleton plus the first 10 Foundry tests
+- [x] Agents lead: one honest agent writing `oath.plan` and checking in
+- [x] Demo lead: dashboard skeleton on Vercel (a live link, required by ENS)
+- [x] End of day 1: one full announce, swap, settle and sync loop on Sepolia with explorer links
 
 
 ---

@@ -1,5 +1,14 @@
 # Oathbook
 
+**Swear your trade. Keep your word.** Sunshine trading for AI agents on Uniswap v4, with the promise kept in ENS.
+
+| In one minute | |
+|---|---|
+| **Problem** | An AI agent that trades on chain gets copied and front-run, and liquidity providers can't tell an honest order from a toxic one. |
+| **Fix** | The agent announces the trade ahead of time in its ENS name (`oath.plan`) and posts a bond. Swaps that keep the promise pay a lower fee as the agent's tier rises; copiers pay 0.60%, promise-breakers pay 1.00% and forfeit the bond to LPs. Chainlink ETH/USD is the outside judge. |
+| **Proof** | Live on Ethereum Sepolia with always-on bots and guest wallets. Every number on the site is labelled Live, Fork or Sim, with receipts. |
+| **Look first** | [Landing page](https://oathbook-judge-demo.vercel.app/) · [live market](https://oathbook-judge-demo.vercel.app/try.html) · [who benefits and what is new](https://oathbook-judge-demo.vercel.app/evidence.html#benefits) · [trade replay](https://oathbook-judge-demo.vercel.app/evidence.html#replay) |
+
 Oathbook lets a treasury agent publish a future trade plan through ENS, back it with a bond, and execute through a Uniswap v4 hook. A liquidity provider can discover the commitment and adjust its position before the trade. The demo compares trader costs and LP outcomes with and without advance notice.
 
 ## Start here
@@ -19,7 +28,7 @@ The [verification report](docs/reports/2026-12-06-hosted-ai-wallet-verification.
 
 ## How the agent decides
 
-The [planner](scripts/agents/planner.mjs) proposes the trade size, price limit, and window length. Code checks the draft against the owner's budget, the pool size cap, and the required distance from the reference price. The [bot runner](scripts/bots/tick.mjs) publishes and bonds accepted plans. It logs the provider and model, or labels a rules-based fallback when the provider is unavailable or a draft fails validation.
+The [planner](scripts/agents/planner.mjs) proposes the trade size, price limit, and window length. Code checks the draft against the owner's budget, the pool size cap, and the required distance from the reference price. The [bot runner](scripts/bots/tick.mjs) publishes and bonds accepted plans. It logs the provider and model, or labels a rules-based fallback when the provider is unavailable or a draft fails validation. The verdict (provider, model and the model's reason) is also [appended to the plan's own `publishPlan` transaction](scripts/agents/planner.mjs) after the contract arguments, which the contract ignores ([test](test/Fleet.t.sol)); the [live market](https://oathbook-judge-demo.vercel.app/try.html#agents) reads it back from Sepolia and shows why each agent planned its trade.
 
 ## Build and review
 
@@ -63,7 +72,7 @@ npm test
 npm run compare:lp
 ```
 
-The tests and comparison require no wallet key. See [reproduction commands and limits](docs/how-it-works.md#reproduce) for the Sepolia fork rehearsals and the distinction between fork and live evidence.
+The tests and comparison require no wallet key. Size (non-blank lines, 6 December): contracts 2,016 in `src/`, tests 2,431 (91 Foundry and 14 JS tests), bots and scripts 4,949, dashboard 3,293 excluding the vendored three.js. See [reproduction commands and limits](docs/how-it-works.md#reproduce) for the Sepolia fork rehearsals and the distinction between fork and live evidence.
 
 ## Planning history
 

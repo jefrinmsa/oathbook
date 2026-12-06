@@ -35,20 +35,22 @@ Part 2 of 9 in the Oathbook documentation. Start at the project's `README.md` if
 
 ## Submission checklist
 
-- [ ] Parent name and agent subnames on Sepolia, resolving live; `oath.plan` readable
-- [ ] EAC delegations shown working: the agent edits only its plan; the scoring contract edits only scores
-- [ ] `LimitTooClose` revert linked
-- [ ] Oath-lane, promise-breaker, front-run (including a split copycat) and normal swaps linked; an arbitrage swap in the normal lane
-- [ ] A forfeited bond after a pool push with R unmoved, and an excused skip, linked
-- [ ] A `ToxicFlow` tier downgrade linked
-- [ ] A pruned subname, a locked respawn, and a second pool reading a score from ENS, linked
-- [ ] Live, non-localhost demo link with no hard-coded values
-- [ ] Measured results table (headline number from real runs only) and a gas table per lane
-- [ ] Public repo with frequent commits; README with setup, architecture, prior work, limits, and lines of code
-- [ ] AI_USAGE.md, FEEDBACK.md, Uniswap developer feedback form
-- [ ] Video 2-4 min, own voice, at least 720p
-- [ ] Partner picks: Uniswap, ENS
-- [ ] Every link checked while logged out
+Status checked on 6 December (Live = public Sepolia, Fork = recorded run on a Sepolia fork, Test = Foundry).
+
+- [x] Parent name and agent subnames on Sepolia, resolving live; `oath.plan` readable. Live: the [agents table](https://oathbook-judge-demo.vercel.app/try.html#agents) reads them from ENS.
+- [ ] EAC delegations shown working: the agent edits only its plan; the scoring contract edits only scores. The fleet writes a plan only for the subname's own agent (Test: `testOnlyTheSubnamesAgentCanPublishItsPlan`), and score sync writes the scores. **Open:** roles left over from earlier prototypes are still on the live resolver until the owner runs `npm run revoke:roles`.
+- [x] `LimitTooClose` revert linked. Fork: [fleet drill](https://oathbook-judge-demo.vercel.app/evidence.html#fleet-drill), scene "Limit too close to the price".
+- [x] Oath-lane, promise-breaker, front-run (including a split copycat) and normal swaps linked; an arbitrage swap in the normal lane. Live: Oath, normal (arbitrage) and promise-breaker swaps in the [activity feed](https://oathbook-judge-demo.vercel.app/try.html#activity) and the README table. Fork: the split copycat in the fleet drill.
+- [ ] A forfeited bond after a pool push with R unmoved, and an excused skip, linked. Fork: the pool push is forfeited and donated to LPs (fleet drill). **Open:** no excused skip has happened on chain yet; it is covered by Test `testExcusedSkipReturnsBondAndRecordsExcuse` and `testRealMarketMoveIsExcused`.
+- [x] A `ToxicFlow` tier downgrade linked. Fork: fleet drill, "Informed agent keeps its word" (tier T1 to T0).
+- [x] A pruned subname, a locked respawn, and a second pool reading a score from ENS, linked. Fork: fleet drill scenes "Two breaks in ten", "Respawn after prunes" and "Second pool reads the ENS tier".
+- [x] Live, non-localhost demo link with no hard-coded values: <https://oathbook-judge-demo.vercel.app>.
+- [x] Measured results table (headline number from real runs only) and a gas table per lane: [docs/results.md](results.md), and the Evidence page's "Measured results".
+- [x] Public repo with frequent commits; README with setup, architecture, prior work, limits, and lines of code.
+- [ ] AI_USAGE.md, FEEDBACK.md, Uniswap developer feedback form. Both files exist. **Open:** the Uniswap feedback form is submitted by a team member.
+- [ ] Video 2-4 min, own voice, at least 720p. **Open.**
+- [ ] Partner picks: Uniswap, ENS. **Open:** chosen in the submission form.
+- [x] Every link checked while logged out: the 66 README links and the 46 links on the live site's three pages all returned 200 on 6 December.
 
 
 ## ETHGlobal event rules that apply to every entry

@@ -7,8 +7,8 @@ const browser = await chromium.launch({executablePath});
 try {
   const page = await browser.newPage({viewport:{width:390,height:844}});
   await page.goto(base);
-  const spend = page.getByLabel('Spend (test USD)');
-  const minimum = page.getByLabel('Minimum (test WETH)');
+  const spend = page.getByLabel('Spend (test USD)',{exact:true});
+  const minimum = page.getByLabel('Minimum (test WETH)',{exact:true});
   const start = page.getByRole('button',{name:'Run demo trade'});
   await spend.fill('11');
   await start.click();
