@@ -183,7 +183,9 @@ for (const i of [1, 2, 3]) { // the faucet's cooldown is per recipient: helpers 
 await tx(accomplice, token(d.usd), 'approve', [swapRouter.address, maxUint256]);
 
 const start = await chainNow();
-const opensAt = start + 300n; const closesAt = opensAt + 600n;
+// Nine bonds take two live transactions each; every check-in must land 120 s before the window (the book's lead
+// time), so live windows open 15 minutes out. A fork mines instantly, so 5 minutes is enough there.
+const opensAt = start + (live ? 900n : 300n); const closesAt = opensAt + 600n;
 
 // Scene 1: a limit 1% from Chainlink (dMin is 1.5%) is refused at check-in, on-chain.
 const tight = await bond(T, d.poolA, 10, 100, opensAt, closesAt, { expectRevert: 'LimitTooClose' });
