@@ -333,3 +333,56 @@ details > summary:hover::before { transform: rotate(90deg); }
 .inspect button { flex: none; white-space: nowrap; }
 .hero-copy, .hero-visual { min-width: 0; }
 @media (max-width: 420px) { .inspect button { padding: 12px 14px; } }
+
+/* =================================================================== evidence: the trade replay */
+.subpage .trade-layout { gap: clamp(18px, 2.6vw, 36px); align-items: start; }
+.subpage .trade-plan dt { color: var(--muted); font: 500 10.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-top: 2px; }
+.subpage .trade-plan dd { margin: 4px 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--ink); font-size: 15px; }
+.subpage .trade-plan dd:last-of-type { font: 400 12.5px/1.5 var(--mono); }
+.replay-stage { display: flex; flex-direction: column; min-width: 0; }
+/* Step rail */
+.replay-progress { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.subpage main .replay-progress button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 10px 12px; border: 0; border-top: 3px solid var(--line); background: transparent; color: var(--muted); text-align: left; }
+.subpage main .replay-progress button::before { background: var(--blue-soft); transform: scaleY(0); }
+.subpage main .replay-progress button:hover:not(:disabled) { color: var(--ink); }
+.subpage main .replay-progress button:hover::before { transform: scaleY(1); }
+.replay-progress .n { font: 500 11px/1 var(--mono); letter-spacing: .06em; }
+.replay-progress .label { font: 500 13.5px/1.2 var(--sans); }
+.replay-progress li[data-state="done"] button { border-top-color: var(--ink) !important; color: var(--ink-2) !important; }
+.replay-progress li[data-state="current"] button { border-top-color: var(--blue) !important; color: var(--blue) !important; }
+.replay-progress li[data-state="current"] button::after { content: ""; position: absolute; top: -3px; left: 0; height: 3px; width: 100%; background: var(--blue); transform-origin: left; animation: rail-in .6s var(--ease) both; }
+@keyframes rail-in { from { transform: scaleX(0); } }
+/* Flow diagram: equal nodes on a dotted field; a token travels the active route. */
+.subpage #actors { padding: 22px 10px; margin: 0; background-image: radial-gradient(rgba(16,17,19,.12) 1px, transparent 1px); background-size: 14px 14px; border: 1px solid var(--line); }
+.subpage #actors strong { min-width: 128px; padding: 10px 12px; font: 500 13px/1.2 var(--sans); background: var(--raised); border: 1px solid var(--line-strong); color: var(--ink-2); box-shadow: 3px 3px 0 rgba(16,17,19,.06); }
+.subpage #actors strong.from, .subpage #actors strong.to { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); }
+.subpage #actors strong.to { outline: 2px solid var(--blue); outline-offset: 3px; }
+.subpage .graph-route { height: 2px; background: repeating-linear-gradient(90deg, var(--blue) 0 6px, transparent 6px 10px); }
+.subpage .graph-route.active::after { width: 10px; height: 10px; inset: -4px auto auto 0; background: var(--blue); border-radius: 0; box-shadow: 0 0 0 4px rgba(47,72,230,.18); animation: token-travel 1.4s var(--ease) both; }
+@keyframes token-travel { from { left: 0; } to { left: calc(100% - 10px); } }
+/* Scene: each step fades up in place. */
+.subpage #scene { min-height: 0; border-block: 0; border-bottom: 1px solid var(--line); padding: 20px 0 22px; }
+.subpage #scene #step { font: 500 11.5px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--blue); margin: 0; }
+.subpage #scene h2 { font: 400 clamp(28px, 3vw, 42px)/1.08 "Newsreader", Georgia, serif; margin: 8px 0 10px; }
+.subpage #scene p#explanation { color: var(--ink-2); font-size: 16px; line-height: 1.6; max-width: 60ch; }
+.subpage #scene #movement { display: inline-block; margin-top: 4px; padding: 8px 12px; background: var(--surface); border-left: 3px solid var(--blue); font: 500 14px/1.4 var(--mono); }
+.subpage #scene.enter > * { animation: scene-up .55s var(--ease) both; }
+.subpage #scene.enter > :nth-child(2) { animation-delay: .05s; } .subpage #scene.enter > :nth-child(3) { animation-delay: .1s; } .subpage #scene.enter > :nth-child(4) { animation-delay: .15s; }
+@keyframes scene-up { from { opacity: 0; transform: translateY(10px); } }
+/* Controls sit right under the step, with a bar that fills while playing. */
+.subpage #controls { display: flex; align-items: center; gap: 8px; margin: 18px 0 0; }
+.play-bar { flex: 1; height: 2px; background: var(--line); margin-left: 10px; overflow: hidden; }
+.play-bar i { display: block; height: 100%; background: var(--blue); transform: scaleX(0); transform-origin: left; }
+.play-bar i.run { animation: play-fill 4.5s linear both; }
+@keyframes play-fill { to { transform: scaleX(1); } }
+.subpage .terminal > details { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 6px; }
+@media (max-width: 700px) {
+  .replay-progress .label { font-size: 11.5px; }
+  .subpage main .replay-progress button { padding: 8px 4px 10px; }
+  .subpage #actors strong { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subpage #scene.enter > *, .play-bar i.run, .subpage .graph-route.active::after, .replay-progress li button::after { animation: none !important; }
+}
+.subpage main .replay-progress button { overflow: visible; }
+.replay-progress li { border: 0 !important; padding: 0 !important; margin: 0 !important; display: block !important; } .subpage main .replay-progress button { margin: 0; box-sizing: border-box; }

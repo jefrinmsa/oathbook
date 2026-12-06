@@ -181,6 +181,7 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
   const reduced = mode === 'static';
   const speed = mode === 'intro' ? 1 : 0.5; // timeline scale: inline assembly is quicker
   const PACE = 1.6; // a calm sequence the eye can follow, without dragging
+  const BEATS = 6, STEP = (TAU / 20) / 3; // 21,600 vph; one escape tooth per beat
   const OFFSCREEN = 7.5, TOWARD_VIEWER = 4.5, MIN_DUR = 1.25; // entry distance (model units) and the shortest glide (s)
   // A transparent canvas: the page shows through, so the glide can move the canvas without a paper box around it.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -235,7 +236,8 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
       else fp.copy(dir.multiplyScalar(dir.z > 0 ? TOWARD_VIEWER : OFFSCREEN)); // straight on: from the viewer or out of the depth
     }
     parts.push({ wrap, base: new THREE.Vector3(...at), fp, fr: new THREE.Vector3(...(from.r ?? [0, 0, 0])).multiplyScalar(0.35),
-      fs: 1, start: start * speed * PACE, dur: Math.max(dur, MIN_DUR) * Math.max(0.7, speed) * PACE, ease: 'expo', gate, fade, seed: Math.random() * 10 });
+      fs: 1, start: start * speed * PACE, dur: Math.max(dur, MIN_DUR) * Math.max(0.7, speed) * PACE, ease: 'expo', gate, fade, seed: Math.random() * 10,
+      wob: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize() });
     return wrap;
   }
   const mesh = (geometry, material) => new THREE.Mesh(geometry, material);
@@ -495,8 +497,12 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
       // Nothing shows before its moment, but never by toggling visibility (that recompiles shaders mid-animation).
       const hidden = waiting && !skip && t < p.start - 0.05;
       const drift = waiting ? Math.sin(t * 1.3 + p.seed) * 0.08 : 0;
-      p.wrap.position.set(p.base.x + p.fp.x * (1 - e), p.base.y + p.fp.y * (1 - e) + drift, p.base.z + p.fp.z * (1 - e));
-      p.wrap.rotation.set(p.fr.x * (1 - e), p.fr.y * (1 - e) + (waiting ? t * 0.3 : 0), p.fr.z * (1 - e));
+      if (k >= 1 && p.landed === undefined) p.landed = skip || reduced ? -99 : t;
+      const tau = k >= 1 ? t - p.landed : 99;
+      const settle = tau < 1.4 ? Math.exp(-5.5 * tau) * Math.sin(tau * 21) : 0; // damped, like metal seating on metal
+      const dip = settle * 0.022 / (p.fp.length() || 1), tilt = settle * 0.045;
+      p.wrap.position.set(p.base.x + p.fp.x * (1 - e + dip), p.base.y + p.fp.y * (1 - e + dip) + drift, p.base.z + p.fp.z * (1 - e + dip));
+      p.wrap.rotation.set(p.fr.x * (1 - e) + tilt * p.wob.x, p.fr.y * (1 - e) + tilt * p.wob.y + (waiting ? t * 0.3 : 0), p.fr.z * (1 - e) + tilt * p.wob.z);
       p.wrap.scale.setScalar(hidden ? 0.0001 : Math.max(0.001, lerp(p.fs, 1, e)));
       if (p.fade) for (const m of p.fade) m.opacity = clamp01((k - 0.65) / 0.35);
     }
@@ -506,11 +512,21 @@ export function mountOathModel(canvas, { mode = 'inline', background = 0xf1f0eb,
     if (done && pendingSwaps) { placeSwaps(pendingSwaps); pendingSwaps = null; }
     if (done && !assembledFired) { assembledFired = true; for (const cb of assembledCallbacks) cb(); }
     impulse *= 0.94;
-    drive += dt * (done ? 0.32 : 0.12) + impulse * dt * 6;
-    for (const w of train) w.spinner.rotation.z = drive * w.ratio;
-    balance.rotation.z = Math.sin(t * 5.4) * 1.15;
-    fork.rotation.z = Math.sin(t * 5.4) * 0.12;
-    hub.rotation.z = drive * 0.5;
+    // The movement stays still while it is built, then starts: the amplitude builds over the first second.
+    const run = done && !reduced ? t - liveSince : 0;
+    const amp = done ? (reduced ? 1 : clamp01(run / 1.1)) : 0;
+    const beats = run * BEATS, beat = Math.floor(beats), inBeat = beats - beat;
+    const snap = EASE.quint(clamp01(inBeat / 0.22)); // each tick lands fast and holds still, as a real escapement does
+    drive += impulse * dt * 3;
+    const ticked = (beat + snap) * STEP;
+    for (const w of train) w.spinner.rotation.z = (ticked + drive) * w.ratio;
+    const swing = Math.sin(Math.PI * beats); // crosses zero on every beat
+    balance.rotation.z = swing * 2.1 * amp;
+    spring.scale.set(1 + swing * 0.07 * amp, 1 + swing * 0.07 * amp, 1);
+    fork.rotation.z = (beat % 2 ? 1 : -1) * (2 * snap - 1) * 0.13 * amp;
+    hub.rotation.z = (ticked + drive) * 0.5;
+    // Light: the key slowly circles, so reflections travel across the metal as they would under a moving lamp.
+    key.position.set(Math.cos(t * 0.16) * -4.6, 6, 4 + Math.sin(t * 0.16) * 2.2);
     outerSpin.rotation.y = done ? (t - liveSince) * 0.2 : 0;
     caseTilt.rotation.x = Math.sin(t * 0.4) * 0.07;
     for (const lane of lanes) {

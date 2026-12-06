@@ -115,6 +115,7 @@ function showWalkthrough(r) {
   function stop() {
     clearInterval(clock);
     clock = undefined;
+    $('play-fill')?.classList.remove('run');
     $('play').textContent = 'Play';
   }
   stopPlayback = stop;
@@ -133,6 +134,9 @@ function showWalkthrough(r) {
     drawRoute();
     requestAnimationFrame(()=>route.classList.add('active'));
     showTerms(r.timeline[index].step);
+    [...$('progress').children].forEach((li, i) => { li.dataset.state = i < index ? 'done' : i === index ? 'current' : 'next'; li.firstChild.toggleAttribute('aria-current', i === index); });
+    const scene = $('scene'); scene.classList.remove('enter'); void scene.offsetWidth; scene.classList.add('enter');
+    const fill = $('play-fill'); fill.classList.remove('run'); void fill.offsetWidth; if (clock) fill.classList.add('run');
     $('back').disabled = index === 0;
     $('next').disabled = index === last;
   }
@@ -142,12 +146,25 @@ function showWalkthrough(r) {
     if (clock) return stop();
     if (index === last) { index = 0; show(); }
     $('play').textContent = 'Pause';
+    $('play-fill').classList.add('run');
     clock = setInterval(() => {
       index++;
       show();
       if (index === last) stop();
     }, 4500);
   };
+  // A clickable rail of the five steps: done, current, still to come.
+  const shortName = { publish: 'Announce', commit: 'Deposit', lp: 'Liquidity', swap: 'Swap', settle: 'Return' };
+  $('progress').replaceChildren(...r.timeline.map((item, i) => {
+    const li = node('li', '');
+    const button = node('button', '');
+    button.type = 'button';
+    button.append(node('span', String(i + 1).padStart(2, '0'), 'n'), node('span', shortName[item.step] ?? item.step, 'label'));
+    button.setAttribute('aria-label', 'Go to step ' + (i + 1) + ': ' + stages[item.step][0]);
+    button.onclick = () => { stop(); index = i; show(); };
+    li.append(button);
+    return li;
+  }));
   $('walkthrough').hidden = false;
   show();
 }
