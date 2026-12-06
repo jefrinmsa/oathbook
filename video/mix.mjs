@@ -35,7 +35,8 @@ if (!existsSync(video)) throw Error('render the picture first: node video/render
 const inputs = files.flatMap(f => ['-i', f]);
 const chains = SCENES.map((s, i) => `[${i + 1}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${Math.round((s.start + s.vo) * 1000)}|${Math.round((s.start + s.vo) * 1000)}[v${i}]`);
 const filter = `${chains.join(';')};${SCENES.map((_, i) => `[v${i}]`).join('')}amix=inputs=${SCENES.length}:normalize=0,apad,atrim=0:${TOTAL},loudnorm=I=-16:TP=-1.5:LRA=11[a]`;
-const out = here(`./out/${final ? 'oathbook-demo-final' : 'oathbook-demo-scratch-voice'}.mp4`);
+const nameArg = process.argv.indexOf('--name');
+const out = here(`./out/${nameArg > 0 ? process.argv[nameArg + 1] : final ? 'oathbook-demo-final' : 'oathbook-demo-scratch-voice'}.mp4`);
 const run = spawnSync(FF, ['-y', '-i', video, ...inputs, '-filter_complex', filter, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], { encoding: 'utf8' });
 if (run.status !== 0) { console.log(run.stderr.slice(-2000)); throw Error('ffmpeg failed'); }
 console.log('wrote', out, 'and video/out/cue-sheet.md');
