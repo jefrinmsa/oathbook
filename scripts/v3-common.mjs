@@ -1,7 +1,7 @@
 // Shared plumbing for the v3 deploy and drill scripts: mode, clients, signers, sending with receipts.
 import { readFile } from 'node:fs/promises';
 import {
-  ContractFunctionRevertedError, createPublicClient, createWalletClient, getAddress, http, parseEventLogs,
+  ContractFunctionRevertedError, createPublicClient, createWalletClient, fallback, getAddress, http, parseEventLogs,
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { sepolia } from 'viem/chains';
@@ -15,6 +15,8 @@ export const CREATE2_DEPLOYER = getAddress('0x4e59b44847b379578588920cA78FbF26c0
 export const UNIVERSAL_RESOLVER = '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe';
 export const MIN_SQRT = 4295128740n;
 export const MAX_SQRT = 1461446703485210103287273052203988822378723970341n;
+/** Public Sepolia endpoints tried after SEPOLIA_RPC_URL (both checked on 6 December). */
+export const LIVE_FALLBACKS = ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.gateway.tenderly.co'];
 
 /** --live (real Sepolia, local keys) or --fork (loopback Anvil, impersonated). */
 export async function connect(mode) {
@@ -22,7 +24,11 @@ export async function connect(mode) {
   const rpc = live ? process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com'
     : process.env.OATHBOOK_DRILL_RPC || 'http://127.0.0.1:8545';
   if (!live && !/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(rpc)) throw Error('Fork mode only runs against a loopback Anvil fork.');
-  const transport = http(rpc, { timeout: 60_000, retryCount: 3 });
+  // Live: the configured endpoint first, then a second public one, so a connect timeout or rate limit on one
+  // (nothing was sent) moves the request instead of failing a long run part-way.
+  const transport = live
+    ? fallback([rpc, ...LIVE_FALLBACKS.filter(url => url !== rpc)].map(url => http(url, { timeout: 60_000, retryCount: 3 })))
+    : http(rpc, { timeout: 60_000, retryCount: 3 });
   const client = createPublicClient({ chain: sepolia, transport, pollingInterval: live ? 4_000 : 200 });
   if (!live) await client.request({ method: 'anvil_nodeInfo' });
   if (await client.getChainId() !== sepolia.id) throw Error('Expected Ethereum Sepolia (chain ID 11155111).');

@@ -102,7 +102,7 @@ if (live && existsSync(walletFile) && !existsSync('deployments/live-scenes.json'
   console.log(`An earlier live run did not finish; its wallets were moved to ${archived} and this run uses fresh ones.`);
 }
 const keys = live && existsSync(walletFile) ? JSON.parse(readFileSync(walletFile, 'utf8')) : {};
-const funder = live ? createWalletClient({ account: privateKeyToAccount(loadWallets('bot-wallets.local.json').arb), chain: sepolia, transport: http(process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com', { retryCount: 5 }) }) : null;
+const funder = live ? createWalletClient({ account: privateKeyToAccount(loadWallets('bot-wallets.local.json').arb), chain: sepolia, transport: ctx.transport }) : null;
 let forkIndex = 0x5ce0;
 async function wallet(label) {
   if (live) {
