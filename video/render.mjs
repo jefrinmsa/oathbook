@@ -23,7 +23,7 @@ const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, de
 page.on('pageerror', e => console.log('page error:', e.message));
 page.on('console', m => { if (m.type() === 'error') console.log('console:', m.text()); });
 await page.goto('http://127.0.0.1:4310/video/stage.html');
-await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
+await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000, polling: 250 }); // timed polling: the stage replaces requestAnimationFrame
 await page.waitForTimeout(4000); // the model's shader warm-up runs on real time
 const gpu = await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'); const d = g.getExtension('WEBGL_debug_renderer_info'); return d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
 console.log('GPU:', gpu);

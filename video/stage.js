@@ -5,18 +5,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mountOathModel } from '/dashboard/dist/hero3d.js';
 
 const W = 1920, H = 1080;
-// Scene lengths follow the voice-over (video/voiceover.json); `vo` is when the line starts inside the scene and
-// `len` its expected spoken length, so on-screen beats land on the words.
-export const SCENES = [
-  { id: 'problem', dur: 14.5, vo: 0.8, len: 12.3 },
-  { id: 'title', dur: 13, vo: 1.2, len: 8.9 },
-  { id: 'why', dur: 17.5, vo: 0.6, len: 16.0 },
-  { id: 'how', dur: 31, vo: 0.6, len: 30.4 },
-  { id: 'ens', dur: 42.5, vo: 0.8, len: 41.0 },
-  { id: 'uniswap', dur: 38, vo: 0.8, len: 37.1 },
-  { id: 'demo', dur: 44, vo: 0.6, len: 42.7 },
-  { id: 'close', dur: 12.5, vo: 0.8, len: 8.9 },
-];
+// The beats below were authored against this design timing ([dur, vo, len]: scene length, when the line starts, how
+// long it runs). video/cues.json (written from the recorded narration) gives each scene its real length and a map from
+// design time to real time, so every on-screen beat still lands on its words.
+const DESIGN = { problem: [14.5, 0.8, 12.3], title: [13, 1.2, 8.9], why: [17.5, 0.6, 16.0], how: [31, 0.6, 30.4],
+  ens: [42.5, 0.8, 41.0], uniswap: [38, 0.8, 37.1], demo: [44, 0.6, 42.7], close: [12.5, 0.8, 8.9] };
+const CUES = await (await fetch(new URL('./cues.json', import.meta.url))).json();
+export const SCENES = CUES.scenes.map(c => ({ id: c.id, dur: c.dur, vo: c.vo, len: c.len, map: c.map, design: DESIGN[c.id] }));
 let acc = 0;
 for (const s of SCENES) { s.start = acc; acc += s.dur; }
 export const TOTAL = acc;
@@ -32,7 +27,9 @@ const span = (t, a, b) => clamp01((t - a) / (b - a));
 /** Opacity for something shown from a (fading in over `fi`) until b (fading out over `fo`). */
 const vis = (t, a, b = 1e9, fi = 0.5, fo = 0.4) => Math.min(span(t, a, a + fi), 1 - span(t, b - fo, b));
 /** Time inside a scene for a fraction of its voice line: beats follow the words. */
-const at = (s, f) => s.vo + f * s.len;
+// design time -> real time (piecewise linear through the cue map)
+const TW = (s, x) => { const m = s.map; for (let i = 1; i < m.length; i++) if (x <= m[i][0] || i === m.length - 1) { const [a0, b0] = m[i - 1], [a1, b1] = m[i]; return b0 + (x - a0) * (b1 - b0) / ((a1 - a0) || 1); } };
+const at = (s, f) => TW(s, s.design[1] + f * s.design[2]);
 
 // ---------------------------------------------------------------- renderer, light, environment
 const canvas = document.getElementById('gl');
@@ -191,26 +188,26 @@ scene('problem', (g, s) => {
       camera.lookAt(0.2, 0, 0);
       agent.rotation.set(Math.sin(t * 0.6) * 0.08, 0.5 + Math.sin(t * 0.4) * 0.1, 0);
       pool.rotation.y = t * 0.15;
-      const fo = span(t, 3.0, 11.5); // the order travels slowly
+      const fo = span(t, TW(s, 3.0), TW(s, 11.5)); // the order travels slowly
       order.position.copy(orderPath.getPoint(eInOut(fo))); order.rotation.set(t * 1.2, t * 0.9, 0);
-      setOpacity(order, t > 2.6 && fo < 0.995 ? 1 : 0);
-      trail.material.opacity = 0.45 * vis(t, 3, 12.5);
+      setOpacity(order, t > TW(s, 2.6) && fo < 0.995 ? 1 : 0);
+      trail.material.opacity = 0.45 * vis(t, TW(s, 3), TW(s, 12.5));
       // bots wake up, scan, then dive in ahead of the order
       bots.forEach((b, i) => {
-        const appear = span(t, 4.4 + i * 0.2, 5.2 + i * 0.2);
-        const dive = eInOut(span(t, 6.6 + i * 0.15, 8.6 + i * 0.15));
+        const appear = span(t, TW(s, 4.4 + i * 0.2), TW(s, 5.2 + i * 0.2));
+        const dive = eInOut(span(t, TW(s, 6.6 + i * 0.15), TW(s, 8.6 + i * 0.15)));
         const p = botPaths[i].getPoint(dive);
         b.position.copy(p); b.position.y += (1 - dive) * Math.sin(t * 3 + i) * 0.12;
-        b.rotation.set(t * 2 + i, t * 1.4, 0); b.scale.setScalar(appear * (1 - span(t, 8.6 + i * 0.15, 9.0 + i * 0.15) * 0.6));
+        b.rotation.set(t * 2 + i, t * 1.4, 0); b.scale.setScalar(appear * (1 - span(t, TW(s, 8.6 + i * 0.15), TW(s, 9.0 + i * 0.15)) * 0.6));
         b.visible = appear > 0;
       });
-      const scanO = vis(t, 5.4, 7.0, 0.2, 0.3) * (0.6 + 0.4 * Math.sin(t * 40));
+      const scanO = vis(t, TW(s, 5.4), TW(s, 7.0), 0.2, 0.3) * (0.6 + 0.4 * Math.sin(t * 40));
       scan.geometry.setFromPoints([bots[1].position, order.position]); scan.material.opacity = scanO;
-      bars.forEach((m, i) => { const grow = i < 3 ? eOut(span(t, 8.2 + i * 0.25, 9.0 + i * 0.25)) : eOut(span(t, 11.3, 12.0)); const hgt = 0.3 + (i < 3 ? (i + 1) * 0.3 : 1.15) * grow; m.scale.y = Math.max(0.01, hgt); m.position.y = -0.7 + hgt / 2; m.visible = grow > 0.01; });
+      bars.forEach((m, i) => { const grow = i < 3 ? eOut(span(t, TW(s, 8.2 + i * 0.25), TW(s, 9.0 + i * 0.25))) : eOut(span(t, TW(s, 11.3), TW(s, 12.0))); const hgt = 0.3 + (i < 3 ? (i + 1) * 0.3 : 1.15) * grow; m.scale.y = Math.max(0.01, hgt); m.position.y = -0.7 + hgt / 2; m.visible = grow > 0.01; });
       show(caps[0], vis(t, at(s, 0.0), at(s, 0.24)), 24);
       show(caps[1], vis(t, at(s, 0.26), at(s, 0.5)), 24);
       show(caps[2], vis(t, at(s, 0.52), s.dur - 0.3), 24);
-      show(worse, vis(t, 9.4, s.dur - 0.3), 16);
+      show(worse, vis(t, TW(s, 9.4), s.dur - 0.3), 16);
     },
   };
 });
@@ -238,11 +235,11 @@ scene('title', (g, s) => {
     dark: true, model: true,
     update(t) {
       driveModel(t);
-      const lift = eInOut(span(t, 8.2, 10.5));
+      const lift = eInOut(span(t, TW(s, 8.2), TW(s, 10.5)));
       modelCanvas.style.transform = `translateY(${-lift * 150}px) scale(${1 - lift * 0.22})`;
-      show(word, vis(t, 8.6, s.dur - 0.2, 0.9), 30);
-      show(tag, vis(t, 9.4, s.dur - 0.2, 0.9), 24);
-      show(sub, vis(t, 10.4, s.dur - 0.2, 0.9), 16);
+      show(word, vis(t, TW(s, 8.6), s.dur - 0.2, 0.9), 30);
+      show(tag, vis(t, TW(s, 9.4), s.dur - 0.2, 0.9), 24);
+      show(sub, vis(t, TW(s, 10.4), s.dur - 0.2, 0.9), 16);
     },
   };
 });
@@ -397,7 +394,7 @@ scene('ens', (g, s) => {
     <div class="kv"><span>oath.plan</span><span class="blue">the agent · only its own name</span>
     <span>oath.score</span><span>the score contract</span><span>oath.tier</span><span>the score contract</span><span>oath.markout</span><span>the score contract</span></div>
     <div class="small" style="margin-top:16px;font-size:21px">Enhanced Access Control: each writer is granted exactly these records. Leftover roles from earlier builds were revoked on chain.</div></div>`, { right: '96px', top: '470px' });
-  const ensip = el(['ENSIP-25 · registry link', 'ENSIP-26 · agent context', 'ENSIP-28 · consented accounts', 'ENSIP-31 · payment preferences'].map(x => `<div class="pill" style="margin:0 12px 12px 0">${x}</div>`).join(''), { right: '96px', top: '470px', width: '760px', display: 'flex', flexWrap: 'wrap' });
+  const ensip = el(['ENSIP-25 · registry link', 'ENSIP-26 · agent context', 'ENSIP-28 · consented accounts', 'ENSIP-31 · payment preferences'].map(x => `<div class="pill" style="margin:0 12px 12px 0">${x}</div>`).join(''), { right: '96px', top: '872px', width: '760px', display: 'flex', flexWrap: 'wrap' });
   const guest = ensLive['guest-300cfb27.oathbook-agents.eth'] ?? {};
   const context = ((ensLive['treasury.oathbook-agents.eth'] ?? {})['agent-context'] ?? '').split('\n')[0];
   const live = el(`<div class="terminal" style="width:880px"><div class="head"><span>Read live from Sepolia ENS</span><span class="source live">Live</span></div>
@@ -409,8 +406,7 @@ scene('ens', (g, s) => {
   const head = el(`<div class="label blue" style="margin-bottom:14px">ENS · the agent’s identity, promise and reputation</div><div class="h2" style="font-size:58px">Every agent is a name.</div>`, { left: '96px', top: '160px', width: '1000px' });
   const lines = [
     [0.12, 0.36, 'Agents are subnames of <b>oathbook-agents.eth</b>. The fleet spawns them, prunes repeat promise-breakers, and respawns them locked at T0.'],
-    [0.36, 0.62, 'The trade plan lives <b>only</b> in the agent’s <code>oath.plan</code> record. The protocol writes the score, tier and markout back.'],
-    [0.62, 0.74, 'Each agent publishes its context, its registry link, consented accounts and payment preferences.'],
+    [0.36, 0.74, 'The trade plan lives <b>only</b> in the agent’s <code>oath.plan</code> record. The protocol writes the score, tier and markout back. Agents also publish ENSIP records.'],
     [0.74, 0.86, 'A second pool prices the agent <b>straight from its ENS tier</b>.'],
     [0.86, 1.2, 'Registered on Sepolia, resolving live. Nothing hard-coded.'],
   ].map(([a, b, txt]) => ({ a, b, d: el(`<div class="body" style="font-size:28px">${txt}</div>`, { left: '96px', top: '320px', width: '900px' }) }));
@@ -435,8 +431,8 @@ scene('ens', (g, s) => {
       setOpacity(beam, vis(t, tPool + 0.4, 1e9, 0.8) * (0.7 + 0.3 * Math.sin(t * 6)));
       show(head, vis(t, 0.3, s.dur - 0.3), 20);
       for (const l of lines) show(l.d, vis(t, at(s, l.a), Math.min(s.dur - 0.3, at(s, l.b)), 0.5, 0.35), 14);
-      show(records, vis(t, tRec + 0.4, at(s, 0.62)), 20);
-      show(ensip, vis(t, at(s, 0.62) + 0.2, tPool), 20);
+      show(records, vis(t, tRec + 0.4, tPool), 20);
+      show(ensip, vis(t, tRec + 2.6, tPool), 20);
       show(live, vis(t, tLive + 0.5, s.dur - 0.3), 20);
       show(ensApp, vis(t, tLive + 1.2, s.dur - 0.3), 20);
     },
@@ -494,7 +490,7 @@ scene('uniswap', (g, s) => {
           w.m.visible = fly >= mergeAt; w.m.position.copy(fly < 1 ? arc(start, local, 1).getPoint(eInOut(fly)) : local); w.m.rotation.set(t * 1.5, t, 0);
         } else { w.m.visible = fly > 0; w.m.position.copy(fly < 1 ? arc(start, local, 1.2).getPoint(eInOut(fly)) : local); w.m.rotation.set(t * 1.5, t * 0.9, 0); }
       });
-      show(sameBlock, vis(t, at(s, 0.31) + 0.4, at(s, 0.43)), 12);
+      show(sameBlock, vis(t, at(s, 0.27) + 0.6, at(s, 0.43)), 12);
       // LPs: bars rise as forfeits drip in; the reactive LP slides into place first
       const r = eOut(span(t, tLP, tLP + 1.6)); reactive.position.set(lerp(10, 4.6, r), -1.45, 1.4); setOpacity(reactive, span(t, tLP, tLP + 0.4)); reactiveLabel.material.opacity = vis(t, tLP + 0.6, tMeasure);
       drips.forEach((c, i) => { const d = span(t, tLP + 1.8 + i * 0.6, tLP + 2.8 + i * 0.6); c.position.copy(arc(new THREE.Vector3(4.6, 0.2, 0.4), new THREE.Vector3(2.6 + (i * 2) * 0.62, -1.6, 1.4), 1).getPoint(eInOut(d))); c.visible = d > 0 && d < 1; c.rotation.set(Math.PI / 2, 0, t * 4); });
@@ -538,6 +534,10 @@ scene('demo', (g, s) => {
     { img: 'es-forfeit', url: 'sepolia.etherscan.io/tx/0x690228ef…1e04', a: [60, 380, 2300], b: [60, 620, 2100], f: [0.918, 1.0], hl: [[440, 960, 1720, 90], [440, 1530, 1720, 130]], cap: 'Cheater 4: a pushed pool is no excuse. Bond forfeited (outcome 3), queued for LPs.' },
     { img: 'ev-benefits', url: 'oathbook-judge-demo.vercel.app/evidence.html#benefits', a: [0, 0, 1811], b: [300, 0, 1700], f: [1.0, 1.4], cap: 'Every number on the site is labelled Live, Fork or Sim, with its source.' },
   ].map(sh => {
+    const D = CUES.demo;
+    sh.t = { 'home-hero': [0, D.reasons], 'try-reasons': [D.reasons, D.s1], 'mm/f0.5': [D.s1, D.s2], 'mm/f4': [D.s2, D.s3], 'mm/f7': [D.s3, D.s4],
+      'mm/f17': [D.s4, D.s5], 'mm/f20': [D.s5, D.keeper], 'try-commitment': [D.keeper, D.swap], 'try-agents': [D.swap, D.fourth], 'es-swap': [D.fourth, D.agents],
+      'es-limit': [D.agents, D.copier], 'es-copier': [D.copier, D.breaker], 'es-breaker': [D.breaker, D.forfeit], 'es-forfeit': [D.forfeit, s.dur], 'ev-benefits': [s.dur + 1, s.dur + 2] }[sh.img];
     let node = null;
     if (sh.video) { node = mmVideo; Object.assign(mmVideo.style, { position: 'absolute', height: `${VH}px`, left: `${(VW - VH * 1300 / 910) / 2}px`, top: '0' }); view.append(mmVideo); }
     else if (IMG[sh.img]) { node = IMG[sh.img].cloneNode(); view.append(node); }
@@ -554,7 +554,7 @@ scene('demo', (g, s) => {
       let active = shots[0], seek = null;
       for (const sh of shots) {
         // Text-heavy shots: short dissolves with little overlap, so two receipts never sit on top of each other.
-        const a0 = at(s, sh.f[0]) - (sh === shots[0] ? s.vo : 0.12), a1 = Math.min(s.dur, at(s, sh.f[1]) + 0.12);
+        const a0 = sh === shots[0] ? 0 : sh.t[0] - 0.12, a1 = Math.min(s.dur, sh.t[1] + 0.12);
         const o = vis(t, a0, a1, 0.22, 0.22);
         if (!sh.el) continue;
         sh.el.style.opacity = String(o); sh.el.style.visibility = o > 0 ? 'visible' : 'hidden';
