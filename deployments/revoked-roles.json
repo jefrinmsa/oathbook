@@ -1,0 +1,42 @@
+{
+  "resolver": "0xb86F09eb0B40A48A7b84F2637baf9c5aEE0484d7",
+  "at": "2026-12-06T04:59:52.756Z",
+  "block": 12280270,
+  "revoked": [
+    {
+      "account": "0x598Cf78919B91D8A9A67E67206AC430769190EE9",
+      "resource": "0x77a59c8fd55623b897530e64a7d79b54d01b2fe66c269e86a30ae41736ec31f4",
+      "revokedRoles": "0x10",
+      "tx": "0xd8fe2bcabced0ea34a3d7a8197f524d38c2e0ca055d94b021a1045d635640e0c"
+    },
+    {
+      "account": "0xAE42A1D66Cd24b1D41B0769b65700123f1f224c7",
+      "resource": "0x77a59c8fd55623b897530e64a7d79b54d01b2fe66c269e86a30ae41736ec31f4",
+      "revokedRoles": "0x10",
+      "tx": "0x245af03dfee86be320c620ae18e265bea61fec264690aa46bdbcc0c28c747b55"
+    },
+    {
+      "account": "0xCa86f60d4A6cDFE230455aeCA3AcEE7c880e7354",
+      "resource": "0x19006e7fff12f73a22a1379fde6ca289e1d10c0ec28c1d4c0865523fe6179a5c",
+      "revokedRoles": "0x10",
+      "tx": "0xae1f1f78ceb5d6a0441471901b900b304619ae064994b28ccb8d467e614b691d"
+    },
+    {
+      "account": "0xCa86f60d4A6cDFE230455aeCA3AcEE7c880e7354",
+      "resource": "0x6f5598aa4ef67225cf93352e58c28ad05be6fe0e0ea8fd9eb3bed080f7ec4be6",
+      "revokedRoles": "0x10",
+      "tx": "0xdef97edc3a03830d406b15eb0d348afc37ae2766b8780308b5bda629b44a908a"
+    },
+    {
+      "account": "0xCa86f60d4A6cDFE230455aeCA3AcEE7c880e7354",
+      "resource": "0xbda07cb7d38c4f4310e75663d70987c39f5e023c863711961554d439c167b0e2",
+      "revokedRoles": "0x10",
+      "tx": "0xc6a955aba85c86a751a61acb7c4f44a961d0b1735e0868f0361f2f79f9bd59f2"
+    }
+  ],
+  "kept": [
+    "owner (admin)",
+    "live fleet",
+    "live score sync"
+  ]
+}
