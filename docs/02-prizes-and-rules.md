@@ -47,7 +47,7 @@ Status checked on 6 December (Live = public Sepolia, Fork = recorded run on a Se
 - [x] Live, non-localhost demo link with no hard-coded values: <https://oathbook-judge-demo.vercel.app>.
 - [x] Measured results table (headline number from real runs only) and a gas table per lane: [docs/results.md](results.md), and the Evidence page's "Measured results".
 - [x] Public repo with frequent commits; README with setup, architecture, prior work, limits, and lines of code.
-- [ ] AI_USAGE.md, FEEDBACK.md, Uniswap developer feedback form. Both files exist. **Open:** the Uniswap feedback form is submitted by a team member.
+- [x] AI_USAGE.md, FEEDBACK.md, Uniswap developer feedback form. Both files exist, and the team submitted the form on 6 December.
 - [ ] Video 2-4 min, own voice, at least 720p. **Open.**
 - [ ] Partner picks: Uniswap, ENS. **Open:** chosen in the submission form.
 - [x] Every link checked while logged out: the 66 README links and the 46 links on the live site's three pages all returned 200 on 6 December.

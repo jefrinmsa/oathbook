@@ -77,6 +77,6 @@ The tests and comparison require no wallet key. Size (non-blank lines, 6 Decembe
 
 ## Planning history
 
-The [planning disclosure](docs/planning/README.md) records the earlier design work and the unresolved Classic-track eligibility question. The [v2 specification](docs/reference/SPEC_v2.md) and v2.2 report in [docs/reports](docs/reports/) are design references.
+The [planning disclosure](docs/planning/README.md) records the earlier design notes; the repository and all code were created after kickoff (first commit 4 Dec, 06:06 IST). The [v2 specification](docs/reference/SPEC_v2.md) and v2.2 report in [docs/reports](docs/reports/) are design references.
 
 Code is provided under the [MIT license](LICENSE).
