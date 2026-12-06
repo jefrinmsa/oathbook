@@ -110,15 +110,35 @@ async function renderMarket() {
   $('market-updated').textContent = `block time ${new Date(Number(t) * 1000).toLocaleTimeString()}`;
 }
 
+// Guests who earned a tier above T0, found from the fleet's Spawned events and checked against their ENS oath.tier.
+// Re-read every few minutes at most: tiers change only when the keeper settles a plan.
+let tieredGuests = { at: 0, list: [] };
+async function findTieredGuests() {
+  if (Date.now() - tieredGuests.at < 5 * 60_000) return tieredGuests.list;
+  const head = BigInt(await rpc('eth_blockNumber', []));
+  const team = new Set(Object.values(cfg.agents).map(a => a.wallet.toLowerCase()));
+  const spawned = await logs(cfg.fleet, TOPIC.Spawned, BigInt(cfg.deployBlock), head);
+  const guests = spawned.map(l => {
+    const label = hexText(bytesAt(l.data, 0));
+    return { label, node: l.topics[1], wallet: `0x${l.topics[2].slice(26)}`,
+      name: `${label}.${cfg.parent}`, dns: `0x${(label.length).toString(16).padStart(2, '0')}${utf8Hex(label)}${strip(cfg.parentDns)}` };
+  }).filter(g => !team.has(g.wallet.toLowerCase()) && g.wallet.toLowerCase() !== me?.toLowerCase()).slice(-40);
+  const tiers = await Promise.all(guests.map(g => ensText(g.dns, g.node, 'oath.tier')));
+  tieredGuests = { at: Date.now(), list: guests.filter((g, i) => /^T[1-9]/.test(tiers[i])) };
+  return tieredGuests.list;
+}
+
 async function renderAgents() {
   const keys = ['oath.status', 'oath.tier', 'oath.score', 'oath.markout', 'oath.plan'];
   const rows = [];
   const agents = Object.values(cfg.agents);
   if (mine) agents.push({ name: mine.name, node: mine.node, dns: mine.dns, wallet: me });
-  for (const agent of agents) {
+  const guests = await findTieredGuests().catch(() => []);
+  for (const agent of [...agents, ...guests]) {
     const values = await Promise.all(keys.map(key => ensText(agent.dns, agent.node, key)));
     rows.push([agent.name, ...values.slice(0, 4).map(v => v || '—'), values[4] ? 'announced' : '—']);
   }
+  if (guests.length) $('agents-guest-note').textContent = `Includes ${guests.length === 1 ? 'a guest' : `${guests.length} guests`} who earned a tier by keeping their word (every guest is listed in the activity feed).`;
   const table = document.createElement('table');
   table.innerHTML = '<caption class="sr-only">Agent ENS records</caption><thead><tr><th scope="col">Name</th><th scope="col">oath.status</th>' +
     '<th scope="col">oath.tier</th><th scope="col">oath.score</th><th scope="col">oath.markout (bps)</th><th scope="col">oath.plan</th></tr></thead>';

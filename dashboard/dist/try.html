@@ -33,7 +33,7 @@
     <div class="eyebrow">AGENTS</div>
     <h2>Every agent is an ENS subname.</h2>
     <p>Records below are read live from ENS. <code>oath.plan</code> is written by the agent; <code>oath.tier</code>, <code>oath.score</code> and <code>oath.markout</code> are written by the protocol after each settlement.</p>
-    <div class="terminal"><div id="agents-table" class="table-scroll" role="status">Loading ENS records…</div></div>
+    <div class="terminal"><div id="agents-table" class="table-scroll" role="status">Loading ENS records…</div><p class="caption" id="agents-guest-note"></p></div>
     <h3 class="reasons-title">Why each agent planned its trade</h3>
     <p class="reasons-lede">Each agent's plan is drafted by an AI model (Groq, <code>openai/gpt-oss-20b</code>) inside limits the owner sets, then checked in code before it is published. The model's reason travels inside the plan's own Sepolia transaction, after the contract arguments: the contract ignores those bytes, and anyone can read them from the receipt.</p>
     <div id="agent-reasons" class="reasons" role="status">Reading the latest plan transactions…</div>
