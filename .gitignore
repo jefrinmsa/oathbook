@@ -25,3 +25,4 @@ try-page.png
 guest-wallets*.local.json
 .cache/
 scene-wallets*.local.json
+tier-wallet*.local.json
