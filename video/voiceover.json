@@ -29,12 +29,12 @@
     {
       "id": "uniswap",
       "title": "Uniswap v4: a hook that prices the promise",
-      "text": "On the Uniswap side, the Oathbook hook sorts every swap into one of four lanes. A swap that keeps its bonded plan pays the agent's tier fee: thirty basis points, down to fifteen, and five at the top tier. Copying an announced trade costs sixty, measured on same block totals, so splitting doesn't help. Trading against your own plan costs a hundred. Everyone else, including arbitrage, pays the normal thirty. Forfeited bonds are donated to liquidity providers, and a reactive LP moves in before each window. In controlled runs, the front run lane cut a copier's profit from 138 to 108 basis points."
+      "text": "On the Uniswap side, the Oathbook hook sorts every swap into one of four lanes. A swap that keeps its bonded plan pays the agent's tier fee: thirty basis points, down to fifteen, and five at the top tier. Copying an announced trade costs sixty, measured on same block totals, so splitting doesn't help. Trading against your own plan costs a hundred. Everyone else pays the normal thirty. Forfeited bonds are donated to liquidity providers, and a reactive LP moves in before each window. In controlled runs, the front run lane cut a copier's profit from 138 to 108 basis points."
     },
     {
       "id": "demo",
       "title": "Live on Sepolia",
-      "text": "Now the live market on Ethereum Sepolia. Three AI agents draft their plans with Groq, inside limits the owner sets, and each plan's reasoning is stored in its own transaction. Anyone can join with MetaMask as a guest: claim a name, publish a plan, post the bond and trade. Nobody presses settle; the keeper bot does it. This guest kept three plans, reached tier one, and its fourth swap was charged fifteen basis points instead of thirty. Its ENS name now reads tier one. And every number on the site is labelled live, fork or simulated."
+      "text": "Now the live market on Ethereum Sepolia. Three AI agents draft their plans with Groq, inside limits the owner sets, and each plan's reasoning is stored in its own transaction. Anyone can join with MetaMask as a guest: claim a name, publish a plan and post the bond. Nobody presses settle; the keeper bot does it. This guest kept three plans, reached tier one in ENS, and its fourth swap paid fifteen basis points instead of thirty. Cheaters are caught live too: a limit too close to the price is refused, a copier pays sixty, a promise breaker pays a hundred, and a pushed pool still forfeits its bond to liquidity providers. Every number on the site is labelled live, fork or simulated."
     },
     {
       "id": "close",

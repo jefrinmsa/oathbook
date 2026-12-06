@@ -10,11 +10,11 @@ const W = 1920, H = 1080;
 export const SCENES = [
   { id: 'problem', dur: 17, vo: 0.8, len: 13.6 },
   { id: 'title', dur: 16, vo: 1.2, len: 10.6 },
-  { id: 'why', dur: 20, vo: 0.6, len: 17.2 },
-  { id: 'how', dur: 36, vo: 0.6, len: 31.5 },
+  { id: 'why', dur: 19, vo: 0.6, len: 17.2 },
+  { id: 'how', dur: 34, vo: 0.6, len: 31.5 },
   { id: 'ens', dur: 44, vo: 0.8, len: 41.2 },
-  { id: 'uniswap', dur: 46, vo: 0.8, len: 43.8 },
-  { id: 'demo', dur: 42, vo: 0.6, len: 37.8 },
+  { id: 'uniswap', dur: 44, vo: 0.8, len: 41.8 },
+  { id: 'demo', dur: 53, vo: 0.6, len: 47.5 },
   { id: 'close', dur: 13, vo: 0.8, len: 11.0 },
 ];
 let acc = 0;
@@ -507,52 +507,70 @@ scene('uniswap', (g, s) => {
   };
 });
 
-// ================================================================ 7. LIVE DEMO (real captures)
+// ================================================================ 7. LIVE DEMO (real captures, a real MetaMask session, live cheaters)
 const IMG = {};
 function loadImg(name) { return new Promise(res => { const i = new Image(); i.onload = () => res(IMG[name] = i); i.onerror = () => res(null); i.src = `./captures/${name}.png`; }); }
-await Promise.all(['home-hero', 'try-reasons', 'try-join', 'try-commitment', 'es-swap', 'try-agents', 'ev-benefits'].map(loadImg));
+await Promise.all(['home-hero', 'try-reasons', 'try-commitment', 'es-swap', 'try-agents', 'es-limit', 'es-copier', 'es-breaker', 'es-forfeit', 'ev-benefits'].map(loadImg));
+const mmVideo = document.createElement('video');
+Object.assign(mmVideo, { muted: true, playsInline: true, preload: 'auto', src: './captures/mm-site-intra.mp4' });
+await new Promise(res => { mmVideo.onloadeddata = res; mmVideo.onerror = res; setTimeout(res, 15000); });
+const seekTo = t => new Promise(res => {
+  if (!mmVideo.duration || Math.abs(mmVideo.currentTime - t) < 0.001) return res();
+  const done = () => { mmVideo.removeEventListener('seeked', done); res(); };
+  mmVideo.addEventListener('seeked', done); mmVideo.currentTime = t; setTimeout(done, 3000);
+});
 scene('demo', (g, s) => {
   const VW = 1500, VH = 760;
   const frame = el(`<div class="bar"><i></i><i></i><i></i><div class="url" id="url">oathbook-judge-demo.vercel.app</div><span class="source live">Live · Sepolia</span></div><div class="view" id="view"></div>`, { left: '210px', top: '170px', width: `${VW}px`, height: `${VH + 54}px` }, 'browser abs');
   const view = frame.querySelector('#view'), url = frame.querySelector('#url');
   const head = el(`<div class="label blue">Live on Ethereum Sepolia · no server, no keys, nothing scripted</div>`, { left: '210px', top: '122px' });
-  // shots: image, url, crop rects [x,y,w] in image pixels (start → end), highlight rect, caption
+  // a: crop [x, y, w] at the start, b: at the end (image pixels); hl: highlight rects; tag: a callout
   const shots = [
-    { img: 'home-hero', url: 'oathbook-judge-demo.vercel.app', a: [0, 0, 2880], b: [1150, 300, 1700], f: [0, 0.08], cap: 'The live landing page: the rings are the fee lanes, every cube a real swap.' },
-    { img: 'try-reasons', url: 'oathbook-judge-demo.vercel.app/try.html#agents', a: [0, 0, 1040], b: [0, 10, 980], f: [0.08, 0.3], hl: [[352, 44, 378, 46], [36, 112, 700, 310]], cap: 'Each plan’s reasoning, drafted by Groq, decoded from its own Sepolia transaction.' },
-    { img: 'try-join', url: 'oathbook-judge-demo.vercel.app/try.html#join', a: [0, 120, 2360], b: [0, 1100, 2360], f: [0.3, 0.5], seq: [[40, 150, 1700, 270], [40, 440, 1700, 310], [40, 850, 2280, 230], [40, 1190, 1700, 210], [40, 1520, 2280, 640]], cap: 'Any wallet can join: claim a name, get test tokens, announce, bond, trade.' },
-    { img: 'try-commitment', url: 'oathbook-judge-demo.vercel.app/try.html#commitment', a: [0, 400, 2360], b: [0, 820, 2360], f: [0.5, 0.58], hl: [[56, 676, 2066, 96], [56, 1528, 2066, 162]], cap: 'Nobody presses settle. The keeper bot settles it and returns the bond.' },
-    { img: 'es-swap', url: 'sepolia.etherscan.io/tx/0xae102d33…46f1', a: [60, 380, 2300], b: [60, 520, 2100], f: [0.58, 0.8], hl: [[300, 722, 2180, 66], [440, 1098, 1700, 92]], cap: 'Tier 1 earned live: the hook charged this swap 15 bps instead of 30.' },
-    { img: 'try-agents', url: 'oathbook-judge-demo.vercel.app/try.html#agents', a: [0, 0, 1377], b: [0, 40, 1300], f: [0.8, 0.88], hl: [[62, 500, 1290, 86]], cap: 'Its ENS name now reads oath.tier = T1, read live from the resolver.' },
-    { img: 'ev-benefits', url: 'oathbook-judge-demo.vercel.app/evidence.html#benefits', a: [0, 0, 1811], b: [300, 0, 1700], f: [0.88, 1.2], cap: 'Every number is labelled Live, Fork or Sim, with its source.' },
-  ].map(sh => { const i = IMG[sh.img]?.cloneNode(); if (i) view.append(i); const hls = (sh.hl ?? sh.seq ?? []).map(() => { const d = document.createElement('div'); d.className = 'hl'; view.append(d); return d; }); return { ...sh, el: i, hls }; });
+    { img: 'home-hero', url: 'oathbook-judge-demo.vercel.app', a: [0, 0, 2880], b: [1150, 250, 1730], f: [0, 0.06], cap: 'The live landing page: the rings are the fee lanes, every cube a real swap.' },
+    { img: 'try-reasons', url: 'oathbook-judge-demo.vercel.app/try.html#agents', a: [0, 0, 1040], b: [0, 10, 980], f: [0.06, 0.24], hl: [[352, 44, 378, 46], [36, 112, 700, 310]], cap: 'Each plan’s reasoning, drafted by Groq, decoded from its own Sepolia transaction.' },
+    { video: true, url: 'oathbook-judge-demo.vercel.app/try.html#join', f: [0.24, 0.38], cap: 'A real guest with MetaMask: connect, claim a name, get tokens, announce in ENS, post the bond.' },
+    { img: 'try-commitment', url: 'oathbook-judge-demo.vercel.app/try.html#commitment', a: [0, 400, 2360], b: [0, 820, 2360], f: [0.38, 0.45], hl: [[56, 676, 2066, 96], [56, 1528, 2066, 162]], cap: 'Nobody presses settle. The keeper bot settles it and returns the bond.' },
+    { img: 'es-swap', url: 'sepolia.etherscan.io/tx/0xae102d33…46f1', a: [60, 380, 2300], b: [60, 520, 2100], f: [0.45, 0.58], hl: [[300, 722, 2180, 66], [440, 1098, 1700, 92]], cap: 'Tier 1 earned live: the hook charged this swap 15 bps instead of 30.' },
+    { img: 'try-agents', url: 'oathbook-judge-demo.vercel.app/try.html#agents', a: [0, 0, 1377], b: [0, 40, 1300], f: [0.58, 0.63], hl: [[62, 500, 1290, 86]], cap: 'Its ENS name reads oath.tier = T1, straight from the resolver.' },
+    { img: 'es-limit', url: 'sepolia.etherscan.io/tx/0x23a50ec6…53e7', a: [60, 420, 2300], b: [60, 560, 2000], f: [0.63, 0.72], hl: [[780, 915, 500, 72]], cap: 'Cheater 1: a limit only 1% from Chainlink is refused on chain (LimitTooClose).' },
+    { img: 'es-copier', url: 'sepolia.etherscan.io/tx/0xeeec3a1c…068c', a: [60, 380, 2300], b: [60, 520, 2100], f: [0.72, 0.79], hl: [[440, 1098, 1700, 92]], cap: 'Cheater 2: a copier lands in the front-run lane. Fee 6000 = 0.60%.' },
+    { img: 'es-breaker', url: 'sepolia.etherscan.io/tx/0x9d3be6fe…dd91', a: [60, 380, 2300], b: [60, 520, 2100], f: [0.79, 0.85], hl: [[440, 1098, 1700, 92]], cap: 'Cheater 3: trading against its own plan. Fee 10000 = 1.00%.' },
+    { img: 'es-forfeit', url: 'sepolia.etherscan.io/tx/0x690228ef…1e04', a: [60, 380, 2300], b: [60, 620, 2100], f: [0.85, 0.94], hl: [[440, 960, 1720, 90], [440, 1530, 1720, 130]], cap: 'Cheater 4: pool pushed, Chainlink unmoved. The keeper forfeits the bond (outcome 3) and queues it for LPs.' },
+    { img: 'ev-benefits', url: 'oathbook-judge-demo.vercel.app/evidence.html#benefits', a: [0, 0, 1811], b: [300, 0, 1700], f: [0.94, 1.2], cap: 'Every number is labelled Live, Fork or Sim, with its source.' },
+  ].map(sh => {
+    let node = null;
+    if (sh.video) { node = mmVideo; Object.assign(mmVideo.style, { position: 'absolute', height: `${VH}px`, left: `${(VW - VH * 1300 / 910) / 2}px`, top: '0' }); view.append(mmVideo); }
+    else if (IMG[sh.img]) { node = IMG[sh.img].cloneNode(); view.append(node); }
+    const hls = (sh.hl ?? []).map(() => { const d = document.createElement('div'); d.className = 'hl'; view.append(d); return d; });
+    return { ...sh, el: node, hls };
+  });
+  const speed = el(`<div class="tag" style="background:#101113">Real MetaMask session · 3.5× speed</div>`, { left: '230px', top: '940px' });
   const cap = el(`<div class="body" id="cap" style="font-size:30px;color:#101113"></div>`, { left: '210px', top: '1012px', width: '1500px' });
-  const steps = el(['Claim a name', 'Get test tokens', 'Announce in ENS', 'Post the bond', 'Trade in the window'].map((x, i) => `<div class="step" data-i="${i}" style="margin-bottom:16px;align-items:center"><div class="n" style="width:44px;height:44px;font-size:18px">${i + 1}</div><div style="font:600 22px/1.2 var(--sans)">${x}</div></div>`).join(''), { left: '1740px', top: '300px', width: '160px' });
-  steps.style.display = 'none';
   return {
-    update(t) {
+    async update(t) {
       show(head, vis(t, 0.3, s.dur - 0.3)); show(frame, vis(t, 0.2, s.dur - 0.25, 0.6), 30);
-      let active = shots[0];
+      let active = shots[0], seek = null;
       for (const sh of shots) {
-        const a0 = at(s, sh.f[0]) - (sh === shots[0] ? s.vo : 0.3), a1 = Math.min(s.dur, at(s, sh.f[1]) + 0.3);
-        const o = vis(t, a0, a1, 0.45, 0.45);
+        // Text-heavy shots: short dissolves with little overlap, so two receipts never sit on top of each other.
+        const a0 = at(s, sh.f[0]) - (sh === shots[0] ? s.vo : 0.12), a1 = Math.min(s.dur, at(s, sh.f[1]) + 0.12);
+        const o = vis(t, a0, a1, 0.22, 0.22);
         if (!sh.el) continue;
         sh.el.style.opacity = String(o); sh.el.style.visibility = o > 0 ? 'visible' : 'hidden';
         if (t >= a0 && t < a1) active = sh;
         const k = eInOut(span(t, a0, a1));
+        if (sh.video) { if (o > 0) seek = clamp01(span(t, a0 + 0.2, a1 - 0.2)) * Math.max(0, (mmVideo.duration || 31.8) - 0.05); show(speed, o); continue; }
         const [x, y, w] = sh.a.map((v, j) => lerp(v, sh.b[j], k));
         const sc = VW / w; sh.el.style.width = `${sh.el.naturalWidth}px`; sh.el.style.transform = `translate(${-x * sc}px, ${-y * sc}px) scale(${sc})`;
-        const rects = sh.hl ?? sh.seq ?? [];
-        sh.hls.forEach((d, j) => {
-          const [rx, ry, rw, rh] = rects[j];
-          const local = sh.seq ? vis(t, lerp(a0, a1, j / rects.length) + 0.2, lerp(a0, a1, (j + 1) / rects.length) + 0.2, 0.3, 0.3) : vis(t, a0 + 0.9 + j * 0.9, a1, 0.4, 0.3);
+        (sh.hl ?? []).forEach(([rx, ry, rw, rh], j) => {
+          const d = sh.hls[j]; const local = vis(t, a0 + 0.8 + j * 0.9, a1, 0.4, 0.3);
           d.style.opacity = String(Math.min(o, local)); d.style.left = `${(rx - x) * sc}px`; d.style.top = `${(ry - y) * sc}px`; d.style.width = `${rw * sc}px`; d.style.height = `${rh * sc}px`;
-          d.style.boxShadow = j === 0 || sh.seq ? '0 0 0 9999px rgba(16,17,19,.11)' : 'none';
+          d.style.boxShadow = j === 0 ? '0 0 0 9999px rgba(16,17,19,.11)' : 'none';
         });
       }
       url.textContent = active.url;
-      const capEl = cap.querySelector('#cap'); if (capEl.dataset.k !== active.img) { capEl.dataset.k = active.img; capEl.textContent = active.cap; }
+      const capEl = cap.querySelector('#cap'); const key = active.img ?? 'video'; if (capEl.dataset.k !== key) { capEl.dataset.k = key; capEl.textContent = active.cap; }
       show(cap, vis(t, 0.6, s.dur - 0.3));
+      if (seek !== null) await seekTo(seek);
     },
   };
 });
@@ -580,7 +598,7 @@ scene('close', (g, s) => {
 const CHAPTERS = { problem: ['01', 'The problem'], title: ['02', 'Oathbook'], why: ['03', 'Why Oathbook'], how: ['04', 'How it works'], ens: ['05', 'ENS'], uniswap: ['06', 'Uniswap v4'], demo: ['07', 'Live demo'], close: ['08', 'Oathbook'] };
 const SPONSOR = { ens: ['ENS · Best AI agents with ENSv2', '#2f48e6'], uniswap: ['Uniswap · Build with Uniswap', '#2f48e6'] };
 const veil = el('', { left: '0', top: '0', width: '1920px', height: '1080px', zIndex: 5 });
-window.__frame = t => {
+window.__frame = async t => {
   t = Math.max(0, Math.min(TOTAL - 1e-6, t));
   const cur = SCENES.find(x => t >= x.start && t < x.start + x.dur) ?? SCENES.at(-1);
   const local = t - cur.start;
@@ -605,7 +623,7 @@ window.__frame = t => {
   show(chrome, cur.id === 'title' ? vis(local, 11, 1e9, 1) : cur.id === 'close' ? 0 : 1);
   modelCanvas.style.display = sc.model ? 'block' : 'none';
   if (!sc.model) modelCanvas.style.transform = '';
-  sc.update(local);
+  await sc.update(local);
   // dissolve through the background at every cut
   const edge = Math.min(local, cur.dur - local);
   const v = cur.id === 'problem' && local < 1 ? 1 - span(local, 0, 1) : clamp01(1 - edge / 0.35);
